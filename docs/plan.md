@@ -65,7 +65,13 @@ never edits openledger-v2.
   - Each currency is added up on its own, with no conversion. A
     transaction that changes currency (a price or cost) leaves the
     per-currency sums uneven, so no "out of balance" warning is ever built
-    from assets + liabilities + equity.
+    from assets + liabilities + equity, and none from the trial balance's
+    `totalDebit` and `totalCredit`. Those differ only through a
+    conversion, a rounded figure (`exact: false`), or dust: the node adds
+    an entry's amounts as 28-digit decimals, so an entry holding 1000 and
+    0.0000000000000000000000000001 can be admitted unbalanced by that
+    dust while the answer says `exact: true`. They never differ because
+    an entry was typed wrong (gl-node session, 2026-11-27).
   - When an answer says `exact: false`, its rows show without any totals:
     a rounded row is the exact figure rounded once, so a sum of rows could
     be off.

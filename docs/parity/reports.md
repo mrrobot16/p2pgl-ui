@@ -106,9 +106,10 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       currency named, so the UI can't say which it is (the old app showed
       `$`). Per-currency rows: **waiting:** `docs/api-gaps.md` item 11
 - [x] The red notice when debits and credits differ: **left out.**
-      Beancount refuses an unbalanced transaction, so in one currency the
-      totals always match; with several, the figures differ by design (the
-      gl-node session's ruling on the balance sheet's warning, 2026-11-27)
+      gl-node refuses an unbalanced transaction, so the totals differ only
+      through a conversion, a rounded figure or 28-digit dust, never an
+      entry typed wrong (gl-node session, 2026-11-27; `docs/plan.md`,
+      *Report totals*)
 - [x] An account with debit 0 shows `0.00` in that column, as the old app
 - [x] Rows from `trialBalance(at)`; section from the account's root
       (**waiting:** account categories only for finer grouping, which the

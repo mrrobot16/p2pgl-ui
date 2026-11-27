@@ -131,6 +131,15 @@ Not in 011's plan yet:
     figures without a currency sign. Wanted: each row's `debit` and
     `credit` as `[Amount!]!`, and the totals per currency, as the balance
     sheet and income statement already do.
+    **Built for the next gl-node release** (gl-node session, 2026-11-27;
+    not released yet, past v0.5.0): each row gains `debits` and `credits`
+    as `[Amount!]!` (a positive balance is a debit, a negative one a
+    credit shown positive, a zero in neither), and the report gains
+    `totalDebits` and `totalCredits` (every currency posted to is in both,
+    0 where it has none). `debit`, `credit`, `totalDebit` and
+    `totalCredit` stay, deprecated, so the screen works on 0.5.0 nodes
+    while they're upgraded. The UI moves to the new fields once the
+    release has shipped.
 
 Until an item lands, its part of the UI stays out (no stubs) or uses the
 slower fallback named above (openledger-v2 session, 2026-11-24).
