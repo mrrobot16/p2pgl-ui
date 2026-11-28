@@ -3,7 +3,8 @@
 Status: checklist written 2026-11-24, report totals ruled on 2026-11-27
 (gl-node session). Built: Standard Reports, the shared frame and the Trial
 Balance (2026-11-27), the Balance Sheet with its period (2026-11-27), the
-Profit and Loss (2026-11-27). To build: columns, compare, drill-down.
+Profit and Loss (2026-11-27), *Display columns by* (2026-11-28). To
+build: compare, drill-down.
 
 Old app: `src/app/(app)/reports/*`, `src/components/reports/reports-page.tsx`
 (Profit and Loss, Balance Sheet), `trial-balance-page.tsx`,
@@ -193,13 +194,28 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 
 ## Display columns by
 
-- [ ] Weeks, Months, Quarter, Years: one column per period across the
+- [x] Weeks, Months, Quarter, Years: one column per period across the
       range, clipped at its edges, at most 60, labelled *Nov 3*, *Nov 2026*,
-      *Q4 2026*, *2026*; P&L adds a *Total* column; Balance Sheet columns are
-      as of each period's end
-- [ ] One gl-node report per column, split into requests of at most seven
-      (query cost); see `docs/api-gaps.md` item 7
-- [ ] Customer (the old default), Employee, Product/Service, Vendor, Days:
+      *Q4 2026*, *2026*; weeks run seven days from the range's first day,
+      as the old app. Balance Sheet columns are as of each period's end,
+      with no *Total* (its date line then shows the range)
+- [x] P&L's *Total* column is gl-node's report for the whole range, not
+      the columns added up (every total from one answer)
+- [x] With *All dates* or a range open at one end, the report keeps its one
+      column, as the old app (the books' first and last days aren't known
+      to the screen)
+- [x] One gl-node report per column, split into requests of at most seven
+      (each report costs 512 of a request's 4096, and a field skipped with
+      `@include` still counts); see `docs/api-gaps.md` item 7. Each column
+      adds up its own answer; when any column is inexact, no added-up totals
+      show in any. The requests are built from generated fragments
+      (`IncomeStatementFigures`, `BalanceSheetFigures`), each report under
+      its own alias with its dates as variables, and sent together; one
+      failing fails the screen
+- [x] `displayColumnsBy` in the URL, left out for *Total only*; the tabs
+      carry it between the two statements. Many columns scroll sideways
+      inside the card
+- [x] Customer (the old default), Employee, Product/Service, Vendor, Days:
       **left out** (inert in the old app: each shows the normal single
       column). *Total only* (one Total column) is the default instead
       (plan question 6, answered). Customer, Vendor and Product/Service come
@@ -260,6 +276,16 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       a reload and carried by the tab to the Balance Sheet, *Collapse all*.
       Budgets on the large one: content in 323 ms, LCP 224 ms, CLS 0, one
       request; 233.5 KB first-load JavaScript
+- [x] Display columns by (2026-11-28). bun test: period columns (clipped
+      edges, weeks from the first day, quarters, leap years, the 60 cap, none
+      for an open range), the address, requests of at most seven reports with
+      dates as variables, answers back in order, statements by column (an
+      account missing from a column, each column's own totals and Net
+      Income). Playwright on the small company: the P&L by months with
+      gl-node's Total, the Balance Sheet by months as of each month's end,
+      fourteen columns sent as two requests of seven. 234.7 KB (P&L) and
+      235.1 KB (Balance Sheet) first-load JavaScript. Run against a debug
+      gl-node build; the budget timings wait for a release build
 - [ ] bun test: period presets (week starting Monday, quarter edges, leap
       years), compare ranges, columnar periods and the 60 cap, the account
       tree and parent rows, decimal sums, URL round trip

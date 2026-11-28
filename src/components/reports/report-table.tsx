@@ -229,12 +229,14 @@ export function ReportTable({ columnLabels, blocks, showTotals, collapsedNames, 
   const columnCount = columnLabels.length;
   const shared = { columnCount, showTotals, collapsedNames, onToggle };
   return (
+    // Many period columns scroll sideways inside the card.
+    <div className="overflow-x-auto">
     <table className="w-full border-collapse text-sm">
       <thead>
         <tr className="border-y border-[var(--color-divider-tertiary)] bg-[var(--color-container-background-accent)]">
           <th className={`${CELL_CLASSES} text-left font-medium`}>Account</th>
-          {columnLabels.map((label) => (
-            <th key={label} className={`${CELL_CLASSES} text-right font-medium`}>
+          {columnLabels.map((label, index) => (
+            <th key={index} className={`${CELL_CLASSES} whitespace-nowrap text-right font-medium`}>
               {label}
             </th>
           ))}
@@ -249,5 +251,6 @@ export function ReportTable({ columnLabels, blocks, showTotals, collapsedNames, 
         {closingRows}
       </tbody>
     </table>
+    </div>
   );
 }

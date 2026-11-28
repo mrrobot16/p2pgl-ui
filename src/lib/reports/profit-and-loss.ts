@@ -1,43 +1,32 @@
-import type { ProfitAndLossQuery } from "@/graphql/generated/ledger";
+import type { IncomeStatementFiguresFragment } from "@/graphql/generated/ledger";
 import type { Amount } from "@/lib/money/amounts";
-import { statementSection, type ReportLine, type ReportSection } from "@/lib/reports/account-tree";
-
-/** One column (Total) until *Display columns by* is built. */
-const COLUMN_COUNT = 1;
+import { linesFromColumns, statementSection, type ReportSection } from "@/lib/reports/account-tree";
 
 export type ProfitAndLossReport = {
-  from: string;
-  to: string;
   income: ReportSection;
   expenses: ReportSection;
   /**
-   * gl-node's `net`, per column: income less expenses, a profit positive.
-   * The screen shows it as both *Net Operating Income* and *Net Income*
-   * until accounts have categories (no Other Income or Expenses yet).
+   * gl-node's `net` in each column: income less expenses, a profit
+   * positive. The screen shows it as both *Net Operating Income* and *Net
+   * Income* until accounts have categories (no Other Income or Expenses yet).
    */
   net: Amount[][];
-  /** Whether the screen may show totals it adds up itself; false when gl-node rounded a figure. */
+  /** Whether the screen may show totals it adds up itself; false when gl-node rounded a figure in any column. */
   showAddedTotals: boolean;
 };
 
-type AccountBalances = ProfitAndLossQuery["incomeStatement"]["income"];
-
-function linesOf(balances: AccountBalances): ReportLine[] {
-  return balances.map((balance) => ({ account: balance.account, columns: [balance.balances] }));
-}
-
 /**
- * gl-node's income statement as the screen's sections. Totals for Income
- * and Expenses add up rows of this one answer; Net Income is never added
- * up here, it is gl-node's `net`.
+ * gl-node's income statements, one per column, as the screen's sections.
+ * Each column's totals for Income and Expenses add up rows of that
+ * column's answer; Net Income is never added up here, it is each answer's
+ * `net`.
  */
-export function profitAndLossReport(answer: ProfitAndLossQuery["incomeStatement"]): ProfitAndLossReport {
+export function profitAndLossReport(columns: readonly IncomeStatementFiguresFragment[]): ProfitAndLossReport {
+  const columnCount = columns.length;
   return {
-    from: answer.from,
-    to: answer.to,
-    income: statementSection("Income", linesOf(answer.income), COLUMN_COUNT),
-    expenses: statementSection("Expenses", linesOf(answer.expenses), COLUMN_COUNT),
-    net: [answer.net.map((amount) => ({ number: amount.number, currency: amount.currency }))],
-    showAddedTotals: answer.exact
+    income: statementSection("Income", linesFromColumns(columns.map((column) => column.income)), columnCount),
+    expenses: statementSection("Expenses", linesFromColumns(columns.map((column) => column.expenses)), columnCount),
+    net: columns.map((column) => column.net.map((amount) => ({ number: amount.number, currency: amount.currency }))),
+    showAddedTotals: columns.every((column) => column.exact)
   };
 }

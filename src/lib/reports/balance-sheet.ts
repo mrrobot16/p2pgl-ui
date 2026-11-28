@@ -1,6 +1,6 @@
-import type { BalanceSheetQuery } from "@/graphql/generated/ledger";
+import type { BalanceSheetFiguresFragment } from "@/graphql/generated/ledger";
 import { addAmounts, type Amount } from "@/lib/money/amounts";
-import { statementSection, type ReportLine, type ReportSection } from "@/lib/reports/account-tree";
+import { linesFromColumns, statementSection, type AccountFigures, type ReportSection } from "@/lib/reports/account-tree";
 
 /**
  * gl-node closes the books into this equity row: every year's income less
@@ -9,11 +9,7 @@ import { statementSection, type ReportLine, type ReportSection } from "@/lib/rep
  */
 export const NET_INCOME_ACCOUNT = "Equity:Net-Income";
 
-/** One column (Total) until *Display columns by* is built. */
-const COLUMN_COUNT = 1;
-
 export type BalanceSheetReport = {
-  at: string;
   assets: ReportSection;
   liabilities: ReportSection;
   /** Equity's accounts, without the Net Income row. */
@@ -23,38 +19,34 @@ export type BalanceSheetReport = {
   /** Equity's accounts and Net Income, per column, in stored signs. */
   totalEquity: Amount[][];
   totalLiabilitiesAndEquity: Amount[][];
-  /** Whether the screen may show totals it adds up itself; false when gl-node rounded a figure. */
+  /** Whether the screen may show totals it adds up itself; false when gl-node rounded a figure in any column. */
   showAddedTotals: boolean;
 };
 
-type AccountBalances = BalanceSheetQuery["balanceSheet"]["assets"];
-
-function linesOf(balances: AccountBalances): ReportLine[] {
-  return balances.map((balance) => ({ account: balance.account, columns: [balance.balances] }));
+function withoutNetIncome(figures: readonly AccountFigures[]): AccountFigures[] {
+  return figures.filter((entry) => entry.account !== NET_INCOME_ACCOUNT);
 }
 
-function sectionOf(root: string, lines: ReportLine[]): ReportSection {
-  return statementSection(root, lines, COLUMN_COUNT);
-}
-
-/** gl-node's balance sheet as the screen's sections. Every total adds up rows of this one answer. */
-export function balanceSheetReport(answer: BalanceSheetQuery["balanceSheet"]): BalanceSheetReport {
-  const equityLines = linesOf(answer.equity);
-  const netIncome = equityLines.filter((line) => line.account === NET_INCOME_ACCOUNT).flatMap((line) => line.columns[0]);
-  const liabilities = sectionOf("Liabilities", linesOf(answer.liabilities));
-  const equity = sectionOf(
-    "Equity",
-    equityLines.filter((line) => line.account !== NET_INCOME_ACCOUNT)
-  );
-  const totalEquity = addAmounts(equity.total[0], netIncome);
+/**
+ * gl-node's balance sheets, one per column (each as of its own date), as
+ * the screen's sections. Every total in a column adds up rows of that
+ * column's answer.
+ */
+export function balanceSheetReport(columns: readonly BalanceSheetFiguresFragment[]): BalanceSheetReport {
+  const columnCount = columns.length;
+  const section = (root: string, pick: (column: BalanceSheetFiguresFragment) => readonly AccountFigures[]) =>
+    statementSection(root, linesFromColumns(columns.map(pick)), columnCount);
+  const liabilities = section("Liabilities", (column) => column.liabilities);
+  const equity = section("Equity", (column) => withoutNetIncome(column.equity));
+  const netIncome = columns.map((column) => column.equity.filter((entry) => entry.account === NET_INCOME_ACCOUNT).flatMap((entry) => entry.balances));
+  const totalEquity = netIncome.map((figures, index) => addAmounts(equity.total[index], figures));
   return {
-    at: answer.at,
-    assets: sectionOf("Assets", linesOf(answer.assets)),
+    assets: section("Assets", (column) => column.assets),
     liabilities,
     equity,
-    netIncome: [netIncome],
-    totalEquity: [totalEquity],
-    totalLiabilitiesAndEquity: [addAmounts(liabilities.total[0], totalEquity)],
-    showAddedTotals: answer.exact
+    netIncome,
+    totalEquity,
+    totalLiabilitiesAndEquity: totalEquity.map((figures, index) => addAmounts(liabilities.total[index], figures)),
+    showAddedTotals: columns.every((column) => column.exact)
   };
 }

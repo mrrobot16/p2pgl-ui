@@ -8,13 +8,16 @@ import { ledgerEndpointUrl, requestGraphql } from "@/lib/gl-node/client";
 
 type LedgerDocument<Result, Variables> = DocumentTypeDecoration<Result, Variables> & { toString(): string };
 
+/** One request to a company's ledger: a generated operation's text (or one built from a generated fragment) and its variables. */
+export type LedgerRequest = { operation: string; variables: Record<string, unknown> };
+
 // `attempt` tells an answer to *Try again* from the failure before it.
-type Answer = { key: string; attempt: number; data: unknown; error: unknown; receivedAt: Date | null };
+type Answer = { key: string; attempt: number; data: unknown[] | null; error: unknown; receivedAt: Date | null };
 
 // The last answer to each question, for this page's life. A question is the
-// company, the operation and its variables, so one company's answers never
-// show under another (and switching companies reloads the page anyway).
-const answers = new Map<string, { data: unknown; receivedAt: Date }>();
+// company, the operations and their variables, so one company's answers
+// never show under another (and switching companies reloads the page anyway).
+const answers = new Map<string, { data: unknown[]; receivedAt: Date }>();
 
 export type LedgerQueryState<Result> = {
   /** The answer to show: this question's, or while it loads, the last one shown. */
@@ -29,18 +32,26 @@ export type LedgerQueryState<Result> = {
   retry: () => void;
 };
 
+/** Sends `operation` as it is: requestGraphql only reads a document's text. */
+function asDocument(operation: string): LedgerDocument<unknown, Record<string, unknown>> {
+  return { toString: () => operation };
+}
+
 /**
- * Asks the active company's ledger one GraphQL question, the screen's one
- * request (the performance skill, section 2). It asks again whenever the
- * screen opens or the variables change, showing the last answer meanwhile;
+ * Asks the active company's ledger one question made of `requests`, sent
+ * together; the answers come back in the same order. Most screens send one
+ * request (the performance skill, section 2); a report with many columns
+ * sends a few, as gl-node's query cost allows. It asks again whenever the
+ * screen opens or the requests change, showing the last answer meanwhile;
  * a question no longer wanted (the screen left, a filter changed) is
- * cancelled. Use it only under the company gate, where a company is active.
+ * cancelled, every request of it. If one request fails, the question
+ * fails and the rest are cancelled: no screen shows part of an answer.
+ * Use it only under the company gate, where a company is active.
  */
-export function useLedgerQuery<Result, Variables>(document: LedgerDocument<Result, Variables>, variables: Variables): LedgerQueryState<Result> {
+export function useLedgerQueries(requests: readonly LedgerRequest[]): LedgerQueryState<unknown[]> {
   const { active } = useCompanies();
-  const variablesKey = JSON.stringify(variables);
-  const operation = document.toString();
-  const key = active ? `${active.identifier}\n${operation}\n${variablesKey}` : null;
+  const requestsKey = JSON.stringify(requests.map((request) => [request.operation, request.variables]));
+  const key = active ? `${active.identifier}\n${requestsKey}` : null;
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [attempt, setAttempt] = useState(0);
   const retry = () => setAttempt((current) => current + 1);
@@ -49,25 +60,36 @@ export function useLedgerQuery<Result, Variables>(document: LedgerDocument<Resul
     if (!active || key === null) return;
     const controller = new AbortController();
     const endpoint = { url: ledgerEndpointUrl(active.nodeUrl, active.ledgerName), apiKey: active.apiKey };
-    requestGraphql(endpoint, document, JSON.parse(variablesKey) as Variables, fetch, controller.signal).then(
+    const sent = (JSON.parse(requestsKey) as [string, Record<string, unknown>][]).map(([operation, variables]) =>
+      requestGraphql(endpoint, asDocument(operation), variables, fetch, controller.signal)
+    );
+    Promise.all(sent).then(
       (data) => {
         const receivedAt = new Date();
         answers.set(key, { data, receivedAt });
         setAnswer({ key, attempt, data, error: null, receivedAt });
       },
       (error: unknown) => {
-        if (!controller.signal.aborted) setAnswer({ key, attempt, data: null, error, receivedAt: null });
+        if (controller.signal.aborted) return;
+        controller.abort();
+        setAnswer({ key, attempt, data: null, error, receivedAt: null });
       }
     );
     return () => controller.abort();
-  }, [active, attempt, document, key, variablesKey]);
+  }, [active, attempt, key, requestsKey]);
 
   if (answer !== null && answer.key === key && answer.attempt === attempt) {
-    if (answer.error === null) return { data: answer.data as Result, receivedAt: answer.receivedAt, error: null, loading: false, retry };
+    if (answer.error === null) return { data: answer.data, receivedAt: answer.receivedAt, error: null, loading: false, retry };
     return { data: null, receivedAt: null, error: answer.error, loading: false, retry };
   }
   const remembered = key === null ? undefined : answers.get(key);
-  if (remembered) return { data: remembered.data as Result, receivedAt: remembered.receivedAt, error: null, loading: true, retry };
+  if (remembered) return { data: remembered.data, receivedAt: remembered.receivedAt, error: null, loading: true, retry };
   const previous = answer !== null && answer.error === null ? answer : null;
-  return { data: (previous?.data as Result | undefined) ?? null, receivedAt: previous?.receivedAt ?? null, error: null, loading: true, retry };
+  return { data: previous?.data ?? null, receivedAt: previous?.receivedAt ?? null, error: null, loading: true, retry };
+}
+
+/** Asks the active company's ledger one generated GraphQL question, the screen's one request. */
+export function useLedgerQuery<Result, Variables extends Record<string, unknown>>(document: LedgerDocument<Result, Variables>, variables: Variables): LedgerQueryState<Result> {
+  const state = useLedgerQueries([{ operation: document.toString(), variables }]);
+  return { ...state, data: state.data === null ? null : (state.data[0] as Result) };
 }

@@ -6,6 +6,7 @@ import { useEffect, useId, useState } from "react";
 import { InputField } from "@/components/ui/input-field";
 import { FIELD_BASE_CLASSES, FIELD_SIZE_CLASSES, joinClasses } from "@/components/ui/field-styles";
 import { isIsoDate, type IsoDate } from "@/lib/reports/dates";
+import { COLUMNS_BY_OPTIONS, type ColumnsBy } from "@/lib/reports/report-columns";
 import { REPORT_PERIODS, presetRange, type PeriodFilter, type ReportPeriod } from "@/lib/reports/report-period";
 
 // A date typed into a field is used once typing stops, not per keystroke:
@@ -50,39 +51,57 @@ export function DateFilterField({ label, value, onCommit, allowEmpty = false }: 
   return <InputField label={label} type="date" size="sm" value={typed} onChange={(event) => setTyped(event.target.value)} />;
 }
 
+type FilterSelectProperties<Value extends string> = {
+  label: string;
+  value: Value;
+  options: readonly { value: Value; label: string }[];
+  onChange: (value: Value) => void;
+};
+
+/** A labelled native select in the filter row (*Report period*, *Display columns by*). */
+function FilterSelect<Value extends string>({ label, value, options, onChange }: FilterSelectProperties<Value>) {
+  const selectIdentifier = useId();
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={selectIdentifier} className="whitespace-nowrap text-xs text-[var(--color-icon-secondary)]">
+        {label}
+      </label>
+      <div className="relative w-48">
+        <select
+          id={selectIdentifier}
+          value={value}
+          onChange={(event) => onChange(event.target.value as Value)}
+          className={joinClasses(FIELD_BASE_CLASSES, FIELD_SIZE_CLASSES.sm, "w-full appearance-none pr-8")}
+        >
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-icon-secondary)]" aria-hidden="true" />
+      </div>
+    </div>
+  );
+}
+
+/** *Display columns by*: one column for the whole period, or one per week, month, quarter or year. */
+export function ColumnsByFilter({ value, onChange }: { value: ColumnsBy; onChange: (value: ColumnsBy) => void }) {
+  return <FilterSelect label="Display columns by" value={value} options={COLUMNS_BY_OPTIONS} onChange={onChange} />;
+}
+
 /**
  * *Report period*, *From* and *To* (the old app's filters). Choosing a
  * preset sets both dates; editing a date makes the period Custom.
  */
 export function PeriodFilters({ filter, onChange }: { filter: PeriodFilter; onChange: (filter: PeriodFilter) => void }) {
-  const selectIdentifier = useId();
-
   function choosePeriod(period: ReportPeriod) {
     onChange(period === "custom" ? { period, range: filter.range } : { period, range: presetRange(period) });
   }
 
   return (
     <>
-      <div className="flex flex-col gap-1">
-        <label htmlFor={selectIdentifier} className="whitespace-nowrap text-xs text-[var(--color-icon-secondary)]">
-          Report period
-        </label>
-        <div className="relative w-48">
-          <select
-            id={selectIdentifier}
-            value={filter.period}
-            onChange={(event) => choosePeriod(event.target.value as ReportPeriod)}
-            className={joinClasses(FIELD_BASE_CLASSES, FIELD_SIZE_CLASSES.sm, "w-full appearance-none pr-8")}
-          >
-            {REPORT_PERIODS.map((period) => (
-              <option key={period.value} value={period.value}>
-                {period.label}
-              </option>
-            ))}
-          </select>
-          <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-icon-secondary)]" aria-hidden="true" />
-        </div>
-      </div>
+      <FilterSelect label="Report period" value={filter.period} options={REPORT_PERIODS} onChange={choosePeriod} />
       <DateFilterField label="From" value={filter.range.from} allowEmpty onCommit={(from) => onChange({ period: "custom", range: { from, to: filter.range.to } })} />
       <DateFilterField label="To" value={filter.range.to} allowEmpty onCommit={(to) => onChange({ period: "custom", range: { from: filter.range.from, to } })} />
     </>

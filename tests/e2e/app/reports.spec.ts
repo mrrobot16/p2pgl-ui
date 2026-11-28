@@ -312,3 +312,53 @@ test("collapsing the profit and loss leaves the totals and net income", async ({
   await expect(table.getByRole("cell", { name: "Sales", exact: true })).toHaveCount(0);
   expect(await rowCells(table, "Net Income")).toEqual(["Net Income", "$10.25"]);
 });
+
+// Display columns by: one gl-node report per column, each adding up its own
+// totals; the Profit and Loss's Total is gl-node's report for the whole
+// range, never the columns added up.
+
+const FIRST_QUARTER = "reportPeriod=custom&from=2026-01-01&to=2026-03-31";
+
+test("the profit and loss by months: a column per month, then gl-node's Total", async ({ page }) => {
+  const table = await openProfitAndLoss(page, `?${FIRST_QUARTER}&displayColumnsBy=months`);
+  await expect(page.getByLabel("Display columns by")).toHaveValue("months");
+  expect(await table.getByRole("columnheader").allInnerTexts()).toEqual(["Account", "Jan 2026", "Feb 2026", "Mar 2026", "Total"]);
+  expect(await rowCells(table, "Sales")).toEqual(["Sales", "", "$250.50", "", "$250.50"]);
+  expect(await rowCells(table, "Total for Income")).toEqual(["Total for Income", "0.00", "$250.50", "$300.00", "$550.50"]);
+  expect(await rowCells(table, "Total for Expenses")).toEqual(["Total for Expenses", "0.00", "$40.25", "$500.00", "$540.25"]);
+  expect(await rowCells(table, "Net Income")).toEqual(["Net Income", "0.00", "$210.25", "-$200.00", "$10.25"]);
+
+  await page.reload();
+  await expect(page.getByLabel("Display columns by")).toHaveValue("months");
+  await expect(table.getByRole("columnheader")).toHaveCount(5);
+});
+
+test("the balance sheet by months: each column as of its month's end, with no Total", async ({ page }) => {
+  await seedCompanies(page, [seededCompany("small")]);
+  await page.goto(`/reports/balance-sheet?${FIRST_QUARTER}`);
+  await page.getByLabel("Display columns by").selectOption("months");
+  await expect(page).toHaveURL(/displayColumnsBy=months/);
+  const table = page.getByRole("table");
+  await expect(table.getByRole("columnheader")).toHaveText(["Account", "Jan 2026", "Feb 2026", "Mar 2026"]);
+  await expect(page.getByRole("region", { name: "Balance Sheet" }).getByText("January 1-March 31, 2026", { exact: true })).toBeVisible();
+  expect(await rowCells(table, "Checking")).toEqual(["Checking", "$1,000.00", "$1,000.00", "$800.00"]);
+  expect(await rowCells(table, "Net Income")).toEqual(["Net Income", "", "$210.25", "$10.25"]);
+  expect(await rowCells(table, "Total for Assets")).toEqual(["Total for Assets", "$1,000.00", "$1,250.50", "$1,050.50"]);
+  expect(await rowCells(table, "Total for Liabilities and Equity")).toEqual(["Total for Liabilities and Equity", "$1,000.00", "$1,250.50", "$1,050.50"]);
+});
+
+test("fourteen columns go to gl-node as two requests, seven reports each", async ({ page }) => {
+  await seedCompanies(page, [seededCompany("small")]);
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/ledgers/") && request.method() === "POST") requests.push(request.postData() ?? "");
+  });
+  await page.goto(`/reports/profit-loss?${FIRST_QUARTER}&displayColumnsBy=weeks`);
+  const table = page.getByRole("table");
+  await expect(table.getByRole("cell", { name: "Net Income", exact: true })).toBeVisible();
+  const headers = await table.getByRole("columnheader").allInnerTexts();
+  expect(headers).toHaveLength(15);
+  expect([headers[1], headers[13], headers[14]]).toEqual(["Jan 1", "Mar 26", "Total"]);
+  expect((await rowCells(table, "Net Income")).at(-1)).toBe("$10.25");
+  expect(requests.map((body) => body.match(/incomeStatement\(/g)?.length)).toEqual([7, 7]);
+});

@@ -109,6 +109,26 @@ export function buildReportSections(lines: readonly ReportLine[], columnCount: n
   });
 }
 
+/** An account's figures in one gl-node answer, as reports list them. */
+export type AccountFigures = { account: string; balances: Amounts };
+
+/**
+ * One report line per account from several answers, one answer per
+ * column: an account missing from a column has nothing there. Accounts
+ * keep the order they first appear in.
+ */
+export function linesFromColumns(columns: readonly (readonly AccountFigures[])[]): ReportLine[] {
+  const lines = new Map<string, Amounts[]>();
+  columns.forEach((figures, index) => {
+    for (const entry of figures) {
+      const line = lines.get(entry.account) ?? Array.from({ length: columns.length }, (): Amounts => []);
+      line[index] = entry.balances;
+      lines.set(entry.account, line);
+    }
+  });
+  return [...lines].map(([account, line]) => ({ account, columns: line }));
+}
+
 /**
  * One section of a statement, which always shows, empty or not (as the
  * old app's): the rows gl-node listed under `root`, nested. Every row in
