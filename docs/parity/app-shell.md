@@ -110,8 +110,9 @@ screen shows yet, on the development-only UI kit page `/dev/ui-kit`
 - [x] Accordion of categories, one open at a time; the active page's
       category opens itself; active item highlighted
 - [x] Only backed items listed
-- [ ] `/app` alone goes to the first listed item: **step 5**, with the
-      first page under it
+- [x] `/app` alone goes to the first listed item (Chart of Accounts,
+      2026-11-28), in the browser: a static export can't redirect on the
+      server
 
 ## UI kit (`src/components/ui`)
 

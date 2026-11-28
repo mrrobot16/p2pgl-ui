@@ -68,6 +68,14 @@ const SCREENS: Screen[] = [
     maximumGlNodeRequests: 1
   },
   {
+    name: "the chart of accounts",
+    path: "/app/chart-of-accounts",
+    signedIn: true,
+    largeBooks: true,
+    ready: (page) => page.getByRole("cell", { name: "Checking" }),
+    maximumGlNodeRequests: 1
+  },
+  {
     name: "the trial balance",
     path: "/reports/trial-balance",
     signedIn: true,

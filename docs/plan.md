@@ -231,8 +231,10 @@ end of each step, and commit only when the maintainer says so.
    Trial Balance, Balance Sheet, Profit and Loss (`trialBalance`,
    `balanceSheet`, `incomeStatement`).
 5. **Chart of accounts** (`docs/parity/chart-of-accounts.md`). The list
-   and one account's balance (`accounts`, `account(name, at)`, read); open
-   and close accounts (`openAccount`, `closeAccount`, write).
+   with balance sheet accounts' balances (`accounts`, `balanceSheet`, read),
+   built first, read-only (the maintainer, 2026-11-28); opening and closing
+   accounts (`openAccount`, `closeAccount`, write) follow as their own
+   step.
 6. **Transactions** (`docs/parity/transactions.md`). The journal, paged
    on the node, 100 to 500 rows a page (`journal`), one transaction
    (`transaction`), read; entering one (`appendTransaction`, write; at most

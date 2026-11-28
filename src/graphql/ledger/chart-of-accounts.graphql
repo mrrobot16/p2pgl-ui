@@ -1,0 +1,35 @@
+# The Chart of Accounts screen in one request: every account, and the
+# balance sheet as of today for the balance sheet accounts' balances, per
+# currency (docs/parity/chart-of-accounts.md).
+query ChartOfAccounts($at: Date!) {
+  accounts {
+    name
+    openedOn
+    closedOn
+    currencies
+  }
+  balanceSheet(at: $at) {
+    exact
+    assets {
+      account
+      balances {
+        number
+        currency
+      }
+    }
+    liabilities {
+      account
+      balances {
+        number
+        currency
+      }
+    }
+    equity {
+      account
+      balances {
+        number
+        currency
+      }
+    }
+  }
+}

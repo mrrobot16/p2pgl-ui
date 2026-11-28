@@ -14,6 +14,13 @@ export type AccessRole =
 
 export type BalanceSheetFiguresFragment = { at: string, exact: boolean, assets: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, liabilities: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, equity: Array<{ account: string, balances: Array<{ number: string, currency: string }> }> };
 
+export type ChartOfAccountsQueryVariables = Exact<{
+  at: string;
+}>;
+
+
+export type ChartOfAccountsQuery = { accounts: Array<{ name: string, openedOn: string, closedOn: string | null, currencies: Array<string> }>, balanceSheet: { exact: boolean, assets: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, liabilities: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, equity: Array<{ account: string, balances: Array<{ number: string, currency: string }> }> } };
+
 export type JournalEntryFragment = { txid: string, date: string, payee: string | null, narration: string | null, postings: Array<{ account: string, amount: { number: string, currency: string } }> };
 
 export type GrantAccessMutationVariables = Exact<{
@@ -123,6 +130,40 @@ export const IncomeStatementFiguresFragmentDoc = new TypedDocumentString(`
   }
 }
     `, {"fragmentName":"IncomeStatementFigures"}) as unknown as TypedDocumentString<IncomeStatementFiguresFragment, unknown>;
+export const ChartOfAccountsDocument = new TypedDocumentString(`
+    query ChartOfAccounts($at: Date!) {
+  accounts {
+    name
+    openedOn
+    closedOn
+    currencies
+  }
+  balanceSheet(at: $at) {
+    exact
+    assets {
+      account
+      balances {
+        number
+        currency
+      }
+    }
+    liabilities {
+      account
+      balances {
+        number
+        currency
+      }
+    }
+    equity {
+      account
+      balances {
+        number
+        currency
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<ChartOfAccountsQuery, ChartOfAccountsQueryVariables>;
 export const GrantAccessDocument = new TypedDocumentString(`
     mutation GrantAccess($name: String!, $role: AccessRole!) {
   grantAccess(name: $name, role: $role) {
