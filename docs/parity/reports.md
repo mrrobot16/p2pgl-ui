@@ -3,8 +3,9 @@
 Status: checklist written 2026-11-24, report totals ruled on 2026-11-27
 (gl-node session). Built: Standard Reports, the shared frame and the Trial
 Balance (2026-11-27), the Balance Sheet with its period (2026-11-27), the
-Profit and Loss (2026-11-27), *Display columns by* and *Compare to*
-without its change columns (2026-11-28). To build: drill-down.
+Profit and Loss (2026-11-27), *Display columns by*, *Compare to* without
+its change columns, and drill-down (2026-11-28). Waiting: the change
+columns (`docs/api-gaps.md` item 12).
 
 Old app: `src/app/(app)/reports/*`, `src/components/reports/reports-page.tsx`
 (Profit and Loss, Balance Sheet), `trial-balance-page.tsx`,
@@ -149,7 +150,7 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       Income* (this fiscal year), as QuickBooks shows: **waiting:** a fiscal
       year start and the split on `balanceSheet` (`docs/api-gaps.md` item
       10); until then the one *Net Income* row above
-- [ ] Drill-down from an amount (below)
+- [x] Drill-down from an amount (below)
 
 ## Profit and Loss (`/reports/profit-loss`)
 
@@ -177,7 +178,7 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       in the books (gl-node takes both)
 - [x] Both sections show when empty, with `0.00` totals and Net Income
       (a range with *From* after *To* takes in nothing, as the old app)
-- [ ] Drill-down from an amount (below)
+- [x] Drill-down from an amount (below)
 
 ## Report period presets (P&L and Balance Sheet)
 
@@ -246,14 +247,36 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 
 ## Drill-down (P&L and Balance Sheet)
 
-- [ ] Clicking an amount opens the section's detail inside the card:
-      *Back to Summary* › report › section
-- [ ] One block per account: name (segments joined with ` › `), total, then
-      a table *Date*, *Description*, *Ref #*, *Amount* and a *Total* row;
-      *No transactions in this period.* when empty
-- [ ] Section total at the bottom (*Total <section>*)
-- [ ] Rows from `journal(account, from, to)`, paged by 100 until done;
-      Description is the narration, else the payee
+- [x] Clicking an account's own figure opens the section's detail inside
+      the card: *Back to Summary* › report › section (and the column, when
+      there are several); focus moves to *Back to Summary*; *Expand all* and
+      *Collapse all* hide meanwhile; a new filter shows the summary again.
+      The figure is a button named by what it shows (`$40.25: entries for
+      Supplies`)
+- [x] **changed:** the detail covers the column clicked: a P&L column's
+      dates, or a Balance Sheet column from the start of the books to its
+      date (the old app used the whole range, and the Balance Sheet's From
+      date, which left out what came before it)
+- [x] One block per account with a figure of its own: name (segments
+      joined with ` › `), total, then a table *Date* (`03/31/2026`),
+      *Description*, *Ref #*, *Amount* and a *Total* row; *No transactions in
+      this period.* when empty. Equity's *Net Income* is a line with its
+      figure (it has no entries of its own)
+- [x] **changed:** every total is the report's own figure (the account's
+      row, the section's total), never the entries added up: the entries
+      come in pages from other requests (`docs/plan.md`, *Report totals*).
+      The old app added the listed entries up
+- [x] **changed:** one line per posting, newest first (the old app's order),
+      in the account's display sign: a refund shows negative (the old app
+      showed every amount positive, and merged an entry's postings to one
+      account)
+- [x] Section total at the bottom (*Total <section>*), left out when the
+      report isn't exact
+- [x] Rows from `journal(account, from, to)`. **changed:** pages of 5,000,
+      up to seven accounts to a request: a page that size costs gl-node no
+      more than one of 100 (its 512 floor), so a section usually opens in
+      one request; an account with a full page is asked again from where it
+      ended. Description is the narration, else the payee
 - [ ] *Ref #*: **waiting:** entry metadata (011 unit 4); shows *—* until
       then, as the old app does for an entry with none
 
@@ -307,6 +330,14 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       kept through a reload; the Balance Sheet against the previous year,
       then *Display columns by* winning. 235.5 KB (P&L) and 235.6 KB
       (Balance Sheet) first-load JavaScript; run against a debug gl-node
+- [x] Drill-down (2026-11-28). bun test: the accounts behind a column,
+      each account's postings newest first, the pages (seven accounts to a
+      request, a full page asked again from its end) against a stand-in
+      node. Playwright: a P&L section's entries with the report's totals and
+      *Back to Summary*; a Balance Sheet account from the start of the books;
+      a column's dates only; on the 10,000-entry company, a section's pages
+      at most seven to a request. 239.3 KB (P&L) and 239.5 KB (Balance
+      Sheet) first-load JavaScript; run against a debug gl-node
 - [ ] bun test: period presets (week starting Monday, quarter edges, leap
       years), compare ranges, columnar periods and the 60 cap, the account
       tree and parent rows, decimal sums, URL round trip

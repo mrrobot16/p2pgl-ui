@@ -1,0 +1,17 @@
+# One entry in a report's drill-down: a transaction from `journal`, with
+# the postings the screen picks the drilled account's from. The screen asks
+# for a page per account, up to seven in a request
+# (src/lib/gl-node/aliased-requests.ts).
+fragment JournalEntry on Transaction {
+  txid
+  date
+  payee
+  narration
+  postings {
+    account
+    amount {
+      number
+      currency
+    }
+  }
+}

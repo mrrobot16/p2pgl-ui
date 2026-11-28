@@ -52,6 +52,12 @@ export function formatDateRange(from: IsoDate | null, to: IsoDate | null): strin
   return `${start}-${formatLongDate(to)}`;
 }
 
+/** `2026-03-01` as `03/01/2026`, the old app's dates in a drill-down. */
+export function formatShortDate(value: IsoDate): string {
+  const [year, month, day] = value.split("-");
+  return `${month}/${day}/${year}`;
+}
+
 /** When a report's answer arrived, for its footer: `Friday, November 27, 2026 at 6:35 PM GMT+7`. */
 export function formatRunTime(moment: Date): string {
   return RUN_TIME.format(moment);

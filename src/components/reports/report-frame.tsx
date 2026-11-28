@@ -17,8 +17,8 @@ type ReportFrameProperties = {
   receivedAt: Date | null;
   /** A newer answer is on its way: the old one stays, dimmed a little. */
   updating: boolean;
-  onExpandAll: () => void;
-  onCollapseAll: () => void;
+  /** *Expand all* and *Collapse all*; none while the card shows something other than the summary (a drill-down). */
+  treeControls: { onExpandAll: () => void; onCollapseAll: () => void } | null;
   children: ReactNode;
 };
 
@@ -29,7 +29,7 @@ type ReportFrameProperties = {
  * all, Print), its heading (report, company, date), the table, and the
  * basis line.
  */
-export function ReportFrame({ report, title, query, filters, companyLabel, dateLine, receivedAt, updating, onExpandAll, onCollapseAll, children }: ReportFrameProperties) {
+export function ReportFrame({ report, title, query, filters, companyLabel, dateLine, receivedAt, updating, treeControls, children }: ReportFrameProperties) {
   return (
     <main className="min-h-full bg-[var(--color-container-background-primary)] text-sm text-[var(--color-text-primary)]">
       <header className="header-reports flex flex-col items-start justify-center bg-[var(--color-container-background-secondary)] px-7 py-3">
@@ -71,12 +71,16 @@ export function ReportFrame({ report, title, query, filters, companyLabel, dateL
         >
           <div className="no-print mb-4 flex items-center justify-between gap-2">
             <div className="flex items-center gap-1">
-              <Button variant="ghost" size="sm" onClick={onExpandAll}>
-                Expand all
-              </Button>
-              <Button variant="ghost" size="sm" onClick={onCollapseAll}>
-                Collapse all
-              </Button>
+              {treeControls ? (
+                <>
+                  <Button variant="ghost" size="sm" onClick={treeControls.onExpandAll}>
+                    Expand all
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={treeControls.onCollapseAll}>
+                    Collapse all
+                  </Button>
+                </>
+              ) : null}
             </div>
             <Button variant="secondary" size="sm" onClick={() => window.print()}>
               Print

@@ -1,7 +1,7 @@
 # One Profit and Loss column: each income and expense account's postings
 # over a range, gl-node's net income for it, and whether every figure is
 # exact (docs/plan.md, Report totals). The screen asks for one per column,
-# up to seven in a request (src/lib/reports/column-requests.ts).
+# up to seven in a request (src/lib/gl-node/aliased-requests.ts).
 fragment IncomeStatementFigures on IncomeStatement {
   from
   to

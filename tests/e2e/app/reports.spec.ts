@@ -395,3 +395,79 @@ test("the balance sheet compared with the previous year, and columns win over a 
   await expect(table.getByRole("columnheader")).toHaveText(["Account", "Jan 2026", "Feb 2026", "Mar 2026"]);
   await expect(page.getByLabel("Compare to")).toHaveValue("previous_year");
 });
+
+// Drill-down: the entries behind a section's figures, from gl-node's
+// journal. Every total is the report's own figure.
+
+/** A drill-down account block's heading figure and its entries, as text. */
+async function drillBlock(page: Page, title: string): Promise<{ heading: string; entries: string[][] }> {
+  const block = page.getByRole("region", { name: title, exact: true });
+  const heading = (await block.locator("div").first().innerText()).replace(/\s+/g, " ").trim();
+  const rows = block.locator("tbody tr");
+  const entries = await Promise.all((await rows.all()).map(async (row) => (await row.getByRole("cell").allInnerTexts()).map((text) => text.trim())));
+  return { heading, entries };
+}
+
+test("clicking an expense opens the section's entries, with the report's totals, and Back to Summary returns", async ({ page }) => {
+  const table = await openProfitAndLoss(page, YEAR_2026);
+  await table.getByRole("button", { name: "$40.25: entries for Supplies" }).click();
+
+  const trail = page.getByRole("navigation", { name: "Drill-down" });
+  await expect(trail).toContainText("Profit and Loss");
+  await expect(trail).toContainText("Expenses");
+  await expect(page.getByRole("button", { name: "Back to Summary" })).toBeFocused();
+  expect(await drillBlock(page, "Expenses › Office › Rent")).toEqual({ heading: "Expenses › Office › Rent $500.00", entries: [["03/31/2026", "March rent", "—", "$500.00"]] });
+  expect(await drillBlock(page, "Expenses › Office › Supplies")).toEqual({ heading: "Expenses › Office › Supplies $40.25", entries: [["02/04/2026", "Paper", "—", "$40.25"]] });
+  await expect(page.getByText("Total Expenses", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Expand all" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Back to Summary" }).click();
+  await expect(table.getByRole("cell", { name: "Net Income", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Expand all" })).toBeVisible();
+});
+
+test("a balance sheet drill-down lists everything up to its date, newest first", async ({ page }) => {
+  await seedCompanies(page, [seededCompany("small")]);
+  await page.goto(`/reports/balance-sheet?${FIRST_QUARTER}`);
+  await page.getByRole("table").getByRole("button", { name: "$800.00: entries for Checking" }).click();
+  expect(await drillBlock(page, "Assets › Bank › Checking")).toEqual({
+    heading: "Assets › Bank › Checking $800.00",
+    entries: [
+      ["03/31/2026", "March rent", "—", "-$500.00"],
+      ["03/10/2026", "Advice", "—", "$300.00"],
+      ["01/02/2026", "Opening balance", "—", "$1,000.00"]
+    ]
+  });
+  expect(await drillBlock(page, "Assets › Bank")).toEqual({ heading: "Assets › Bank $250.50", entries: [["02/03/2026", "Sale", "—", "$250.50"]] });
+});
+
+test("a drill-down from a column covers that column's dates only", async ({ page }) => {
+  const table = await openProfitAndLoss(page, `?${FIRST_QUARTER}&displayColumnsBy=months`);
+  await table.getByRole("button", { name: "$250.50: entries for Sales, Feb 2026" }).click();
+  await expect(page.getByRole("navigation", { name: "Drill-down" })).toContainText("Income, Feb 2026");
+  expect(await drillBlock(page, "Income › Sales")).toEqual({ heading: "Income › Sales $250.50", entries: [["02/03/2026", "Sale", "—", "$250.50"]] });
+  // Consulting has nothing in February: no block for it.
+  await expect(page.getByRole("region", { name: "Income › Services › Consulting" })).toHaveCount(0);
+});
+
+test("on 10,000 entries, a section's drill-down asks for its accounts' pages together, seven at most to a request", async ({ page }) => {
+  await seedCompanies(page, [seededCompany("large")]);
+  await page.goto("/reports/profit-loss?reportPeriod=all_dates");
+  const table = page.getByRole("table");
+  await expect(table.getByRole("cell", { name: "Net Income", exact: true })).toBeVisible();
+  // The expense accounts with a figure (the generator happens to use seven of its fourteen).
+  const expenseAccounts = /^\$[\d,.]+: entries for (Rent|Supplies|Utilities|Airfare|Hotels|Meals|Wages|Taxes|Software|Insurance|Ads|Events|Bank-Fees|Repairs)$/;
+  const accountCount = await table.getByRole("button", { name: expenseAccounts }).count();
+  expect(accountCount).toBeGreaterThan(0);
+
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/ledgers/") && request.method() === "POST") requests.push(request.postData() ?? "");
+  });
+  await table.getByRole("button", { name: expenseAccounts }).first().click();
+  await expect(page.getByRole("region", { name: /^Expenses › / })).toHaveCount(accountCount);
+  await expect(page.getByRole("region", { name: /^Expenses › / }).first().locator("tbody tr").first()).toBeVisible();
+  const perRequest = requests.map((body) => body.match(/journal\(/g)?.length ?? 0);
+  expect(perRequest.every((count) => count <= 7)).toBe(true);
+  expect(perRequest.reduce((sum, count) => sum + count, 0)).toBe(accountCount);
+});

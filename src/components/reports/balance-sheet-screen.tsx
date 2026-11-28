@@ -1,28 +1,29 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 
 import { ReportBody } from "@/components/reports/report-body";
+import { ReportDrillDown } from "@/components/reports/report-drill-down";
 import { StatementFilterFields, replaceReportQuery } from "@/components/reports/report-filters";
 import { ReportFrame } from "@/components/reports/report-frame";
-import { ReportTable, blockKeys, type ReportBlock, type SectionBlock } from "@/components/reports/report-table";
+import { ReportTable, blockKeys, findSectionBlock, type ReportBlock, type SectionBlock } from "@/components/reports/report-table";
 import { BalanceSheetFiguresFragmentDoc, type BalanceSheetFiguresFragment } from "@/graphql/generated/ledger";
 import { useCompanies } from "@/lib/companies/use-companies";
+import { aliasedAnswers, aliasedRequests, type AliasedField } from "@/lib/gl-node/aliased-requests";
 import { useLedgerQueries } from "@/lib/gl-node/use-ledger-query";
 import { parentNames, type ReportSection } from "@/lib/reports/account-tree";
 import { balanceSheetReport, type BalanceSheetReport } from "@/lib/reports/balance-sheet";
-import { columnFigures, columnRequests, type ColumnReport } from "@/lib/reports/column-requests";
 import { balanceSheetColumns, readStatementFilters, statementQuery } from "@/lib/reports/statement-columns";
 import { useCollapsedNames } from "@/lib/reports/use-collapsed-names";
 
 const PATH = "/reports/balance-sheet";
 
-const BALANCE_SHEET: ColumnReport<BalanceSheetFiguresFragment> = {
+const BALANCE_SHEET: AliasedField<BalanceSheetFiguresFragment> = {
   operationName: "BalanceSheetColumns",
   field: "balanceSheet",
   fragment: BalanceSheetFiguresFragmentDoc,
-  argumentNames: ["at"]
+  arguments: [{ name: "at", type: "Date!" }]
 };
 
 function sectionBlock(section: ReportSection, sign: 1 | -1, total = section.total): SectionBlock {
@@ -60,27 +61,50 @@ function BalanceSheetContent() {
   const { active } = useCompanies();
   const filters = readStatementFilters(new URLSearchParams(searchParameters.toString()));
   const { columns, labels: columnLabels, dateLine } = balanceSheetColumns(filters);
-  const answer = useLedgerQueries(columnRequests(BALANCE_SHEET, columns));
-  const report = answer.data ? balanceSheetReport(columnFigures<BalanceSheetFiguresFragment>(answer.data)) : null;
+  const answer = useLedgerQueries(aliasedRequests(BALANCE_SHEET, columns));
+  const report = answer.data ? balanceSheetReport(aliasedAnswers<BalanceSheetFiguresFragment>(answer.data)) : null;
   const blocks = report ? balanceSheetBlocks(report) : [];
   const collapsed = useCollapsedNames();
+  // The section drilled into, and the filters it was opened under: a new filter shows the summary again.
+  const [drill, setDrill] = useState<{ query: string; sectionKey: string; columnIndex: number } | null>(null);
+  const query = statementQuery(filters);
+  const drilled = drill !== null && drill.query === query && report !== null ? findSectionBlock(blocks, drill.sectionKey) : null;
   const accountParents = report ? [report.assets, report.liabilities, report.equity].flatMap((section) => parentNames(section.nodes)) : [];
 
   return (
     <ReportFrame
       report="balance-sheet"
       title="Balance Sheet"
-      query={statementQuery(filters)}
+      query={query}
       companyLabel={active?.label ?? ""}
       dateLine={dateLine}
       receivedAt={answer.receivedAt}
       updating={answer.loading && report !== null}
-      onExpandAll={collapsed.expandAll}
-      onCollapseAll={() => collapsed.collapse([...blockKeys(blocks), ...accountParents])}
+      treeControls={drilled !== null ? null : { onExpandAll: collapsed.expandAll, onCollapseAll: () => collapsed.collapse([...blockKeys(blocks), ...accountParents]) }}
       filters={<StatementFilterFields filters={filters} onChange={(next) => replaceReportQuery(PATH, statementQuery(next))} />}
     >
       <ReportBody columnCount={columnLabels.length} answer={answer} nodeUrl={active?.nodeUrl ?? ""} roundedNote={report !== null && !report.showAddedTotals ? "The node rounded some figures once, so the totals are left out: adding rounded figures up could be off." : null}>
-        {report ? <ReportTable columnLabels={columnLabels} blocks={blocks} showTotals={report.showAddedTotals} collapsedNames={collapsed.names} onToggle={collapsed.toggle} /> : null}
+        {report === null ? null : drill !== null && drilled !== null ? (
+          <ReportDrillDown
+            reportTitle="Balance Sheet"
+            section={drilled}
+            columnIndex={drill.columnIndex}
+            columnLabel={columnLabels.length > 1 ? columnLabels[drill.columnIndex] : null}
+            range={{ from: null, to: columns[drill.columnIndex].at }}
+            showTotals={report.showAddedTotals}
+            nodeUrl={active?.nodeUrl ?? ""}
+            onBack={() => setDrill(null)}
+          />
+        ) : (
+          <ReportTable
+            columnLabels={columnLabels}
+            blocks={blocks}
+            showTotals={report.showAddedTotals}
+            collapsedNames={collapsed.names}
+            onToggle={collapsed.toggle}
+            onDrill={(sectionKey, columnIndex) => setDrill({ query, sectionKey, columnIndex })}
+          />
+        )}
       </ReportBody>
     </ReportFrame>
   );

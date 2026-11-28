@@ -1,28 +1,29 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 
 import { ReportBody } from "@/components/reports/report-body";
+import { ReportDrillDown } from "@/components/reports/report-drill-down";
 import { StatementFilterFields, replaceReportQuery } from "@/components/reports/report-filters";
 import { ReportFrame } from "@/components/reports/report-frame";
-import { ReportTable, blockKeys, type ReportBlock } from "@/components/reports/report-table";
+import { ReportTable, blockKeys, findSectionBlock, type ReportBlock } from "@/components/reports/report-table";
 import { IncomeStatementFiguresFragmentDoc, type IncomeStatementFiguresFragment } from "@/graphql/generated/ledger";
 import { useCompanies } from "@/lib/companies/use-companies";
+import { aliasedAnswers, aliasedRequests, type AliasedField } from "@/lib/gl-node/aliased-requests";
 import { useLedgerQueries } from "@/lib/gl-node/use-ledger-query";
 import { parentNames } from "@/lib/reports/account-tree";
-import { columnFigures, columnRequests, type ColumnReport } from "@/lib/reports/column-requests";
 import { profitAndLossReport, type ProfitAndLossReport } from "@/lib/reports/profit-and-loss";
 import { profitAndLossColumns, readStatementFilters, statementQuery } from "@/lib/reports/statement-columns";
 import { useCollapsedNames } from "@/lib/reports/use-collapsed-names";
 
 const PATH = "/reports/profit-loss";
 
-const INCOME_STATEMENT: ColumnReport<IncomeStatementFiguresFragment> = {
+const INCOME_STATEMENT: AliasedField<IncomeStatementFiguresFragment> = {
   operationName: "ProfitAndLossColumns",
   field: "incomeStatement",
   fragment: IncomeStatementFiguresFragmentDoc,
-  argumentNames: ["from", "to"]
+  arguments: [{ name: "from", type: "Date!" }, { name: "to", type: "Date!" }]
 };
 
 /**
@@ -56,23 +57,26 @@ function ProfitAndLossContent() {
   const { active } = useCompanies();
   const filters = readStatementFilters(new URLSearchParams(searchParameters.toString()));
   const { columns, labels: columnLabels, dateLine } = profitAndLossColumns(filters);
-  const answer = useLedgerQueries(columnRequests(INCOME_STATEMENT, columns));
-  const report = answer.data ? profitAndLossReport(columnFigures<IncomeStatementFiguresFragment>(answer.data)) : null;
+  const answer = useLedgerQueries(aliasedRequests(INCOME_STATEMENT, columns));
+  const report = answer.data ? profitAndLossReport(aliasedAnswers<IncomeStatementFiguresFragment>(answer.data)) : null;
   const blocks = report ? profitAndLossBlocks(report) : [];
   const collapsed = useCollapsedNames();
+  // The section drilled into, and the filters it was opened under: a new filter shows the summary again.
+  const [drill, setDrill] = useState<{ query: string; sectionKey: string; columnIndex: number } | null>(null);
+  const query = statementQuery(filters);
+  const drilled = drill !== null && drill.query === query && report !== null ? findSectionBlock(blocks, drill.sectionKey) : null;
   const accountParents = report ? [report.income, report.expenses].flatMap((section) => parentNames(section.nodes)) : [];
 
   return (
     <ReportFrame
       report="profit-and-loss"
       title="Profit and Loss"
-      query={statementQuery(filters)}
+      query={query}
       companyLabel={active?.label ?? ""}
       dateLine={dateLine}
       receivedAt={answer.receivedAt}
       updating={answer.loading && report !== null}
-      onExpandAll={collapsed.expandAll}
-      onCollapseAll={() => collapsed.collapse([...blockKeys(blocks), ...accountParents])}
+      treeControls={drilled !== null ? null : { onExpandAll: collapsed.expandAll, onCollapseAll: () => collapsed.collapse([...blockKeys(blocks), ...accountParents]) }}
       filters={<StatementFilterFields filters={filters} onChange={(next) => replaceReportQuery(PATH, statementQuery(next))} />}
     >
       <ReportBody
@@ -81,7 +85,27 @@ function ProfitAndLossContent() {
         nodeUrl={active?.nodeUrl ?? ""}
         roundedNote={report !== null && !report.showAddedTotals ? "The node rounded some figures once, so the totals are left out: adding rounded figures up could be off. Net Income is the node's own." : null}
       >
-        {report ? <ReportTable columnLabels={columnLabels} blocks={blocks} showTotals={report.showAddedTotals} collapsedNames={collapsed.names} onToggle={collapsed.toggle} /> : null}
+        {report === null ? null : drill !== null && drilled !== null ? (
+          <ReportDrillDown
+            reportTitle="Profit and Loss"
+            section={drilled}
+            columnIndex={drill.columnIndex}
+            columnLabel={columnLabels.length > 1 ? columnLabels[drill.columnIndex] : null}
+            range={columns[drill.columnIndex]}
+            showTotals={report.showAddedTotals}
+            nodeUrl={active?.nodeUrl ?? ""}
+            onBack={() => setDrill(null)}
+          />
+        ) : (
+          <ReportTable
+            columnLabels={columnLabels}
+            blocks={blocks}
+            showTotals={report.showAddedTotals}
+            collapsedNames={collapsed.names}
+            onToggle={collapsed.toggle}
+            onDrill={(sectionKey, columnIndex) => setDrill({ query, sectionKey, columnIndex })}
+          />
+        )}
       </ReportBody>
     </ReportFrame>
   );

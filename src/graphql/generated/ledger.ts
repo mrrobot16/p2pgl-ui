@@ -14,6 +14,8 @@ export type AccessRole =
 
 export type BalanceSheetFiguresFragment = { at: string, exact: boolean, assets: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, liabilities: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, equity: Array<{ account: string, balances: Array<{ number: string, currency: string }> }> };
 
+export type JournalEntryFragment = { txid: string, date: string, payee: string | null, narration: string | null, postings: Array<{ account: string, amount: { number: string, currency: string } }> };
+
 export type GrantAccessMutationVariables = Exact<{
   name: string;
   role: AccessRole;
@@ -81,6 +83,21 @@ export const BalanceSheetFiguresFragmentDoc = new TypedDocumentString(`
   }
 }
     `, {"fragmentName":"BalanceSheetFigures"}) as unknown as TypedDocumentString<BalanceSheetFiguresFragment, unknown>;
+export const JournalEntryFragmentDoc = new TypedDocumentString(`
+    fragment JournalEntry on Transaction {
+  txid
+  date
+  payee
+  narration
+  postings {
+    account
+    amount {
+      number
+      currency
+    }
+  }
+}
+    `, {"fragmentName":"JournalEntry"}) as unknown as TypedDocumentString<JournalEntryFragment, unknown>;
 export const IncomeStatementFiguresFragmentDoc = new TypedDocumentString(`
     fragment IncomeStatementFigures on IncomeStatement {
   from

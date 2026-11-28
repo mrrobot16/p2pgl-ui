@@ -37,6 +37,29 @@ function asDocument(operation: string): LedgerDocument<unknown, Record<string, u
   return { toString: () => operation };
 }
 
+/** Where a company's ledger answers, and the key it takes. */
+export type LedgerCompany = { nodeUrl: string; ledgerName: string; apiKey: string };
+
+/**
+ * Sends `requests` to a company's ledger together; resolves with their
+ * answers in order, or rejects with the first failure (cancelling the
+ * rest). `signal` cancels them all.
+ */
+export async function sendLedgerRequests(company: LedgerCompany, requests: readonly LedgerRequest[], signal: AbortSignal): Promise<unknown[]> {
+  const endpoint = { url: ledgerEndpointUrl(company.nodeUrl, company.ledgerName), apiKey: company.apiKey };
+  const together = new AbortController();
+  const cancel = () => together.abort(signal.reason);
+  signal.addEventListener("abort", cancel, { once: true });
+  try {
+    return await Promise.all(requests.map((request) => requestGraphql(endpoint, asDocument(request.operation), request.variables, fetch, together.signal)));
+  } catch (error) {
+    together.abort();
+    throw signal.aborted ? signal.reason : error;
+  } finally {
+    signal.removeEventListener("abort", cancel);
+  }
+}
+
 /**
  * Asks the active company's ledger one question made of `requests`, sent
  * together; the answers come back in the same order. Most screens send one
@@ -59,20 +82,15 @@ export function useLedgerQueries(requests: readonly LedgerRequest[]): LedgerQuer
   useEffect(() => {
     if (!active || key === null) return;
     const controller = new AbortController();
-    const endpoint = { url: ledgerEndpointUrl(active.nodeUrl, active.ledgerName), apiKey: active.apiKey };
-    const sent = (JSON.parse(requestsKey) as [string, Record<string, unknown>][]).map(([operation, variables]) =>
-      requestGraphql(endpoint, asDocument(operation), variables, fetch, controller.signal)
-    );
-    Promise.all(sent).then(
+    const sent = (JSON.parse(requestsKey) as [string, Record<string, unknown>][]).map(([operation, variables]) => ({ operation, variables }));
+    sendLedgerRequests(active, sent, controller.signal).then(
       (data) => {
         const receivedAt = new Date();
         answers.set(key, { data, receivedAt });
         setAnswer({ key, attempt, data, error: null, receivedAt });
       },
       (error: unknown) => {
-        if (controller.signal.aborted) return;
-        controller.abort();
-        setAnswer({ key, attempt, data: null, error, receivedAt: null });
+        if (!controller.signal.aborted) setAnswer({ key, attempt, data: null, error, receivedAt: null });
       }
     );
     return () => controller.abort();

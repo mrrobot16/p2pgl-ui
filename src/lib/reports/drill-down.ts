@@ -1,0 +1,48 @@
+import type { JournalEntryFragment } from "@/graphql/generated/ledger";
+import { amountsAreZero, type Amount, type Amounts } from "@/lib/money/amounts";
+import type { AccountTreeNode } from "@/lib/reports/account-tree";
+
+/**
+ * Entries asked for per account and request. A journal page costs what a
+ * report costs (512) up to about 5,000 rows with the drill's fields
+ * (`journal_complexity`: rows / 100 × (1 + the fields' 9)), so a page this
+ * size is the most one costs nothing extra; an account with more is asked
+ * again from where its page ended.
+ */
+export const JOURNAL_PAGE_SIZE = 5000;
+
+/** An account in a drill-down: its full name, how it's titled, and the report's own figure for it. */
+export type DrillAccount = { name: string; title: string; total: Amounts };
+
+/** One posting to the account: the line the drill-down lists. */
+export type DrillEntry = { key: string; date: string; description: string; amount: Amount };
+
+/**
+ * The accounts behind a section's figures in one column, in the table's
+ * order: each account with a figure of its own there (a heading the UI
+ * draws has none). Its total is the report's figure, never the entries
+ * added up (docs/parity/reports.md, Drill-down).
+ */
+export function drillAccounts(nodes: readonly AccountTreeNode[], columnIndex: number): DrillAccount[] {
+  return nodes.flatMap((node) => {
+    const own = node.own?.[columnIndex];
+    const here: DrillAccount[] = own && !amountsAreZero(own) ? [{ name: node.name, title: node.name.split(":").join(" › "), total: own }] : [];
+    return [...here, ...drillAccounts(node.children, columnIndex)];
+  });
+}
+
+/**
+ * The account's postings in the journal's entries, newest first (the old
+ * app's order; gl-node lists oldest first). One line per posting, as
+ * gl-node records them: two postings to the account in one entry are two
+ * lines, in the entry's order. The description is the narration, else the payee.
+ */
+export function drillEntries(account: string, entries: readonly JournalEntryFragment[]): DrillEntry[] {
+  return [...entries].reverse().flatMap((entry) =>
+    entry.postings.flatMap((posting, index) =>
+      posting.account === account
+        ? [{ key: `${entry.txid}:${index}`, date: entry.date, description: entry.narration || entry.payee || "", amount: { number: posting.amount.number, currency: posting.amount.currency } }]
+        : []
+    )
+  );
+}

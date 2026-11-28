@@ -1,7 +1,7 @@
 # One Balance Sheet column: each account's balance on a date, by section,
 # and whether every figure is exact (docs/plan.md, Report totals). The
 # screen asks for one per column, up to seven in a request
-# (src/lib/reports/column-requests.ts).
+# (src/lib/gl-node/aliased-requests.ts).
 fragment BalanceSheetFigures on BalanceSheet {
   at
   exact

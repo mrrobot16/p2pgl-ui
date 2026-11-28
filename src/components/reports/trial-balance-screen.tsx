@@ -50,8 +50,7 @@ function TrialBalanceContent() {
       dateLine={`As of ${report?.at ?? asOf}`}
       receivedAt={answer.receivedAt}
       updating={answer.loading && report !== null}
-      onExpandAll={collapsed.expandAll}
-      onCollapseAll={() => collapsed.collapse([...blockKeys(blocks), ...blocks.flatMap((block) => parentNames(block.nodes))])}
+      treeControls={{ onExpandAll: collapsed.expandAll, onCollapseAll: () => collapsed.collapse([...blockKeys(blocks), ...blocks.flatMap((block) => parentNames(block.nodes))]) }}
       filters={<DateFilterField label="As of" value={asOf} onCommit={(date) => date && replaceReportQuery(PATH, date === todayIsoDate() ? "" : `asOf=${date}`)} />}
     >
       <ReportBody columnCount={COLUMN_LABELS.length} answer={answer} nodeUrl={active?.nodeUrl ?? ""} roundedNote={report !== null && !report.showAddedTotals ? "The node rounded some figures once, so the section totals are left out: adding rounded figures up could be off. The bottom totals are the node's own." : null}>
