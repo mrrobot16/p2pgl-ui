@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
 import { ReportBody } from "@/components/reports/report-body";
-import { ColumnsByFilter, PeriodFilters, replaceReportQuery } from "@/components/reports/report-filters";
+import { StatementFilterFields, replaceReportQuery } from "@/components/reports/report-filters";
 import { ReportFrame } from "@/components/reports/report-frame";
 import { ReportTable, blockKeys, type ReportBlock } from "@/components/reports/report-table";
 import { IncomeStatementFiguresFragmentDoc, type IncomeStatementFiguresFragment } from "@/graphql/generated/ledger";
@@ -12,10 +12,8 @@ import { useCompanies } from "@/lib/companies/use-companies";
 import { useLedgerQueries } from "@/lib/gl-node/use-ledger-query";
 import { parentNames } from "@/lib/reports/account-tree";
 import { columnFigures, columnRequests, type ColumnReport } from "@/lib/reports/column-requests";
-import { formatDateRange } from "@/lib/reports/dates";
 import { profitAndLossReport, type ProfitAndLossReport } from "@/lib/reports/profit-and-loss";
-import { columnPeriods, columnsByQuery, joinQuery, readColumnsBy } from "@/lib/reports/report-columns";
-import { EARLIEST_DATE, LATEST_DATE, periodQuery, readPeriodFilter } from "@/lib/reports/report-period";
+import { profitAndLossColumns, readStatementFilters, statementQuery } from "@/lib/reports/statement-columns";
 import { useCollapsedNames } from "@/lib/reports/use-collapsed-names";
 
 const PATH = "/reports/profit-loss";
@@ -56,18 +54,9 @@ export function ProfitAndLossScreen() {
 function ProfitAndLossContent() {
   const searchParameters = useSearchParams();
   const { active } = useCompanies();
-  const parameters = new URLSearchParams(searchParameters.toString());
-  const filter = readPeriodFilter(parameters);
-  const columnsBy = readColumnsBy(parameters);
-  const query = joinQuery(periodQuery(filter), columnsByQuery(columnsBy));
-
-  // A column per period, then Total: gl-node's report for the whole range,
-  // never the columns added up. An open end takes in everything in the
-  // books on that side.
-  const periods = columnPeriods(filter.range, columnsBy);
-  const whole = { from: filter.range.from ?? EARLIEST_DATE, to: filter.range.to ?? LATEST_DATE };
-  const columnLabels = [...periods.map((period) => period.label), "Total"];
-  const answer = useLedgerQueries(columnRequests(INCOME_STATEMENT, [...periods.map(({ from, to }) => ({ from, to })), whole]));
+  const filters = readStatementFilters(new URLSearchParams(searchParameters.toString()));
+  const { columns, labels: columnLabels, dateLine } = profitAndLossColumns(filters);
+  const answer = useLedgerQueries(columnRequests(INCOME_STATEMENT, columns));
   const report = answer.data ? profitAndLossReport(columnFigures<IncomeStatementFiguresFragment>(answer.data)) : null;
   const blocks = report ? profitAndLossBlocks(report) : [];
   const collapsed = useCollapsedNames();
@@ -77,19 +66,14 @@ function ProfitAndLossContent() {
     <ReportFrame
       report="profit-and-loss"
       title="Profit and Loss"
-      query={query}
+      query={statementQuery(filters)}
       companyLabel={active?.label ?? ""}
-      dateLine={formatDateRange(filter.range.from, filter.range.to)}
+      dateLine={dateLine}
       receivedAt={answer.receivedAt}
       updating={answer.loading && report !== null}
       onExpandAll={collapsed.expandAll}
       onCollapseAll={() => collapsed.collapse([...blockKeys(blocks), ...accountParents])}
-      filters={
-        <>
-          <PeriodFilters filter={filter} onChange={(next) => replaceReportQuery(PATH, joinQuery(periodQuery(next), columnsByQuery(columnsBy)))} />
-          <ColumnsByFilter value={columnsBy} onChange={(next) => replaceReportQuery(PATH, joinQuery(periodQuery(filter), columnsByQuery(next)))} />
-        </>
-      }
+      filters={<StatementFilterFields filters={filters} onChange={(next) => replaceReportQuery(PATH, statementQuery(next))} />}
     >
       <ReportBody
         columnCount={columnLabels.length}

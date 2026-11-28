@@ -141,5 +141,17 @@ Not in 011's plan yet:
     while they're upgraded. The UI moves to the new fields once the
     release has shipped.
 
+12. **Several reports from one read of the books.** *Compare to*'s
+    *Change ($)* and *Change (%)* take one report from another. The UI asks
+    for both in one request (aliased `incomeStatement` or `balanceSheet`
+    fields), but each resolver takes its own `ledger.read()`, so an entry
+    admitted between the two reads puts the answers on different states of
+    the books, and figures from two answers are never mixed (`docs/plan.md`,
+    *Report totals*). Asked of the gl-node session (2026-11-28): allow the
+    subtraction within one request, or serve several periods from one read
+    (`incomeStatement(periods: …)`, `balanceSheet(dates: …)`), which would
+    also make item 7's columns a single field. Until it rules, *Compare to*
+    shows the two periods without the change columns.
+
 Until an item lands, its part of the UI stays out (no stubs) or uses the
 slower fallback named above (openledger-v2 session, 2026-11-24).

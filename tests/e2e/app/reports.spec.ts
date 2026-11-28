@@ -362,3 +362,36 @@ test("fourteen columns go to gl-node as two requests, seven reports each", async
   expect((await rowCells(table, "Net Income")).at(-1)).toBe("$10.25");
   expect(requests.map((body) => body.match(/incomeStatement\(/g)?.length)).toEqual([7, 7]);
 });
+
+// Compare to: the range and the compared period, each its own gl-node
+// answer. Change ($) and Change (%) wait for gl-node's ruling on taking one
+// report from another (docs/parity/reports.md).
+
+test("the profit and loss compared with the previous period: two columns, no change columns yet", async ({ page }) => {
+  const table = await openProfitAndLoss(page, "?reportPeriod=custom&from=2026-03-01&to=2026-03-31");
+  await page.getByLabel("Compare to").selectOption("previous_period");
+  await expect(page).toHaveURL(/compareTo=previous_period/);
+  await expect(table.getByRole("columnheader")).toHaveText(["Account", "March 1-March 31, 2026", "Previous Period"]);
+  // March: the consulting and the rent; the 31 days before (January 29 to February 28): the sale and the paper.
+  expect(await rowCells(table, "Sales")).toEqual(["Sales", "", "$250.50"]);
+  expect(await rowCells(table, "Consulting")).toEqual(["Consulting", "$300.00", ""]);
+  expect(await rowCells(table, "Net Income")).toEqual(["Net Income", "-$200.00", "$210.25"]);
+  await expect(table.getByRole("columnheader", { name: /Change/ })).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.getByLabel("Compare to")).toHaveValue("previous_period");
+  await expect(table.getByRole("columnheader")).toHaveCount(3);
+});
+
+test("the balance sheet compared with the previous year, and columns win over a comparison", async ({ page }) => {
+  await seedCompanies(page, [seededCompany("small")]);
+  await page.goto(`/reports/balance-sheet?${FIRST_QUARTER}&compareTo=previous_year`);
+  const table = page.getByRole("table");
+  await expect(table.getByRole("columnheader")).toHaveText(["Account", "As of March 31, 2026", "As of March 31, 2025"]);
+  expect(await rowCells(table, "Total for Assets")).toEqual(["Total for Assets", "$1,050.50", "0.00"]);
+  expect(await rowCells(table, "Total for Liabilities and Equity")).toEqual(["Total for Liabilities and Equity", "$1,050.50", "0.00"]);
+
+  await page.getByLabel("Display columns by").selectOption("months");
+  await expect(table.getByRole("columnheader")).toHaveText(["Account", "Jan 2026", "Feb 2026", "Mar 2026"]);
+  await expect(page.getByLabel("Compare to")).toHaveValue("previous_year");
+});

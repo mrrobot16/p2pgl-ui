@@ -6,8 +6,10 @@ import { useEffect, useId, useState } from "react";
 import { InputField } from "@/components/ui/input-field";
 import { FIELD_BASE_CLASSES, FIELD_SIZE_CLASSES, joinClasses } from "@/components/ui/field-styles";
 import { isIsoDate, type IsoDate } from "@/lib/reports/dates";
-import { COLUMNS_BY_OPTIONS, type ColumnsBy } from "@/lib/reports/report-columns";
+import { COMPARE_TO_OPTIONS } from "@/lib/reports/report-compare";
+import { COLUMNS_BY_OPTIONS } from "@/lib/reports/report-columns";
 import { REPORT_PERIODS, presetRange, type PeriodFilter, type ReportPeriod } from "@/lib/reports/report-period";
+import type { StatementFilters } from "@/lib/reports/statement-columns";
 
 // A date typed into a field is used once typing stops, not per keystroke:
 // a year typed digit by digit is a valid date at each step, and each date
@@ -85,11 +87,6 @@ function FilterSelect<Value extends string>({ label, value, options, onChange }:
   );
 }
 
-/** *Display columns by*: one column for the whole period, or one per week, month, quarter or year. */
-export function ColumnsByFilter({ value, onChange }: { value: ColumnsBy; onChange: (value: ColumnsBy) => void }) {
-  return <FilterSelect label="Display columns by" value={value} options={COLUMNS_BY_OPTIONS} onChange={onChange} />;
-}
-
 /**
  * *Report period*, *From* and *To* (the old app's filters). Choosing a
  * preset sets both dates; editing a date makes the period Custom.
@@ -104,6 +101,20 @@ export function PeriodFilters({ filter, onChange }: { filter: PeriodFilter; onCh
       <FilterSelect label="Report period" value={filter.period} options={REPORT_PERIODS} onChange={choosePeriod} />
       <DateFilterField label="From" value={filter.range.from} allowEmpty onCommit={(from) => onChange({ period: "custom", range: { from, to: filter.range.to } })} />
       <DateFilterField label="To" value={filter.range.to} allowEmpty onCommit={(to) => onChange({ period: "custom", range: { from: filter.range.from, to } })} />
+    </>
+  );
+}
+
+/**
+ * A statement's filters (Profit and Loss, Balance Sheet): the period, then
+ * *Display columns by* and *Compare to*, as QuickBooks lays them out.
+ */
+export function StatementFilterFields({ filters, onChange }: { filters: StatementFilters; onChange: (filters: StatementFilters) => void }) {
+  return (
+    <>
+      <PeriodFilters filter={filters.period} onChange={(period) => onChange({ ...filters, period })} />
+      <FilterSelect label="Display columns by" value={filters.columnsBy} options={COLUMNS_BY_OPTIONS} onChange={(columnsBy) => onChange({ ...filters, columnsBy })} />
+      <FilterSelect label="Compare to" value={filters.compareTo} options={COMPARE_TO_OPTIONS} onChange={(compareTo) => onChange({ ...filters, compareTo })} />
     </>
   );
 }

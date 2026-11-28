@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
 import { ReportBody } from "@/components/reports/report-body";
-import { ColumnsByFilter, PeriodFilters, replaceReportQuery } from "@/components/reports/report-filters";
+import { StatementFilterFields, replaceReportQuery } from "@/components/reports/report-filters";
 import { ReportFrame } from "@/components/reports/report-frame";
 import { ReportTable, blockKeys, type ReportBlock, type SectionBlock } from "@/components/reports/report-table";
 import { BalanceSheetFiguresFragmentDoc, type BalanceSheetFiguresFragment } from "@/graphql/generated/ledger";
@@ -13,9 +13,7 @@ import { useLedgerQueries } from "@/lib/gl-node/use-ledger-query";
 import { parentNames, type ReportSection } from "@/lib/reports/account-tree";
 import { balanceSheetReport, type BalanceSheetReport } from "@/lib/reports/balance-sheet";
 import { columnFigures, columnRequests, type ColumnReport } from "@/lib/reports/column-requests";
-import { formatDateRange, formatLongDate } from "@/lib/reports/dates";
-import { columnPeriods, columnsByQuery, joinQuery, readColumnsBy } from "@/lib/reports/report-columns";
-import { LATEST_DATE, periodQuery, readPeriodFilter } from "@/lib/reports/report-period";
+import { balanceSheetColumns, readStatementFilters, statementQuery } from "@/lib/reports/statement-columns";
 import { useCollapsedNames } from "@/lib/reports/use-collapsed-names";
 
 const PATH = "/reports/balance-sheet";
@@ -60,17 +58,8 @@ export function BalanceSheetScreen() {
 function BalanceSheetContent() {
   const searchParameters = useSearchParams();
   const { active } = useCompanies();
-  const parameters = new URLSearchParams(searchParameters.toString());
-  const filter = readPeriodFilter(parameters);
-  const columnsBy = readColumnsBy(parameters);
-  const query = joinQuery(periodQuery(filter), columnsByQuery(columnsBy));
-
-  // A balance sheet is as of the period's last day (open-ended, as of
-  // everything in the books); by periods, a column as of each period's
-  // last day, and no Total column (a balance isn't added across dates).
-  const periods = columnPeriods(filter.range, columnsBy);
-  const columns = periods.length > 0 ? periods.map((period) => ({ at: period.to })) : [{ at: filter.range.to ?? LATEST_DATE }];
-  const columnLabels = periods.length > 0 ? periods.map((period) => period.label) : ["Total"];
+  const filters = readStatementFilters(new URLSearchParams(searchParameters.toString()));
+  const { columns, labels: columnLabels, dateLine } = balanceSheetColumns(filters);
   const answer = useLedgerQueries(columnRequests(BALANCE_SHEET, columns));
   const report = answer.data ? balanceSheetReport(columnFigures<BalanceSheetFiguresFragment>(answer.data)) : null;
   const blocks = report ? balanceSheetBlocks(report) : [];
@@ -81,19 +70,14 @@ function BalanceSheetContent() {
     <ReportFrame
       report="balance-sheet"
       title="Balance Sheet"
-      query={query}
+      query={statementQuery(filters)}
       companyLabel={active?.label ?? ""}
-      dateLine={periods.length > 0 ? formatDateRange(filter.range.from, filter.range.to) : filter.range.to ? `As of ${formatLongDate(filter.range.to)}` : "All dates"}
+      dateLine={dateLine}
       receivedAt={answer.receivedAt}
       updating={answer.loading && report !== null}
       onExpandAll={collapsed.expandAll}
       onCollapseAll={() => collapsed.collapse([...blockKeys(blocks), ...accountParents])}
-      filters={
-        <>
-          <PeriodFilters filter={filter} onChange={(next) => replaceReportQuery(PATH, joinQuery(periodQuery(next), columnsByQuery(columnsBy)))} />
-          <ColumnsByFilter value={columnsBy} onChange={(next) => replaceReportQuery(PATH, joinQuery(periodQuery(filter), columnsByQuery(next)))} />
-        </>
-      }
+      filters={<StatementFilterFields filters={filters} onChange={(next) => replaceReportQuery(PATH, statementQuery(next))} />}
     >
       <ReportBody columnCount={columnLabels.length} answer={answer} nodeUrl={active?.nodeUrl ?? ""} roundedNote={report !== null && !report.showAddedTotals ? "The node rounded some figures once, so the totals are left out: adding rounded figures up could be off." : null}>
         {report ? <ReportTable columnLabels={columnLabels} blocks={blocks} showTotals={report.showAddedTotals} collapsedNames={collapsed.names} onToggle={collapsed.toggle} /> : null}

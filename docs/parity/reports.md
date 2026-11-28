@@ -3,8 +3,8 @@
 Status: checklist written 2026-11-24, report totals ruled on 2026-11-27
 (gl-node session). Built: Standard Reports, the shared frame and the Trial
 Balance (2026-11-27), the Balance Sheet with its period (2026-11-27), the
-Profit and Loss (2026-11-27), *Display columns by* (2026-11-28). To
-build: compare, drill-down.
+Profit and Loss (2026-11-27), *Display columns by* and *Compare to*
+without its change columns (2026-11-28). To build: drill-down.
 
 Old app: `src/app/(app)/reports/*`, `src/components/reports/reports-page.tsx`
 (Profit and Loss, Balance Sheet), `trial-balance-page.tsx`,
@@ -223,13 +223,26 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 
 ## Compare to
 
-- [ ] Previous Year, Previous Period, Year-to-date, Previous year-to-date:
-      columns *<range>*, *<compare label>*, *Change ($)*, *Change (%)*;
-      percent change against a zero base is 0% or 100% as in the old app
-- [ ] *Select Period* (none, the default)
-- [ ] Custom period, % of Row, % of Column, % of Expense, % of Income:
+- [x] Previous Year, Previous Period, Year-to-date, Previous year-to-date,
+      the old app's ranges: the same days a year earlier; as many days
+      ending the day before; January 1 to the range's end; that a year
+      earlier. **changed:** a year before February 29 is February 28 (the
+      old app moved on to March 1)
+- [x] Columns, each its own gl-node answer: P&L *<range>* and *<compare
+      label>* (*Previous Year*, *Previous Period*, *Year-to-Date*, *Prior
+      Year-to-Date*); Balance Sheet *As of <date>* for each. **changed:** the
+      Balance Sheet's headings are long dates (the old app showed
+      `2026-03-31`)
+- [ ] *Change ($)*, *Change (%)* (percent against a zero base is 0% or 100%,
+      as in the old app): **waiting:** the gl-node session's ruling,
+      `docs/api-gaps.md` item 12 (two reports in one request are two reads
+      of the books)
+- [x] *Select Period* (none, the default); `compareTo` in the URL, left out
+      when none; nothing to compare with *All dates* or an open end (as the
+      old app)
+- [x] Custom period, % of Row, % of Column, % of Expense, % of Income:
       **left out** (inert in the old app)
-- [ ] Columnar display wins over compare when both are set
+- [x] Columnar display wins over compare when both are set
 
 ## Drill-down (P&L and Balance Sheet)
 
@@ -286,6 +299,14 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       fourteen columns sent as two requests of seven. 234.7 KB (P&L) and
       235.1 KB (Balance Sheet) first-load JavaScript. Run against a debug
       gl-node build; the budget timings wait for a release build
+- [x] Compare to (2026-11-28). bun test: the four ranges (leap days, the
+      days before), the filters in the address, each statement's columns
+      (compared, by periods, columns winning, nothing to compare with All
+      dates). Playwright on the small company: the P&L against the previous
+      period (March, then January 29 to February 28) with no change columns,
+      kept through a reload; the Balance Sheet against the previous year,
+      then *Display columns by* winning. 235.5 KB (P&L) and 235.6 KB
+      (Balance Sheet) first-load JavaScript; run against a debug gl-node
 - [ ] bun test: period presets (week starting Monday, quarter edges, leap
       years), compare ranges, columnar periods and the 60 cap, the account
       tree and parent rows, decimal sums, URL round trip
