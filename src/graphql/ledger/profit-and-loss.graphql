@@ -1,0 +1,28 @@
+# The Profit and Loss screen: each income and expense account's postings
+# over a range, gl-node's net income for it, and whether every figure is
+# exact (docs/plan.md, Report totals).
+query ProfitAndLoss($from: Date!, $to: Date!) {
+  incomeStatement(from: $from, to: $to) {
+    from
+    to
+    exact
+    income {
+      account
+      balances {
+        number
+        currency
+      }
+    }
+    expenses {
+      account
+      balances {
+        number
+        currency
+      }
+    }
+    net {
+      number
+      currency
+    }
+  }
+}

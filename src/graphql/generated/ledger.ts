@@ -32,6 +32,14 @@ export type LedgerHealthQueryVariables = Exact<{ [key: string]: never; }>;
 
 export type LedgerHealthQuery = { health: { status: string, version: string } };
 
+export type ProfitAndLossQueryVariables = Exact<{
+  from: string;
+  to: string;
+}>;
+
+
+export type ProfitAndLossQuery = { incomeStatement: { from: string, to: string, exact: boolean, income: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, expenses: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, net: Array<{ number: string, currency: string }> } };
+
 export type TrialBalanceQueryVariables = Exact<{
   at: string;
 }>;
@@ -105,6 +113,33 @@ export const LedgerHealthDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<LedgerHealthQuery, LedgerHealthQueryVariables>;
+export const ProfitAndLossDocument = new TypedDocumentString(`
+    query ProfitAndLoss($from: Date!, $to: Date!) {
+  incomeStatement(from: $from, to: $to) {
+    from
+    to
+    exact
+    income {
+      account
+      balances {
+        number
+        currency
+      }
+    }
+    expenses {
+      account
+      balances {
+        number
+        currency
+      }
+    }
+    net {
+      number
+      currency
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<ProfitAndLossQuery, ProfitAndLossQueryVariables>;
 export const TrialBalanceDocument = new TypedDocumentString(`
     query TrialBalance($at: Date!) {
   trialBalance(at: $at) {

@@ -110,6 +110,22 @@ export function buildReportSections(lines: readonly ReportLine[], columnCount: n
 }
 
 /**
+ * One section of a statement, which always shows, empty or not (as the
+ * old app's): the rows gl-node listed under `root`, nested. Every row in
+ * one of gl-node's lists shares its root; any other is joined in, to lose
+ * nothing.
+ */
+export function statementSection(root: string, lines: readonly ReportLine[], columnCount: number): ReportSection {
+  const sections = buildReportSections(lines, columnCount);
+  if (sections.length === 0) return { root, nodes: [], total: emptyColumns(columnCount) };
+  return {
+    root,
+    nodes: sections.flatMap((section) => section.nodes),
+    total: sections.reduce((sum, section) => addColumns(sum, section.total), emptyColumns(columnCount))
+  };
+}
+
+/**
  * A row as the report table draws it:
  * - `account`: an account with no accounts under it, its own figures;
  * - `parent`: a heading over accounts; open, it shows its own figures (if

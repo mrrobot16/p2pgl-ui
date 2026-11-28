@@ -2,8 +2,8 @@
 
 Status: checklist written 2026-11-24, report totals ruled on 2026-11-27
 (gl-node session). Built: Standard Reports, the shared frame and the Trial
-Balance (2026-11-27), the Balance Sheet with its period (2026-11-27). To
-build: Profit and Loss, columns, compare, drill-down.
+Balance (2026-11-27), the Balance Sheet with its period (2026-11-27), the
+Profit and Loss (2026-11-27). To build: columns, compare, drill-down.
 
 Old app: `src/app/(app)/reports/*`, `src/components/reports/reports-page.tsx`
 (Profit and Loss, Balance Sheet), `trial-balance-page.tsx`,
@@ -24,7 +24,7 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 - [x] Title *Standard Reports* (24px semibold), page padding 20px
 - [x] A plain list (max width 576px, row dividers), each row the report's
       name and a small trailing icon, link colour on hover
-- [ ] Rows: Profit and Loss (`BarChart2`), Balance Sheet (`Scale`), Trial
+- [x] Rows: Profit and Loss (`BarChart2`), Balance Sheet (`Scale`), Trial
       Balance (`ListChecks`)
 - [ ] P&L Detail, By Payee, A/R & A/P Aging: **waiting:** 011 unit 7
       (hidden until then)
@@ -156,18 +156,26 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       Accrual): **waiting:** invoices and bills (015); cash and accrual
       differ only for them, so the toggle is left out until they exist,
       and the card says *Accrual basis*
-- [ ] Date line: the range (*January 1-November 24, 2026*), *All dates*
-      when neither date is set
-- [ ] *Income* section (rows, *Total for Income*), *Gross Profit* row,
+- [x] *Report period*, *From* and *To* as the Balance Sheet's; the period
+      goes with the tab between the two
+- [x] Date line: the range (*January 1-November 24, 2026*), *All dates*
+      when neither date is set. **changed:** across two years the first
+      date keeps its year (*December 1, 2025-January 31, 2026*; the old
+      app dropped it), and a range open at one end reads *From March 1,
+      2026* or *Through March 31, 2026* (the old app showed the bare date)
+- [x] *Income* section (rows, *Total for Income*), *Gross Profit* row,
       *Expenses* section (rows, *Total for Expenses*), *Net Operating
       Income*, *Net Income*
-- [ ] *Net Income* is gl-node's `net`, never a sum the UI made. As in the
+- [x] *Net Income* is gl-node's `net`, never a sum the UI made. As in the
       old app (no Cost of Goods Sold or Other Income categories yet),
       *Gross Profit* is *Total for Income* and *Net Operating Income* is
       `net`; Cost of Goods Sold and Other Income/Expense sections:
       **waiting:** account categories (011 unit 3)
-- [ ] From `incomeStatement(from, to)`; *All dates* asks for the ledger's
-      first to last date
+- [x] From `incomeStatement(from, to)`; an open end asks from
+      `0001-01-01` or to `9999-12-31`, so *All dates* takes in everything
+      in the books (gl-node takes both)
+- [x] Both sections show when empty, with `0.00` totals and Net Income
+      (a range with *From* after *To* takes in nothing, as the old app)
 - [ ] Drill-down from an amount (below)
 
 ## Report period presets (P&L and Balance Sheet)
@@ -242,6 +250,16 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       reload, collapsing the group. Budgets on the large one: content in
       262 ms, LCP 196 ms, CLS 0, one request; 233.5 KB first-load
       JavaScript
+- [x] Profit and Loss (2026-11-27). bun test: sections nested and added
+      up, Total for Income less Total for Expenses equal to gl-node's
+      `net`, empty ranges, date-range wording. Playwright on the small
+      company, with written-out ranges so the figures don't move with the
+      clock: every row of 2026 and its parent totals, Gross Profit, Net
+      Income equal to gl-node's `net` (a profit, $10.25; over all dates a
+      loss, -$9.50), an empty year at `0.00`, an edited *From* kept through
+      a reload and carried by the tab to the Balance Sheet, *Collapse all*.
+      Budgets on the large one: content in 323 ms, LCP 224 ms, CLS 0, one
+      request; 233.5 KB first-load JavaScript
 - [ ] bun test: period presets (week starting Monday, quarter edges, leap
       years), compare ranges, columnar periods and the 60 cap, the account
       tree and parent rows, decimal sums, URL round trip

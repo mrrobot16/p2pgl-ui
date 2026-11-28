@@ -1,4 +1,4 @@
-import { ListChecks, Scale, type LucideIcon } from "lucide-react";
+import { BarChart2, ListChecks, Scale, type LucideIcon } from "lucide-react";
 
 export type ReportIdentifier = "profit-and-loss" | "balance-sheet" | "trial-balance";
 
@@ -18,6 +18,7 @@ export type ReportListItem = {
  * screen is built (nothing on screen is a stub).
  */
 export const BUILT_REPORTS: readonly ReportListItem[] = [
+  { identifier: "profit-and-loss", label: "Profit and Loss", href: "/reports/profit-loss", icon: BarChart2, filters: "period" },
   { identifier: "balance-sheet", label: "Balance Sheet", href: "/reports/balance-sheet", icon: Scale, filters: "period" },
   { identifier: "trial-balance", label: "Trial Balance", href: "/reports/trial-balance", icon: ListChecks, filters: "asOf" }
 ];

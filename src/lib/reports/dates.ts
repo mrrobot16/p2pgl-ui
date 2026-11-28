@@ -28,8 +28,28 @@ const RUN_TIME = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "lon
 
 /** `2026-11-27` as `November 27, 2026`. */
 export function formatLongDate(value: IsoDate): string {
+  return LONG_DATE.format(localDate(value));
+}
+
+const MONTH_AND_DAY = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric" });
+
+function localDate(value: IsoDate): Date {
   const [year, month, day] = value.split("-").map(Number);
-  return LONG_DATE.format(new Date(year, month - 1, day));
+  return new Date(year, month - 1, day);
+}
+
+/**
+ * A report's range for its date line, as the old app wrote it: `January
+ * 1-November 27, 2026`; `All dates` when open at both ends. **changed:**
+ * the first date keeps its year when the two years differ (the old app
+ * dropped it), and a range open at one end says so.
+ */
+export function formatDateRange(from: IsoDate | null, to: IsoDate | null): string {
+  if (from === null && to === null) return "All dates";
+  if (from === null) return `Through ${formatLongDate(to as IsoDate)}`;
+  if (to === null) return `From ${formatLongDate(from)}`;
+  const start = from.slice(0, 4) === to.slice(0, 4) ? MONTH_AND_DAY.format(localDate(from)) : formatLongDate(from);
+  return `${start}-${formatLongDate(to)}`;
 }
 
 /** When a report's answer arrived, for its footer: `Friday, November 27, 2026 at 6:35 PM GMT+7`. */

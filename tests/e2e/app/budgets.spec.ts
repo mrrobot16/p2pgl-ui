@@ -52,6 +52,14 @@ const SCREENS: Screen[] = [
     maximumGlNodeRequests: 0
   },
   {
+    name: "the profit and loss",
+    path: "/reports/profit-loss",
+    signedIn: true,
+    largeBooks: true,
+    ready: (page) => page.getByRole("cell", { name: "Net Operating Income" }),
+    maximumGlNodeRequests: 1
+  },
+  {
     name: "the balance sheet",
     path: "/reports/balance-sheet",
     signedIn: true,

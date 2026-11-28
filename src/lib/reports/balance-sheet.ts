@@ -1,6 +1,6 @@
 import type { BalanceSheetQuery } from "@/graphql/generated/ledger";
 import { addAmounts, type Amount } from "@/lib/money/amounts";
-import { buildReportSections, type ReportLine, type ReportSection } from "@/lib/reports/account-tree";
+import { statementSection, type ReportLine, type ReportSection } from "@/lib/reports/account-tree";
 
 /**
  * gl-node closes the books into this equity row: every year's income less
@@ -33,12 +33,8 @@ function linesOf(balances: AccountBalances): ReportLine[] {
   return balances.map((balance) => ({ account: balance.account, columns: [balance.balances] }));
 }
 
-/** A statement section always shows, empty or not (as the old app's). */
 function sectionOf(root: string, lines: ReportLine[]): ReportSection {
-  const sections = buildReportSections(lines, COLUMN_COUNT);
-  if (sections.length === 0) return { root, nodes: [], total: [[]] };
-  // Every row gl-node puts in a list shares its root; join any other, to lose nothing.
-  return { root, nodes: sections.flatMap((section) => section.nodes), total: [addAmounts(...sections.map((section) => section.total[0]))] };
+  return statementSection(root, lines, COLUMN_COUNT);
 }
 
 /** gl-node's balance sheet as the screen's sections. Every total adds up rows of this one answer. */

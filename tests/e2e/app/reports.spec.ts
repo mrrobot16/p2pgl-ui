@@ -8,14 +8,31 @@ import { seededCompany } from "@tests/e2e/seeded-books";
 // tests/e2e/seeded-books.ts). Every total on screen is checked against
 // gl-node's own answer for the same date.
 
-async function askNode(company: TestCompany, at: string): Promise<{ totalDebit: string; totalCredit: string }> {
+/** gl-node's own answer to `query`, straight from the company's endpoint. */
+async function askNode<Answer>(company: TestCompany, query: string, variables: Record<string, string>): Promise<Answer> {
   const response = await fetch(`${company.nodeUrl}/ledgers/${company.ledgerName}/graphql`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Api-Key": company.key },
-    body: JSON.stringify({ query: "query($at: Date!) { trialBalance(at: $at) { totalDebit totalCredit } }", variables: { at } })
+    body: JSON.stringify({ query, variables })
   });
-  const body = (await response.json()) as { data: { trialBalance: { totalDebit: string; totalCredit: string } } };
-  return body.data.trialBalance;
+  const body = (await response.json()) as { data: Answer };
+  return body.data;
+}
+
+async function askTrialBalanceTotals(company: TestCompany, at: string): Promise<{ totalDebit: string; totalCredit: string }> {
+  const answer = await askNode<{ trialBalance: { totalDebit: string; totalCredit: string } }>(company, "query($at: Date!) { trialBalance(at: $at) { totalDebit totalCredit } }", { at });
+  return answer.trialBalance;
+}
+
+/** gl-node's `net` for a range, one currency (USD): the Net Income the screen must show. */
+async function askNet(company: TestCompany, from: string, to: string): Promise<string> {
+  const answer = await askNode<{ incomeStatement: { net: { number: string; currency: string }[] } }>(
+    company,
+    "query($from: Date!, $to: Date!) { incomeStatement(from: $from, to: $to) { net { number currency } } }",
+    { from, to }
+  );
+  expect(answer.incomeStatement.net.map((amount) => amount.currency)).toEqual(["USD"]);
+  return answer.incomeStatement.net[0].number;
 }
 
 /** A table row by the text in its first cell, its cells' text after it. */
@@ -44,7 +61,7 @@ test("the rail's Reports goes to Standard Reports, which lists the built reports
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Reports" }).click();
   await expect(page).toHaveURL(/\/reports$/);
   await expect(page.getByRole("heading", { name: "Standard Reports" })).toBeVisible();
-  await expect(page.getByRole("main").getByRole("link")).toHaveText(["Balance Sheet", "Trial Balance"]);
+  await expect(page.getByRole("main").getByRole("link")).toHaveText(["Profit and Loss", "Balance Sheet", "Trial Balance"]);
   await page.getByRole("link", { name: "Trial Balance" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Trial Balance" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Reports" })).toHaveAttribute("aria-current", "page");
@@ -75,7 +92,7 @@ test("the trial balance shows each account, nested, with section and parent tota
 
 test("the sections add up to gl-node's own totals, and the bottom row is gl-node's", async ({ page }) => {
   const table = await openTrialBalance(page);
-  const node = await askNode(seededCompany("small"), new Date().toISOString().slice(0, 10));
+  const node = await askTrialBalanceTotals(seededCompany("small"), new Date().toISOString().slice(0, 10));
   let debit = new Big(0);
   let credit = new Big(0);
   for (const section of ["Assets", "Liabilities", "Equity", "Income", "Expenses"]) {
@@ -210,4 +227,88 @@ test("collapsing Liabilities and Equity shows its total on its heading", async (
   await page.getByRole("button", { name: "Expand all" }).click();
   await table.getByRole("button", { name: "Equity", exact: true }).click();
   expect(await rowCells(table, "Equity")).toEqual(["Equity", "$1,010.25"]);
+});
+
+// The Profit and Loss against the small seeded company. In 2026 its income
+// is 250.50 + 300.00 and its expenses 500.00 + 40.25, a profit of 10.25;
+// over all dates the 2099 entry adds 19.75 of expenses, a loss of 9.50.
+// The ranges are written out, so the figures don't move with the clock.
+
+const YEAR_2026 = "?reportPeriod=custom&from=2026-01-01&to=2026-12-31";
+
+async function openProfitAndLoss(page: Page, query: string): Promise<Locator> {
+  await seedCompanies(page, [seededCompany("small")]);
+  await page.goto(`/reports/profit-loss${query}`);
+  const table = page.getByRole("table");
+  await expect(table.getByRole("cell", { name: "Net Income", exact: true })).toBeVisible();
+  return table;
+}
+
+test("the profit and loss: income, gross profit, expenses, then gl-node's net income", async ({ page }) => {
+  const table = await openProfitAndLoss(page, YEAR_2026);
+  const region = page.getByRole("region", { name: "Profit and Loss" });
+  await expect(region.getByRole("heading", { level: 2, name: "Profit and Loss" })).toBeVisible();
+  await expect(region.getByText("January 1-December 31, 2026", { exact: true })).toBeVisible();
+  expect(await table.getByRole("columnheader").allInnerTexts()).toEqual(["Account", "Total"]);
+
+  // Income is stored negative and shown positive; Services is a heading over Consulting.
+  expect(await rowCells(table, "Sales")).toEqual(["Sales", "$250.50"]);
+  expect(await rowCells(table, "Services")).toEqual(["Services", ""]);
+  expect(await rowCells(table, "Consulting")).toEqual(["Consulting", "$300.00"]);
+  expect(await rowCells(table, "Total for Services")).toEqual(["Total for Services", "$300.00"]);
+  expect(await rowCells(table, "Total for Income")).toEqual(["Total for Income", "$550.50"]);
+  expect(await rowCells(table, "Gross Profit")).toEqual(["Gross Profit", "$550.50"]);
+  expect(await rowCells(table, "Rent")).toEqual(["Rent", "$500.00"]);
+  expect(await rowCells(table, "Supplies")).toEqual(["Supplies", "$40.25"]);
+  expect(await rowCells(table, "Total for Office")).toEqual(["Total for Office", "$540.25"]);
+  expect(await rowCells(table, "Total for Expenses")).toEqual(["Total for Expenses", "$540.25"]);
+  expect(await rowCells(table, "Net Operating Income")).toEqual(["Net Operating Income", "$10.25"]);
+  expect(await rowCells(table, "Net Income")).toEqual(["Net Income", "$10.25"]);
+
+  // Net Income is gl-node's net, and Total for Income less Total for Expenses comes to it.
+  const net = await askNet(seededCompany("small"), "2026-01-01", "2026-12-31");
+  expect(new Big(net).toFixed(2)).toBe("10.25");
+  expect(decimalOf("550.50").minus(decimalOf("540.25")).eq(net)).toBe(true);
+});
+
+test("the profit and loss over all dates shows a loss, as gl-node's net", async ({ page }) => {
+  const table = await openProfitAndLoss(page, "?reportPeriod=all_dates");
+  await expect(page.getByRole("region", { name: "Profit and Loss" }).getByText("All dates", { exact: true })).toBeVisible();
+  expect(await rowCells(table, "Supplies")).toEqual(["Supplies", "$60.00"]);
+  expect(await rowCells(table, "Total for Expenses")).toEqual(["Total for Expenses", "$560.00"]);
+  expect(await rowCells(table, "Net Income")).toEqual(["Net Income", "-$9.50"]);
+  expect(new Big(await askNet(seededCompany("small"), "0001-01-01", "9999-12-31")).toFixed(2)).toBe("-9.50");
+});
+
+test("a profit and loss with nothing in its range shows both sections, empty, and zero", async ({ page }) => {
+  const table = await openProfitAndLoss(page, "?reportPeriod=custom&from=2025-01-01&to=2025-12-31");
+  expect(await rowCells(table, "Total for Income")).toEqual(["Total for Income", "0.00"]);
+  expect(await rowCells(table, "Total for Expenses")).toEqual(["Total for Expenses", "0.00"]);
+  expect(await rowCells(table, "Net Income")).toEqual(["Net Income", "0.00"]);
+});
+
+test("the period goes with the tab from the profit and loss to the balance sheet, and survives a reload", async ({ page }) => {
+  const table = await openProfitAndLoss(page, YEAR_2026);
+  await page.getByLabel("From", { exact: true }).fill("2026-03-01");
+  await expect(page).toHaveURL(/from=2026-03-01/);
+  await expect(page.getByRole("region", { name: "Profit and Loss" }).getByText("March 1-December 31, 2026", { exact: true })).toBeVisible();
+  // March: the consulting and the rent only.
+  await expect.poll(() => rowCells(table, "Net Income")).toEqual(["Net Income", "-$200.00"]);
+
+  await page.reload();
+  await expect(page.getByLabel("From", { exact: true })).toHaveValue("2026-03-01");
+  await expect.poll(() => rowCells(table, "Net Income")).toEqual(["Net Income", "-$200.00"]);
+
+  await page.getByRole("navigation", { name: "Reports" }).getByRole("link", { name: "Balance Sheet" }).click();
+  await expect(page).toHaveURL(/\/reports\/balance-sheet\?.*to=2026-12-31/);
+  await expect(page.getByRole("region", { name: "Balance Sheet" }).getByText("As of December 31, 2026", { exact: true })).toBeVisible();
+});
+
+test("collapsing the profit and loss leaves the totals and net income", async ({ page }) => {
+  const table = await openProfitAndLoss(page, YEAR_2026);
+  await page.getByRole("button", { name: "Collapse all" }).click();
+  expect(await rowCells(table, "Income")).toEqual(["Income", "$550.50"]);
+  expect(await rowCells(table, "Expenses")).toEqual(["Expenses", "$540.25"]);
+  await expect(table.getByRole("cell", { name: "Sales", exact: true })).toHaveCount(0);
+  expect(await rowCells(table, "Net Income")).toEqual(["Net Income", "$10.25"]);
 });
