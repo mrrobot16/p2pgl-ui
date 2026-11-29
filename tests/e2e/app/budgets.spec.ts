@@ -92,6 +92,14 @@ const SCREENS: Screen[] = [
     maximumGlNodeRequests: 1
   },
   {
+    name: "bank transactions",
+    path: "/app/banking",
+    signedIn: true,
+    largeBooks: true,
+    ready: (page) => page.getByText("Bank connections aren't set up on this node."),
+    maximumGlNodeRequests: 1
+  },
+  {
     name: "the trial balance",
     path: "/reports/trial-balance",
     signedIn: true,

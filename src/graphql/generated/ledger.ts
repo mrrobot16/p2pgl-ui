@@ -60,6 +60,59 @@ export type TransactionInput = {
 
 export type BalanceSheetFiguresFragment = { at: string, exact: boolean, assets: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, liabilities: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, equity: Array<{ account: string, balances: Array<{ number: string, currency: string }> }> };
 
+export type BankingQueryVariables = Exact<{
+  at: string;
+}>;
+
+
+export type BankingQuery = { connectedBanks: Array<{ itemId: string, institutionName: string | null, connectedOn: string | null, lastSyncedAt: string | null, lastErrorCode: string | null, lastNotice: string | null, accounts: Array<{ accountId: string, name: string, mask: string | null, type: string, subtype: string | null, ledgerAccount: string | null, importFrom: string | null }> }>, accounts: Array<{ name: string, closedOn: string | null, currencies: Array<string> }>, balanceSheet: { exact: boolean, assets: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, liabilities: Array<{ account: string, balances: Array<{ number: string, currency: string }> }> } };
+
+export type CreatePlaidLinkTokenMutationVariables = Exact<{
+  itemId?: string | null | undefined;
+}>;
+
+
+export type CreatePlaidLinkTokenMutation = { createPlaidLinkToken: { linkToken: string } };
+
+export type ConnectBankMutationVariables = Exact<{
+  publicToken: string;
+}>;
+
+
+export type ConnectBankMutation = { connectBank: { itemId: string, institutionName: string | null } };
+
+export type MapBankAccountMutationVariables = Exact<{
+  itemId: string;
+  accountId: string;
+  ledgerAccount: string;
+  importFrom?: string | null | undefined;
+}>;
+
+
+export type MapBankAccountMutation = { mapBankAccount: { itemId: string } };
+
+export type UnmapBankAccountMutationVariables = Exact<{
+  itemId: string;
+  accountId: string;
+}>;
+
+
+export type UnmapBankAccountMutation = { unmapBankAccount: { itemId: string } };
+
+export type RefreshBankAccountsMutationVariables = Exact<{
+  itemId: string;
+}>;
+
+
+export type RefreshBankAccountsMutation = { refreshBankAccounts: { itemId: string } };
+
+export type DisconnectBankMutationVariables = Exact<{
+  itemId: string;
+}>;
+
+
+export type DisconnectBankMutation = { disconnectBank: boolean };
+
 export type ChartOfAccountsQueryVariables = Exact<{
   at: string;
 }>;
@@ -224,6 +277,95 @@ export const TransactionEntryFragmentDoc = new TypedDocumentString(`
   }
 }
     `, {"fragmentName":"TransactionEntry"}) as unknown as TypedDocumentString<TransactionEntryFragment, unknown>;
+export const BankingDocument = new TypedDocumentString(`
+    query Banking($at: Date!) {
+  connectedBanks {
+    itemId
+    institutionName
+    connectedOn
+    lastSyncedAt
+    lastErrorCode
+    lastNotice
+    accounts {
+      accountId
+      name
+      mask
+      type
+      subtype
+      ledgerAccount
+      importFrom
+    }
+  }
+  accounts {
+    name
+    closedOn
+    currencies
+  }
+  balanceSheet(at: $at) {
+    exact
+    assets {
+      account
+      balances {
+        number
+        currency
+      }
+    }
+    liabilities {
+      account
+      balances {
+        number
+        currency
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<BankingQuery, BankingQueryVariables>;
+export const CreatePlaidLinkTokenDocument = new TypedDocumentString(`
+    mutation CreatePlaidLinkToken($itemId: String) {
+  createPlaidLinkToken(itemId: $itemId) {
+    linkToken
+  }
+}
+    `) as unknown as TypedDocumentString<CreatePlaidLinkTokenMutation, CreatePlaidLinkTokenMutationVariables>;
+export const ConnectBankDocument = new TypedDocumentString(`
+    mutation ConnectBank($publicToken: String!) {
+  connectBank(publicToken: $publicToken) {
+    itemId
+    institutionName
+  }
+}
+    `) as unknown as TypedDocumentString<ConnectBankMutation, ConnectBankMutationVariables>;
+export const MapBankAccountDocument = new TypedDocumentString(`
+    mutation MapBankAccount($itemId: String!, $accountId: String!, $ledgerAccount: String!, $importFrom: Date) {
+  mapBankAccount(
+    itemId: $itemId
+    accountId: $accountId
+    ledgerAccount: $ledgerAccount
+    importFrom: $importFrom
+  ) {
+    itemId
+  }
+}
+    `) as unknown as TypedDocumentString<MapBankAccountMutation, MapBankAccountMutationVariables>;
+export const UnmapBankAccountDocument = new TypedDocumentString(`
+    mutation UnmapBankAccount($itemId: String!, $accountId: String!) {
+  unmapBankAccount(itemId: $itemId, accountId: $accountId) {
+    itemId
+  }
+}
+    `) as unknown as TypedDocumentString<UnmapBankAccountMutation, UnmapBankAccountMutationVariables>;
+export const RefreshBankAccountsDocument = new TypedDocumentString(`
+    mutation RefreshBankAccounts($itemId: String!) {
+  refreshBankAccounts(itemId: $itemId) {
+    itemId
+  }
+}
+    `) as unknown as TypedDocumentString<RefreshBankAccountsMutation, RefreshBankAccountsMutationVariables>;
+export const DisconnectBankDocument = new TypedDocumentString(`
+    mutation DisconnectBank($itemId: String!) {
+  disconnectBank(itemId: $itemId)
+}
+    `) as unknown as TypedDocumentString<DisconnectBankMutation, DisconnectBankMutationVariables>;
 export const ChartOfAccountsDocument = new TypedDocumentString(`
     query ChartOfAccounts($at: Date!) {
   accounts {

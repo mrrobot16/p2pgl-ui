@@ -31,7 +31,7 @@ export function DropdownMenu({ trigger, items, align = "right" }: DropdownMenuPr
       {open ? (
         <div
           role="menu"
-          className={`absolute z-40 mt-1 min-w-[10rem] rounded border border-[var(--color-divider-tertiary)] bg-[var(--color-container-background-primary)] py-1 shadow-md ${
+          className={`absolute z-40 mt-1 w-max min-w-[10rem] max-w-[22rem] rounded border border-[var(--color-divider-tertiary)] bg-[var(--color-container-background-primary)] py-1 shadow-md ${
             align === "right" ? "right-0" : "left-0"
           }`}
         >

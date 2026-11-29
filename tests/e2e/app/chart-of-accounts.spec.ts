@@ -32,9 +32,13 @@ async function askBalance(company: TestCompany, name: string, at: string): Promi
   return body.data.account.balances;
 }
 
-test("Accounting on the rail opens the chart inside the All apps frame", async ({ page }) => {
+test("the sub menu opens the chart inside the All apps frame", async ({ page }) => {
   await seedCompanies(page, [seededCompany("small")]);
   await page.goto("/app");
+  // /app opens the first page listed, Bank Transactions; the chart is next.
+  await expect(page).toHaveURL(/\/app\/banking$/);
+  await page.getByRole("button", { name: "Show sub menu" }).click();
+  await page.getByRole("link", { name: "Chart of Accounts" }).click();
   await expect(page).toHaveURL(/\/app\/chart-of-accounts$/);
   await expect(page.getByRole("heading", { level: 1, name: "Chart of accounts" })).toBeVisible();
   await expect(page).toHaveTitle(/Chart of Accounts/);

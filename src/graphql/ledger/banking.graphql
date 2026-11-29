@@ -1,0 +1,82 @@
+# The banks screen (docs/parity/banks.md): the company's connected banks,
+# the accounts their transactions can import to, and today's balances for
+# the cards' Posted figure, in one request. On a node that doesn't hold the
+# company's banks, connectedBanks is refused (PLAID_NOT_ENABLED).
+query Banking($at: Date!) {
+  connectedBanks {
+    itemId
+    institutionName
+    connectedOn
+    lastSyncedAt
+    lastErrorCode
+    lastNotice
+    accounts {
+      accountId
+      name
+      mask
+      type
+      subtype
+      ledgerAccount
+      importFrom
+    }
+  }
+  accounts {
+    name
+    closedOn
+    currencies
+  }
+  balanceSheet(at: $at) {
+    exact
+    assets {
+      account
+      balances {
+        number
+        currency
+      }
+    }
+    liabilities {
+      account
+      balances {
+        number
+        currency
+      }
+    }
+  }
+}
+
+# A token for Plaid Link: to connect a bank, or with itemId to log in to it again.
+mutation CreatePlaidLinkToken($itemId: String) {
+  createPlaidLinkToken(itemId: $itemId) {
+    linkToken
+  }
+}
+
+# The bank Plaid Link just linked (or logged in to again).
+mutation ConnectBank($publicToken: String!) {
+  connectBank(publicToken: $publicToken) {
+    itemId
+    institutionName
+  }
+}
+
+mutation MapBankAccount($itemId: String!, $accountId: String!, $ledgerAccount: String!, $importFrom: Date) {
+  mapBankAccount(itemId: $itemId, accountId: $accountId, ledgerAccount: $ledgerAccount, importFrom: $importFrom) {
+    itemId
+  }
+}
+
+mutation UnmapBankAccount($itemId: String!, $accountId: String!) {
+  unmapBankAccount(itemId: $itemId, accountId: $accountId) {
+    itemId
+  }
+}
+
+mutation RefreshBankAccounts($itemId: String!) {
+  refreshBankAccounts(itemId: $itemId) {
+    itemId
+  }
+}
+
+mutation DisconnectBank($itemId: String!) {
+  disconnectBank(itemId: $itemId)
+}

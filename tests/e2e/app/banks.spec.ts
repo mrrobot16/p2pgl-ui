@@ -1,0 +1,160 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { SANDBOX_INSTITUTION_NAME, askBank, bankCompany, type BankCompanyName, type BankTestCompany } from "@tests/e2e/bank-companies";
+import { seedCompanies, type TestCompany } from "@tests/e2e/companies";
+import { seededCompany } from "@tests/e2e/seeded-books";
+
+// Connecting banks and choosing their accounts (docs/parity/banks.md),
+// against Plaid's sandbox. Each test has a company of its own with Plaid
+// on (tests/e2e/bank-companies.ts); the test connects Plaid's sandbox bank
+// through gl-node directly, as Plaid Link's own screens are Plaid's.
+
+const SKIP_REASON = "Plaid's sandbox credentials aren't in .env (E2E_PLAID_CLIENT_ID, E2E_PLAID_SECRET)";
+
+function companyFor(name: BankCompanyName): BankTestCompany {
+  const company = bankCompany(name);
+  test.skip(company === null, SKIP_REASON);
+  return company as BankTestCompany;
+}
+
+type Bank = { itemId: string; accounts: { accountId: string; name: string; ledgerAccount: string | null }[] };
+
+async function connectSandboxBank(company: BankTestCompany): Promise<Bank> {
+  const data = await askBank(company.admin, "mutation { connectSandboxBank { itemId accounts { accountId name ledgerAccount } } }");
+  return data.connectSandboxBank as Bank;
+}
+
+function accountNamed(bank: Bank, name: string): string {
+  const found = bank.accounts.find((account) => account.name === name);
+  if (!found) throw new Error(`No sandbox account ${name}`);
+  return found.accountId;
+}
+
+async function mapAccount(company: BankTestCompany, bank: Bank, name: string, ledgerAccount: string): Promise<void> {
+  await askBank(company.admin, "mutation($item: String!, $account: String!, $ledger: String!) { mapBankAccount(itemId: $item, accountId: $account, ledgerAccount: $ledger) { itemId } }", {
+    item: bank.itemId,
+    account: accountNamed(bank, name),
+    ledger: ledgerAccount
+  });
+}
+
+async function banksOnNode(company: TestCompany): Promise<Bank[]> {
+  return (await askBank(company, "{ connectedBanks { itemId accounts { accountId name ledgerAccount } } }")).connectedBanks as Bank[];
+}
+
+async function openBanking(page: Page, company: TestCompany): Promise<void> {
+  await seedCompanies(page, [company]);
+  await page.goto("/app/banking");
+  await expect(page.getByRole("heading", { level: 1, name: "Bank transactions" })).toBeVisible();
+}
+
+async function chooseImport(page: Page, bankAccount: string, ledgerAccount: string): Promise<void> {
+  const field = page.getByLabel(`Import to, ${bankAccount}`);
+  await field.click();
+  await field.fill(ledgerAccount.split(" › ").at(-1) ?? ledgerAccount);
+  await page.getByRole("listbox").getByRole("option", { name: ledgerAccount }).click();
+}
+
+test("a node that doesn't hold the company's banks says so, with no Link account", async ({ page }) => {
+  await openBanking(page, seededCompany("small"));
+  await expect(page.getByText("Bank connections aren't set up on this node.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Link account" })).toHaveCount(0);
+});
+
+test("with no bank yet, Link account opens Plaid Link", async ({ page }) => {
+  const company = companyFor("bank-empty");
+  await openBanking(page, company.admin);
+  await expect(page.getByText("Connect your bank to bring in its transactions.")).toBeVisible();
+  await page.getByRole("button", { name: "Link account" }).first().click();
+  await expect(page.locator('iframe[id^="plaid-link-iframe"]')).toBeVisible({ timeout: 20_000 });
+});
+
+test("choosing a connected bank's accounts gives a card each; Stop importing takes one away", async ({ page }) => {
+  const company = companyFor("bank-choose");
+  await connectSandboxBank(company);
+  await openBanking(page, company.admin);
+  await expect(page.getByText("Choose which accounts to import")).toBeVisible();
+  await page.getByRole("button", { name: "Choose accounts" }).click();
+
+  const panel = page.getByRole("dialog", { name: `${SANDBOX_INSTITUTION_NAME} accounts` });
+  await expect(panel.getByRole("listitem", { name: "Plaid Checking ••0000" })).toContainText("Checking");
+  await chooseImport(page, "Plaid Checking ••0000", "Assets › Bank › Checking");
+  await chooseImport(page, "Plaid Credit Card ••3333", "Liabilities › Card › Visa");
+  await panel.getByLabel("Import from, Plaid Credit Card ••3333").fill("2026-02-01");
+  await panel.getByRole("button", { name: "Save" }).click();
+  await expect(panel).toHaveCount(0);
+
+  const cards = page.getByRole("list").filter({ has: page.getByRole("listitem", { name: "Assets › Bank › Checking" }) });
+  await expect(cards.getByRole("listitem")).toHaveCount(2);
+  await expect(cards.getByRole("listitem", { name: "Liabilities › Card › Visa" })).toContainText(`${SANDBOX_INSTITUTION_NAME} · Plaid Credit Card ••3333`);
+  const [bank] = await banksOnNode(company.admin);
+  expect(bank.accounts.filter((account) => account.ledgerAccount !== null).map((account) => [account.name, account.ledgerAccount])).toEqual([
+    ["Plaid Checking", "Assets:Bank:Checking"],
+    ["Plaid Credit Card", "Liabilities:Card:Visa"]
+  ]);
+
+  await cards.getByRole("listitem", { name: "Liabilities › Card › Visa" }).getByRole("button", { name: /^Visa/ }).click();
+  await expect(page).toHaveURL(/account=Liabilities%3ACard%3AVisa/);
+  await page.reload();
+  await expect(page.getByRole("listitem", { name: "Liabilities › Card › Visa" }).getByRole("button", { pressed: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Edit Checking" }).click();
+  await panel.getByRole("listitem", { name: "Plaid Checking ••0000" }).getByRole("button", { name: "Stop importing" }).click();
+  await panel.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("listitem", { name: "Assets › Bank › Checking" })).toHaveCount(0);
+  expect((await banksOnNode(company.admin))[0].accounts.find((account) => account.name === "Plaid Checking")?.ledgerAccount).toBeNull();
+});
+
+test("Refresh accounts keeps the accounts chosen and opens the panel", async ({ page }) => {
+  const company = companyFor("bank-refresh");
+  const bank = await connectSandboxBank(company);
+  await mapAccount(company, bank, "Plaid Saving", "Assets:Bank:Savings");
+  await openBanking(page, company.admin);
+  await page.getByRole("button", { name: "More link account options" }).click();
+  await page.getByRole("menuitem", { name: `Refresh ${SANDBOX_INSTITUTION_NAME}'s accounts` }).click();
+  const panel = page.getByRole("dialog", { name: `${SANDBOX_INSTITUTION_NAME} accounts` });
+  await expect(panel.getByLabel("Import to, Plaid Saving ••1111")).toHaveValue("Assets › Bank › Savings");
+  await expect(panel.getByLabel("Import to, Plaid Checking ••0000")).toHaveValue("");
+});
+
+test("Disconnect asks first, then the bank is gone", async ({ page }) => {
+  const company = companyFor("bank-disconnect");
+  await connectSandboxBank(company);
+  await openBanking(page, company.admin);
+  await page.getByRole("button", { name: "More link account options" }).click();
+  await page.getByRole("menuitem", { name: `Disconnect ${SANDBOX_INSTITUTION_NAME}` }).click();
+  const confirm = page.getByRole("dialog", { name: `Disconnect ${SANDBOX_INSTITUTION_NAME}?` });
+  await expect(confirm).toContainText("Its accounts stop importing. What's in the books stays.");
+  await confirm.getByRole("button", { name: "Disconnect" }).click();
+  await expect(page.getByText(`${SANDBOX_INSTITUTION_NAME} disconnected`)).toBeVisible();
+  await expect(page.getByText("Connect your bank to bring in its transactions.")).toBeVisible();
+  expect(await banksOnNode(company.admin)).toEqual([]);
+});
+
+test("a key that can write but isn't an admin's sees the cards and is told it can't change them", async ({ page }) => {
+  const company = companyFor("bank-roles");
+  const bank = await connectSandboxBank(company);
+  await mapAccount(company, bank, "Plaid Checking", "Assets:Bank:Checking");
+  await openBanking(page, company.writer);
+  await expect(page.getByRole("listitem", { name: "Assets › Bank › Checking" })).toBeVisible();
+  await page.getByRole("button", { name: "Edit Checking" }).click();
+  await chooseImport(page, "Plaid Saving ••1111", "Assets › Bank › Savings");
+  const panel = page.getByRole("dialog", { name: `${SANDBOX_INSTITUTION_NAME} accounts` });
+  await panel.getByRole("button", { name: "Save" }).click();
+  await expect(panel.getByRole("alert")).toHaveText("Connecting and choosing bank accounts needs an admin key.");
+  expect((await banksOnNode(company.admin))[0].accounts.find((account) => account.name === "Plaid Saving")?.ledgerAccount).toBeNull();
+});
+
+test("a bank that needs a new login says so on its cards, and Log in again opens Plaid Link", async ({ page }) => {
+  const company = companyFor("bank-login");
+  const bank = await connectSandboxBank(company);
+  await mapAccount(company, bank, "Plaid Checking", "Assets:Bank:Checking");
+  await askBank(company.admin, "mutation($item: String!) { resetSandboxLogin(itemId: $item) }", { item: bank.itemId });
+  // The next sync is refused for the login, which the bank then carries (lastErrorCode).
+  await askBank(company.admin, "mutation($item: String!) { syncBank(itemId: $item) { imported stoppedBy } }", { item: bank.itemId }).catch(() => undefined);
+  await openBanking(page, company.admin);
+  const card = page.getByRole("listitem", { name: "Assets › Bank › Checking" });
+  await expect(card).toContainText(`${SANDBOX_INSTITUTION_NAME} needs you to log in again`);
+  await card.getByRole("button", { name: "Log in again" }).click();
+  await expect(page.locator('iframe[id^="plaid-link-iframe"]')).toBeVisible({ timeout: 20_000 });
+});

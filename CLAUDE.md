@@ -141,7 +141,9 @@ decisions behind it are in openledger-v2's
   needs openledger-v2; never edit them by hand.
 - `bun run lint`, `bun run typecheck`, `bun run test` (unit tests under
   `src/`, with `bun test`).
-- `bun run test:e2e` — Playwright, three projects (`budgets` below). `app`: the exported app
+- `bun run test:e2e` — Playwright, three projects (`budgets` below), started
+  through `scripts/e2e.ts` so the environment Bun gives scripts (Plaid's
+  sandbox credentials for the bank tests) reaches it; arguments pass on. `app`: the exported app
   (run `bun run build` first, with `APP_ENV=development`: the node chooser
   tests expect development's nodes) against a real gl-node, which the global setup
   starts from `GL_NODE_BINARY` (default

@@ -35,7 +35,7 @@ test("only backed areas are in the navigation: Reports and Accounting, and nothi
   await expect(page.getByRole("link", { name: "Go to home" })).toBeVisible();
   const main = page.getByRole("navigation", { name: "Main" });
   await expect(main.getByRole("link", { name: "Reports", exact: true })).toBeVisible();
-  await expect(main.getByRole("link", { name: "Accounting", exact: true })).toHaveAttribute("href", "/app/chart-of-accounts");
+  await expect(main.getByRole("link", { name: "Accounting", exact: true })).toHaveAttribute("href", "/app/banking");
   for (const label of ["Home", "Expenses", "Sales", "More apps", "Settings"]) {
     await expect(page.getByRole("link", { name: label, exact: true })).toHaveCount(0);
   }

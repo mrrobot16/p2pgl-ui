@@ -9,7 +9,9 @@ import { join, resolve } from "node:path";
 /**
  * Starts a real gl-node for the end-to-end tests: loopback only, a fresh
  * temporary data folder, a generated operator key, P2P off, and CORS open
- * to the app's origin. This repo never builds gl-node: it runs the binary
+ * to the app's origin; with Plaid's sandbox credentials, the node can hold
+ * bank connections for the companies that turn Plaid on. This repo never
+ * builds gl-node: it runs the binary
  * at GL_NODE_BINARY, by default openledger-v2's release build beside this
  * repo (`cargo build --release` there).
  */
@@ -70,7 +72,13 @@ async function waitForHealth(url: string, child: ChildProcess, output: () => str
   throw new Error(`gl-node was not ready within ${STARTUP_TIMEOUT_MILLISECONDS} ms.\n${output()}`);
 }
 
-export async function startGlNode(options: { allowedOrigins: string[] }): Promise<RunningGlNode> {
+/** Plaid's sandbox credentials, for a node whose companies may turn Plaid on (`tests/e2e/bank-companies.ts`). */
+export type PlaidSandboxCredentials = { clientId: string; secret: string };
+
+/** The node's own variables for Plaid: never inherited from the caller's shell, set only from `options.plaid`. */
+const PLAID_VARIABLES = ["GL_NODE_PLAID_CLIENT_ID", "GL_NODE_PLAID_SECRET", "GL_NODE_SECRETS_KEY"] as const;
+
+export async function startGlNode(options: { allowedOrigins: string[]; plaid?: PlaidSandboxCredentials | null }): Promise<RunningGlNode> {
   const binary = glNodeBinaryPath();
   if (!existsSync(binary)) {
     throw new Error(`No gl-node binary at ${binary}. Build it in openledger-v2 (cargo build --release) or set GL_NODE_BINARY.`);
@@ -79,6 +87,8 @@ export async function startGlNode(options: { allowedOrigins: string[] }): Promis
   const dataDirectory = await mkdtemp(join(tmpdir(), "openledger-ui-e2e-"));
   const port = await freeLoopbackPort();
   const operatorKey = randomBytes(32).toString("hex");
+  // The key the node encrypts its companies' bank tokens under: a new one each run, as the folder is.
+  const secretsKey = randomBytes(32).toString("hex");
   const configuration = {
     ledgerPath: "./default.bean",
     ledgersDir: "./ledgers",
@@ -101,6 +111,14 @@ export async function startGlNode(options: { allowedOrigins: string[] }): Promis
     // caller's environment would override it.
     const environment: NodeJS.ProcessEnv = { ...process.env, GL_NODE_CONFIG: configurationPath };
     delete environment.GL_NODE_API_KEY;
+    for (const variable of PLAID_VARIABLES) delete environment[variable];
+    delete environment.E2E_PLAID_CLIENT_ID;
+    delete environment.E2E_PLAID_SECRET;
+    if (options.plaid) {
+      environment.GL_NODE_PLAID_CLIENT_ID = options.plaid.clientId;
+      environment.GL_NODE_PLAID_SECRET = options.plaid.secret;
+      environment.GL_NODE_SECRETS_KEY = secretsKey;
+    }
     collectedOutput = "";
     const started = spawn(binary, [], { cwd: dataDirectory, env: environment, stdio: ["ignore", "pipe", "pipe"] });
     started.stdout?.on("data", (chunk: Buffer) => {

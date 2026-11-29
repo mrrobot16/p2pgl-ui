@@ -1,0 +1,89 @@
+import { readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+
+import { createCompanyOnNode, type TestCompany } from "@tests/e2e/companies";
+import type { PlaidSandboxCredentials } from "@tests/e2e/gl-node-harness";
+import { runningGlNode } from "@tests/e2e/settings";
+
+/**
+ * Companies with Plaid turned on, for the bank tests: one per test that
+ * changes its banks, so tests running side by side never meet. Each has an
+ * admin key (banks are an admin's) and a write key (to see the refusal),
+ * and a few accounts to import to. Made only when Plaid's sandbox
+ * credentials are in `.env` (`E2E_PLAID_CLIENT_ID`, `E2E_PLAID_SECRET`);
+ * without them the bank tests are skipped and say so.
+ */
+
+export const BANK_COMPANY_NAMES = ["bank-empty", "bank-choose", "bank-refresh", "bank-disconnect", "bank-roles", "bank-login"] as const;
+export type BankCompanyName = (typeof BANK_COMPANY_NAMES)[number];
+export type BankTestCompany = { admin: TestCompany; writer: TestCompany };
+
+/** How the global setup hands the bank companies to the test workers. */
+export const BANK_COMPANIES_VARIABLE = "E2E_BANK_COMPANIES";
+
+/** Plaid's sandbox test bank, "First Platypus Bank" (gl-node's `connectSandboxBank` default). */
+export const SANDBOX_INSTITUTION_NAME = "First Platypus Bank";
+
+/** The accounts a bank company opens: where its bank's accounts import to, and gl-node's default suspense account. */
+export const BANK_BOOKS = `
+2026-01-01 open Assets:Bank:Checking USD
+2026-01-01 open Assets:Bank:Savings USD
+2026-01-01 open Liabilities:Card:Visa USD
+2026-01-01 open Expenses:Uncategorized USD
+`;
+
+/** Plaid's sandbox credentials from `.env`, or null when they aren't there. */
+export function plaidSandboxCredentials(): PlaidSandboxCredentials | null {
+  const clientId = process.env.E2E_PLAID_CLIENT_ID?.trim() ?? "";
+  const secret = process.env.E2E_PLAID_SECRET?.trim() ?? "";
+  return clientId !== "" && secret !== "" ? { clientId, secret } : null;
+}
+
+/** Creates the bank companies on the running node (Plaid is turned on later, while it is stopped). */
+export async function createBankCompanies(): Promise<Record<BankCompanyName, BankTestCompany>> {
+  const companies = {} as Record<BankCompanyName, BankTestCompany>;
+  for (const name of BANK_COMPANY_NAMES) {
+    const admin = await createCompanyOnNode({ ledgerName: name, role: "ADMIN", personName: "Bank Admin" });
+    const writer = await grantAnother(admin, "Bank Writer", "WRITE");
+    companies[name] = { admin, writer };
+  }
+  return companies;
+}
+
+async function grantAnother(company: TestCompany, personName: string, role: "READ" | "WRITE" | "ADMIN"): Promise<TestCompany> {
+  const node = runningGlNode();
+  const response = await fetch(`${company.nodeUrl}/ledgers/${company.ledgerName}/graphql`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Api-Key": node.operatorKey },
+    body: JSON.stringify({ query: "mutation($name: String!, $role: AccessRole!) { grantAccess(name: $name, role: $role) { key } }", variables: { name: personName, role } })
+  });
+  const body = (await response.json()) as { data?: { grantAccess: { key: string } }; errors?: unknown };
+  if (!body.data) throw new Error(`gl-node refused a second key: ${JSON.stringify(body.errors)}`);
+  return { ...company, key: body.data.grantAccess.key };
+}
+
+/** Turns Plaid on, in the sandbox, in a company's `ledger.json` (gl-node must be stopped; it reads it at start). */
+export async function enablePlaid(dataDirectory: string, ledgerName: string): Promise<void> {
+  const path = join(dataDirectory, "ledgers", ledgerName, "ledger.json");
+  const settings = JSON.parse(await readFile(path, "utf8")) as Record<string, unknown>;
+  settings.plaid = { enabled: true, environment: "sandbox" };
+  await writeFile(path, JSON.stringify(settings, null, 2), { mode: 0o600 });
+}
+
+/** A bank company the global setup made; null when Plaid's credentials weren't there. */
+export function bankCompany(name: BankCompanyName): BankTestCompany | null {
+  const raw = process.env[BANK_COMPANIES_VARIABLE];
+  return raw ? (JSON.parse(raw) as Record<BankCompanyName, BankTestCompany>)[name] : null;
+}
+
+/** Asks gl-node directly, as a test's setup does (connecting a sandbox bank, reading what the app did). */
+export async function askBank(company: TestCompany, query: string, variables: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
+  const response = await fetch(`${company.nodeUrl}/ledgers/${company.ledgerName}/graphql`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Api-Key": company.key },
+    body: JSON.stringify({ query, variables })
+  });
+  const body = (await response.json()) as { data?: Record<string, unknown>; errors?: unknown[] };
+  if (body.errors) throw new Error(`gl-node refused: ${JSON.stringify(body.errors)}`);
+  return body.data ?? {};
+}

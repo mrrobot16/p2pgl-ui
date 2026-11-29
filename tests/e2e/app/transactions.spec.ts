@@ -25,7 +25,7 @@ test("Transactions is in the sub menu, and starts on the last 12 months", async 
   await seedCompanies(page, [seededCompany("small")]);
   await page.goto("/app/chart-of-accounts");
   await page.getByRole("button", { name: "Show sub menu" }).click();
-  await page.getByRole("link", { name: "Transactions" }).click();
+  await page.getByRole("link", { name: "Transactions", exact: true }).click();
   await expect(page).toHaveURL(/\/app\/transactions$/);
   await expect(page.getByRole("heading", { level: 1, name: "Transactions" })).toBeVisible();
   await expect(page.getByLabel("Dates")).toHaveValue("last_12_months");

@@ -18,7 +18,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "bun test src scripts",
-    "test:e2e": "playwright test",
+    "test:e2e": "bun scripts/e2e.ts",
     "budget": "bun scripts/check-bundle-budget.ts",
     "serve:export": "bun tests/e2e/static-server.ts"
   },
