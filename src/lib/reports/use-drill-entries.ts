@@ -1,11 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
 import { JournalEntryFragmentDoc, type JournalEntryFragment } from "@/graphql/generated/ledger";
-import { useCompanies } from "@/lib/companies/use-companies";
 import { aliasedAnswers, aliasedRequests, type AliasedField } from "@/lib/gl-node/aliased-requests";
-import { sendLedgerRequests, type LedgerRequest } from "@/lib/gl-node/use-ledger-query";
+import { useLedgerLoad, type LedgerLoad } from "@/lib/gl-node/use-ledger-load";
+import type { LedgerRequest } from "@/lib/gl-node/use-ledger-query";
 import type { IsoDate } from "@/lib/reports/dates";
 import { JOURNAL_PAGE_SIZE } from "@/lib/reports/drill-down";
 
@@ -49,8 +47,6 @@ export async function loadJournalPages(
   return collected;
 }
 
-type Loaded = { key: string; attempt: number; entries: Map<string, JournalEntryFragment[]> | null; error: unknown };
-
 export type DrillEntriesState = {
   /** Each account's entries in the range, oldest first as gl-node gives them; null until every page is in. */
   entries: Map<string, JournalEntryFragment[]> | null;
@@ -58,8 +54,10 @@ export type DrillEntriesState = {
   retry: () => void;
 };
 
-// The entries behind each drill-down opened, for this page's life.
-const remembered = new Map<string, Map<string, JournalEntryFragment[]>>();
+const loadDrill: LedgerLoad<Map<string, JournalEntryFragment[]>> = (send, asked) => {
+  const [accounts, from, to] = JSON.parse(asked) as [string[], IsoDate | null, IsoDate];
+  return loadJournalPages(send, accounts, { from, to });
+};
 
 /**
  * Every journal entry posting to each of `accounts` in the range (see
@@ -67,34 +65,6 @@ const remembered = new Map<string, Map<string, JournalEntryFragment[]>>();
  * part of an account's entries.
  */
 export function useDrillEntries(accounts: readonly string[], range: DrillRange): DrillEntriesState {
-  const { active } = useCompanies();
-  const askedKey = JSON.stringify([accounts, range.from, range.to]);
-  const key = active ? `${active.identifier}\n${askedKey}` : null;
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  const retry = () => setAttempt((current) => current + 1);
-
-  useEffect(() => {
-    if (!active || key === null || remembered.has(key)) return;
-    const company = active;
-    const controller = new AbortController();
-    const [asked, from, to] = JSON.parse(askedKey) as [string[], IsoDate | null, IsoDate];
-    const send = (requests: LedgerRequest[]) => sendLedgerRequests(company, requests, controller.signal);
-
-    loadJournalPages(send, asked, { from, to }).then(
-      (entries) => {
-        remembered.set(key, entries);
-        setLoaded({ key, attempt, entries, error: null });
-      },
-      (error: unknown) => {
-        if (!controller.signal.aborted) setLoaded({ key, attempt, entries: null, error });
-      }
-    );
-    return () => controller.abort();
-  }, [active, askedKey, attempt, key]);
-
-  const known = key === null ? undefined : remembered.get(key);
-  if (known) return { entries: known, error: null, retry };
-  if (loaded !== null && loaded.key === key && loaded.attempt === attempt) return { entries: loaded.entries, error: loaded.error, retry };
-  return { entries: null, error: null, retry };
+  const loaded = useLedgerLoad(loadDrill, JSON.stringify([accounts, range.from, range.to]));
+  return { entries: loaded.data, error: loaded.error, retry: loaded.retry };
 }

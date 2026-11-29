@@ -1,0 +1,36 @@
+# The Transactions screen (docs/parity/transactions.md). An entry as the
+# list and its dialog show it; the list asks `journal` for pages of these
+# over a date range, up to seven in a request
+# (src/lib/transactions/journal-range.ts).
+fragment TransactionEntry on Transaction {
+  txid
+  date
+  flag
+  payee
+  narration
+  tags
+  links
+  enteredBy
+  postings {
+    account
+    amount {
+      number
+      currency
+    }
+    cost {
+      number
+      currency
+    }
+    price {
+      number
+      currency
+    }
+  }
+}
+
+# One entry by its txid, for an address naming one outside the loaded range.
+query Transaction($txid: TxId!) {
+  transaction(txid: $txid) {
+    ...TransactionEntry
+  }
+}

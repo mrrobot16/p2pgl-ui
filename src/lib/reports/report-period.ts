@@ -17,9 +17,21 @@ export const REPORT_PERIODS = [
   { value: "custom", label: "Custom" }
 ] as const;
 
-export type ReportPeriod = (typeof REPORT_PERIODS)[number]["value"];
+/**
+ * The Transactions list's *Dates* choices: QuickBooks' *Last 12 months*
+ * (its default there), then the reports' choices.
+ */
+export const TRANSACTION_PERIODS = [{ value: "last_12_months", label: "Last 12 months" }, ...REPORT_PERIODS] as const;
+
+export type ReportPeriod = (typeof TRANSACTION_PERIODS)[number]["value"];
+
+/** A list of choices a screen offers, and the one it starts on. */
+export type PeriodChoices = { options: readonly { value: ReportPeriod; label: string }[]; defaultPeriod: Exclude<ReportPeriod, "custom"> };
 
 export const DEFAULT_REPORT_PERIOD = "this_year_to_date" satisfies ReportPeriod;
+
+export const REPORT_PERIOD_CHOICES: PeriodChoices = { options: REPORT_PERIODS, defaultPeriod: DEFAULT_REPORT_PERIOD };
+export const TRANSACTION_PERIOD_CHOICES: PeriodChoices = { options: TRANSACTION_PERIODS, defaultPeriod: "last_12_months" };
 
 /**
  * The dates a question to gl-node needs, for *All dates*: the earliest and
@@ -31,8 +43,8 @@ export const LATEST_DATE: IsoDate = "9999-12-31";
 /** A period's days, both ends included; `null` ends mean *All dates*. */
 export type DateRange = { from: IsoDate | null; to: IsoDate | null };
 
-function isReportPeriod(value: string | null): value is ReportPeriod {
-  return REPORT_PERIODS.some((period) => period.value === value);
+function isOffered(value: string | null, choices: PeriodChoices): value is ReportPeriod {
+  return choices.options.some((period) => period.value === value);
 }
 
 function day(year: number, monthIndex: number, dayOfMonth: number): IsoDate {
@@ -72,6 +84,8 @@ export function presetRange(period: Exclude<ReportPeriod, "custom">, today: Date
       return { from: day(year - 1, 0, 1), to: day(year - 1, 11, 31) };
     case "this_year_to_date":
       return { from: day(year, 0, 1), to: day(year, month, date) };
+    case "last_12_months":
+      return { from: day(year - 1, month, date + 1), to: day(year, month, date) };
   }
 }
 
@@ -80,24 +94,25 @@ export type PeriodFilter = { period: ReportPeriod; range: DateRange };
 
 /**
  * The period in the address: `reportPeriod`, plus `from` and `to` for
- * Custom (either may be missing: open at that end). An unknown value falls
- * back to the default; a date that isn't a whole date counts as missing.
+ * Custom (either may be missing: open at that end). A value the screen
+ * doesn't offer falls back to its default; a date that isn't a whole date
+ * counts as missing.
  */
-export function readPeriodFilter(parameters: URLSearchParams, today: Date = new Date()): PeriodFilter {
+export function readPeriodFilter(parameters: URLSearchParams, today: Date = new Date(), choices: PeriodChoices = REPORT_PERIOD_CHOICES): PeriodFilter {
   const requested = parameters.get("reportPeriod");
   if (requested === "custom") {
     const from = parameters.get("from");
     const to = parameters.get("to");
     return { period: "custom", range: { from: isIsoDate(from) ? from : null, to: isIsoDate(to) ? to : null } };
   }
-  if (isReportPeriod(requested) && requested !== "custom") return { period: requested, range: presetRange(requested, today) };
-  return { period: DEFAULT_REPORT_PERIOD, range: presetRange(DEFAULT_REPORT_PERIOD, today) };
+  if (isOffered(requested, choices) && requested !== "custom") return { period: requested, range: presetRange(requested, today) };
+  return { period: choices.defaultPeriod, range: presetRange(choices.defaultPeriod, today) };
 }
 
-/** The address's query for a period; the default leaves it out. */
-export function periodQuery(filter: PeriodFilter): string {
+/** The address's query for a period; the screen's default leaves it out. */
+export function periodQuery(filter: PeriodFilter, choices: PeriodChoices = REPORT_PERIOD_CHOICES): string {
   const parameters = new URLSearchParams();
-  if (filter.period !== DEFAULT_REPORT_PERIOD) parameters.set("reportPeriod", filter.period);
+  if (filter.period !== choices.defaultPeriod) parameters.set("reportPeriod", filter.period);
   if (filter.period === "custom") {
     if (filter.range.from) parameters.set("from", filter.range.from);
     if (filter.range.to) parameters.set("to", filter.range.to);

@@ -153,5 +153,21 @@ Not in 011's plan yet:
     also make item 7's columns a single field. Until it rules, *Compare to*
     shows the two periods without the change columns.
 
+13. **A newest-first journal, and its count.** `journal` lists oldest
+    first and says nothing of how many entries match, so the Transactions
+    list (newest first, as QuickBooks) loads its whole date range in pages
+    before it can show the first row, and can't say *1 - 100 of N* without
+    every page. Wanted: `journal(…, newestFirst: true)` and a count for the
+    same filters (or a page type carrying `total`). Until then the list's
+    default range is the last 12 months (docs/parity/transactions.md).
+
+14. **Compressed answers.** gl-node sends its GraphQL answers as plain JSON
+    (no `CompressionLayer` in `gl-node`'s tower stack). The Transactions
+    list's default range on the 10,000-entry test company is 1.27 MB, the
+    reports' drill-downs and large journals the same kind: about ten times
+    less with gzip or brotli, which every browser asks for
+    (`Accept-Encoding`). On a real network that is most of the list's load
+    time. Wanted: compression of GraphQL answers above a size.
+
 Until an item lands, its part of the UI stays out (no stubs) or uses the
 slower fallback named above (openledger-v2 session, 2026-11-24).

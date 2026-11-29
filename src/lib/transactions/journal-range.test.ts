@@ -1,0 +1,46 @@
+import { describe, expect, test } from "bun:test";
+
+import type { LedgerRequest } from "@/lib/gl-node/use-ledger-query";
+import { LIST_PAGE_SIZE, loadJournalRange } from "@/lib/transactions/journal-range";
+
+/** A stand-in gl-node holding `count` entries in the range; answers each aliased page from its variables. */
+function fakeNode(count: number) {
+  const sent: LedgerRequest[] = [];
+  const send = async (requests: LedgerRequest[]) => {
+    sent.push(...requests);
+    return requests.map((request) => {
+      const answer: Record<string, unknown> = {};
+      for (let index = 0; `offset${index}` in request.variables; index += 1) {
+        const offset = request.variables[`offset${index}`] as number;
+        const length = Math.max(0, Math.min(LIST_PAGE_SIZE, count - offset));
+        answer[`field${index}`] = Array.from({ length }, (unused, position) => ({ txid: String(offset + position) }));
+      }
+      return answer;
+    });
+  };
+  return { send, sent };
+}
+
+describe("loadJournalRange", () => {
+  test("one request for a range that fits a page", async () => {
+    const node = fakeNode(12);
+    expect(await loadJournalRange(node.send, { from: "2026-01-01", to: "2026-12-31" })).toHaveLength(12);
+    expect(node.sent).toHaveLength(1);
+    expect(node.sent[0].variables).toEqual({ from0: "2026-01-01", to0: "2026-12-31", limit0: LIST_PAGE_SIZE, offset0: 0 });
+  });
+
+  test("a full page asks for the next, until one comes back short; every entry once, in order", async () => {
+    const node = fakeNode(LIST_PAGE_SIZE * 2 + 7);
+    const entries = await loadJournalRange(node.send, { from: "0001-01-01", to: "9999-12-31" });
+    expect(entries).toHaveLength(LIST_PAGE_SIZE * 2 + 7);
+    expect(entries.at(-1)?.txid).toBe(String(LIST_PAGE_SIZE * 2 + 6));
+    expect(node.sent.map((request) => request.variables.offset0)).toEqual([0, LIST_PAGE_SIZE, LIST_PAGE_SIZE * 2]);
+    expect(node.sent.every((request) => request.operation.match(/journal\(/g)?.length === 1)).toBe(true);
+  });
+
+  test("a range that ends exactly on a page asks once more and stops at the empty page", async () => {
+    const node = fakeNode(LIST_PAGE_SIZE);
+    expect(await loadJournalRange(node.send, { from: "2026-01-01", to: "2026-12-31" })).toHaveLength(LIST_PAGE_SIZE);
+    expect(node.sent).toHaveLength(2);
+  });
+});

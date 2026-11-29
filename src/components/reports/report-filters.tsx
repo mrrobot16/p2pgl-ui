@@ -8,7 +8,7 @@ import { FIELD_BASE_CLASSES, FIELD_SIZE_CLASSES, joinClasses } from "@/component
 import { isIsoDate, type IsoDate } from "@/lib/reports/dates";
 import { COMPARE_TO_OPTIONS } from "@/lib/reports/report-compare";
 import { COLUMNS_BY_OPTIONS } from "@/lib/reports/report-columns";
-import { REPORT_PERIODS, presetRange, type PeriodFilter, type ReportPeriod } from "@/lib/reports/report-period";
+import { REPORT_PERIOD_CHOICES, presetRange, type PeriodChoices, type PeriodFilter, type ReportPeriod } from "@/lib/reports/report-period";
 import type { StatementFilters } from "@/lib/reports/statement-columns";
 
 // A date typed into a field is used once typing stops, not per keystroke:
@@ -91,14 +91,25 @@ function FilterSelect<Value extends string>({ label, value, options, onChange }:
  * *Report period*, *From* and *To* (the old app's filters). Choosing a
  * preset sets both dates; editing a date makes the period Custom.
  */
-export function PeriodFilters({ filter, onChange }: { filter: PeriodFilter; onChange: (filter: PeriodFilter) => void }) {
+export function PeriodFilters({
+  filter,
+  onChange,
+  choices = REPORT_PERIOD_CHOICES,
+  label = "Report period"
+}: {
+  filter: PeriodFilter;
+  onChange: (filter: PeriodFilter) => void;
+  /** The presets offered (the Transactions list adds *Last 12 months*). */
+  choices?: PeriodChoices;
+  label?: string;
+}) {
   function choosePeriod(period: ReportPeriod) {
     onChange(period === "custom" ? { period, range: filter.range } : { period, range: presetRange(period) });
   }
 
   return (
     <>
-      <FilterSelect label="Report period" value={filter.period} options={REPORT_PERIODS} onChange={choosePeriod} />
+      <FilterSelect label={label} value={filter.period} options={choices.options} onChange={choosePeriod} />
       <DateFilterField label="From" value={filter.range.from} allowEmpty onCommit={(from) => onChange({ period: "custom", range: { from, to: filter.range.to } })} />
       <DateFilterField label="To" value={filter.range.to} allowEmpty onCommit={(to) => onChange({ period: "custom", range: { from: filter.range.from, to } })} />
     </>

@@ -38,6 +38,15 @@ export type LedgerHealthQuery = { health: { status: string, version: string } };
 
 export type IncomeStatementFiguresFragment = { from: string, to: string, exact: boolean, income: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, expenses: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, net: Array<{ number: string, currency: string }> };
 
+export type TransactionEntryFragment = { txid: string, date: string, flag: string, payee: string | null, narration: string | null, tags: Array<string>, links: Array<string>, enteredBy: string | null, postings: Array<{ account: string, amount: { number: string, currency: string }, cost: { number: string, currency: string } | null, price: { number: string, currency: string } | null }> };
+
+export type TransactionQueryVariables = Exact<{
+  txid: string;
+}>;
+
+
+export type TransactionQuery = { transaction: { txid: string, date: string, flag: string, payee: string | null, narration: string | null, tags: Array<string>, links: Array<string>, enteredBy: string | null, postings: Array<{ account: string, amount: { number: string, currency: string }, cost: { number: string, currency: string } | null, price: { number: string, currency: string } | null }> } | null };
+
 export type TrialBalanceQueryVariables = Exact<{
   at: string;
 }>;
@@ -130,6 +139,33 @@ export const IncomeStatementFiguresFragmentDoc = new TypedDocumentString(`
   }
 }
     `, {"fragmentName":"IncomeStatementFigures"}) as unknown as TypedDocumentString<IncomeStatementFiguresFragment, unknown>;
+export const TransactionEntryFragmentDoc = new TypedDocumentString(`
+    fragment TransactionEntry on Transaction {
+  txid
+  date
+  flag
+  payee
+  narration
+  tags
+  links
+  enteredBy
+  postings {
+    account
+    amount {
+      number
+      currency
+    }
+    cost {
+      number
+      currency
+    }
+    price {
+      number
+      currency
+    }
+  }
+}
+    `, {"fragmentName":"TransactionEntry"}) as unknown as TypedDocumentString<TransactionEntryFragment, unknown>;
 export const ChartOfAccountsDocument = new TypedDocumentString(`
     query ChartOfAccounts($at: Date!) {
   accounts {
@@ -182,6 +218,37 @@ export const LedgerHealthDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<LedgerHealthQuery, LedgerHealthQueryVariables>;
+export const TransactionDocument = new TypedDocumentString(`
+    query Transaction($txid: TxId!) {
+  transaction(txid: $txid) {
+    ...TransactionEntry
+  }
+}
+    fragment TransactionEntry on Transaction {
+  txid
+  date
+  flag
+  payee
+  narration
+  tags
+  links
+  enteredBy
+  postings {
+    account
+    amount {
+      number
+      currency
+    }
+    cost {
+      number
+      currency
+    }
+    price {
+      number
+      currency
+    }
+  }
+}`) as unknown as TypedDocumentString<TransactionQuery, TransactionQueryVariables>;
 export const TrialBalanceDocument = new TypedDocumentString(`
     query TrialBalance($at: Date!) {
   trialBalance(at: $at) {

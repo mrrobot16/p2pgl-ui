@@ -141,7 +141,7 @@ decisions behind it are in openledger-v2's
   needs openledger-v2; never edit them by hand.
 - `bun run lint`, `bun run typecheck`, `bun run test` (unit tests under
   `src/`, with `bun test`).
-- `bun run test:e2e` — Playwright, two projects. `app`: the exported app
+- `bun run test:e2e` — Playwright, three projects (`budgets` below). `app`: the exported app
   (run `bun run build` first, with `APP_ENV=development`: the node chooser
   tests expect development's nodes) against a real gl-node, which the global setup
   starts from `GL_NODE_BINARY` (default
@@ -159,7 +159,9 @@ decisions behind it are in openledger-v2's
 - `bun run budget` — after a build: every page's first-load JavaScript is
   within 250 KB gzipped. The other budgets (one gl-node request per screen,
   load time, LCP, CLS) are `tests/e2e/app/budgets.spec.ts`, part of
-  `test:e2e`; every new screen is added to its `SCREENS`.
+  `test:e2e` as its own `budgets` project, run after the others and one at
+  a time (they measure a quiet machine); every new screen is added to its
+  `SCREENS`.
 - Before calling work ready: lint, typecheck, unit tests, build, budget
   and end-to-end tests all pass.
 

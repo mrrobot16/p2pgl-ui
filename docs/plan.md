@@ -235,11 +235,13 @@ end of each step, and commit only when the maintainer says so.
    built first, read-only (the maintainer, 2026-11-28); opening and closing
    accounts (`openAccount`, `closeAccount`, write) follow as their own
    step.
-6. **Transactions** (`docs/parity/transactions.md`). The journal, paged
-   on the node, 100 to 500 rows a page (`journal`), one transaction
-   (`transaction`), read; entering one (`appendTransaction`, write; at most
-   7 in one request). No editing, voiding or deleting: the ledger is
-   signed and append-only, so a correction is a new, reversing entry.
+6. **Transactions** (`docs/parity/transactions.md`). 6a, read: the list
+   of a date range, newest first (`journal`, which lists oldest first with
+   no count, so the range loads whole: `docs/api-gaps.md` item 13), and one
+   transaction (`transaction`). 6b, write: the Journal Entry form
+   (`appendTransaction`; at most 7 in one request). No editing, voiding or
+   deleting: the ledger is signed and append-only, so a correction is a
+   new, reversing entry (the maintainer, 2026-11-29).
 7. **Bank transactions** (`docs/parity/bank-transactions.md`, write). The
    inbox (`bankInbox`), posting (`classifyBankTransactions`) and excluding
    (`ignoreBankTransactions`), the Update button.

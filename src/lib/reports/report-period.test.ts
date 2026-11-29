@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { periodQuery, presetRange, readPeriodFilter } from "@/lib/reports/report-period";
+import { TRANSACTION_PERIOD_CHOICES, periodQuery, presetRange, readPeriodFilter } from "@/lib/reports/report-period";
 
 // Friday, November 27, 2026 (a local date, as the person's calendar).
 const friday = new Date(2026, 10, 27, 15, 30);
@@ -60,5 +60,12 @@ describe("the period in the address", () => {
     for (const query of ["", "reportPeriod=all_dates", "reportPeriod=last_quarter", "reportPeriod=custom&from=2026-02-01&to=2026-02-28", "reportPeriod=custom&to=2026-03-31"]) {
       expect(periodQuery(readPeriodFilter(new URLSearchParams(query), friday))).toBe(query);
     }
+  });
+
+  test("the Transactions list starts on the last 12 months, which the reports don't offer", () => {
+    expect(readPeriodFilter(new URLSearchParams(""), friday, TRANSACTION_PERIOD_CHOICES)).toEqual({ period: "last_12_months", range: { from: "2025-11-28", to: "2026-11-27" } });
+    expect(periodQuery(readPeriodFilter(new URLSearchParams(""), friday, TRANSACTION_PERIOD_CHOICES), TRANSACTION_PERIOD_CHOICES)).toBe("");
+    expect(periodQuery(readPeriodFilter(new URLSearchParams("reportPeriod=this_year_to_date"), friday, TRANSACTION_PERIOD_CHOICES), TRANSACTION_PERIOD_CHOICES)).toBe("reportPeriod=this_year_to_date");
+    expect(readPeriodFilter(new URLSearchParams("reportPeriod=last_12_months"), friday).period).toBe("this_year_to_date");
   });
 });

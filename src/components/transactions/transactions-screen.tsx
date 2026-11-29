@@ -1,0 +1,199 @@
+"use client";
+
+import { Search } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+
+import { PageHeader } from "@/components/layout/page-header";
+import { PeriodFilters, replaceReportQuery } from "@/components/reports/report-filters";
+import { TransactionDialog } from "@/components/transactions/transaction-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { InputField } from "@/components/ui/input-field";
+import { Skeleton } from "@/components/ui/skeleton";
+import { connectionErrorMessage } from "@/lib/companies/connection-messages";
+import { useCompanies } from "@/lib/companies/use-companies";
+import { useLedgerLoad, type LedgerLoad } from "@/lib/gl-node/use-ledger-load";
+import { formatAmount } from "@/lib/money/format-amount";
+import { formatShortDate } from "@/lib/reports/dates";
+import { joinQuery } from "@/lib/reports/report-columns";
+import { EARLIEST_DATE, LATEST_DATE, TRANSACTION_PERIOD_CHOICES, periodQuery, readPeriodFilter } from "@/lib/reports/report-period";
+import { loadJournalRange, type JournalRange } from "@/lib/transactions/journal-range";
+import { accountTitle, entryAmount, filterEntries, needsReview, newestFirst, pageOf, type TransactionEntry } from "@/lib/transactions/transaction-rows";
+
+const PATH = "/app/transactions";
+const ACCOUNT_LINES = 3;
+const SKELETON_ROWS = 8;
+const HEADER_CELL = "h-12 px-[10px] py-0 text-left text-[15px] font-semibold";
+const CELL = "px-[10px] py-2 align-top text-sm leading-[21px]";
+
+const loadRange: LedgerLoad<TransactionEntry[]> = (send, asked) => loadJournalRange(send, JSON.parse(asked) as JournalRange);
+
+function EntryRow({ entry, onOpen }: { entry: TransactionEntry; onOpen: () => void }) {
+  const accounts = entry.postings.map((posting) => accountTitle(posting.account));
+  const date = formatShortDate(entry.date);
+  return (
+    <tr onClick={onOpen} className="cursor-pointer border-t border-[var(--color-table-divider)] hover:bg-[var(--color-table-row-hover)]">
+      <td className={`${CELL} whitespace-nowrap`}>
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            onOpen();
+          }}
+          aria-label={`${date}: open this transaction`}
+          className="text-[var(--color-link-text)] hover:underline"
+        >
+          {date}
+        </button>
+      </td>
+      <td className={`${CELL} text-[var(--color-text-global)]`}>{entry.payee}</td>
+      <td className={`${CELL} text-[var(--color-text-primary)]`}>
+        {entry.narration}
+        {needsReview(entry) ? (
+          <Badge variant="warning" size="sm" className="ml-2">
+            Needs review
+          </Badge>
+        ) : null}
+      </td>
+      <td className={`${CELL} text-[var(--color-text-primary)]`}>
+        {accounts.slice(0, ACCOUNT_LINES).map((account, index) => (
+          <span key={index} className="block truncate" title={account}>
+            {account}
+          </span>
+        ))}
+        {accounts.length > ACCOUNT_LINES ? <span className="block text-[var(--color-icon-secondary)]">{`+${accounts.length - ACCOUNT_LINES} more`}</span> : null}
+      </td>
+      <td className={`${CELL} text-right tabular-nums text-[var(--color-text-global)]`}>
+        {entryAmount(entry).map((amount) => (
+          <span key={amount.currency} className="block whitespace-nowrap">
+            {formatAmount(amount)}
+          </span>
+        ))}
+      </td>
+    </tr>
+  );
+}
+
+function Pager({ label, pageIndex, pageCount, onPage }: { label: string; pageIndex: number; pageCount: number; onPage: (index: number) => void }) {
+  const step = (text: string, target: number, enabled: boolean) => (
+    <button type="button" disabled={!enabled} onClick={() => onPage(target)} className="text-[var(--color-link-text)] hover:underline disabled:cursor-default disabled:text-[var(--color-text-disabled)] disabled:no-underline">
+      {text}
+    </button>
+  );
+  return (
+    <nav aria-label="Pages" className="mt-4 flex items-center justify-center gap-6 text-[15px]">
+      {step("First", 0, pageIndex > 0)}
+      {step("Previous", pageIndex - 1, pageIndex > 0)}
+      <span className="font-medium text-[var(--color-text-global)]">{label}</span>
+      {step("Next", pageIndex + 1, pageIndex < pageCount - 1)}
+      {step("Last", pageCount - 1, pageIndex < pageCount - 1)}
+    </nav>
+  );
+}
+
+export function TransactionsScreen() {
+  // useSearchParams needs a boundary in a static export.
+  return (
+    <Suspense fallback={null}>
+      <TransactionsContent />
+    </Suspense>
+  );
+}
+
+/**
+ * Every transaction in a date range, newest first, read-only
+ * (docs/parity/transactions.md): gl-node lists oldest first with no count,
+ * so the range loads whole, then shows 100 rows a page. A row opens the
+ * entry; its address carries it.
+ */
+function TransactionsContent() {
+  const searchParameters = useSearchParams();
+  const { active } = useCompanies();
+  const parameters = new URLSearchParams(searchParameters.toString());
+  const filter = readPeriodFilter(parameters, new Date(), TRANSACTION_PERIOD_CHOICES);
+  const query = periodQuery(filter, TRANSACTION_PERIOD_CHOICES);
+  const openTxid = parameters.get("txid");
+  const range: JournalRange = { from: filter.range.from ?? EARLIEST_DATE, to: filter.range.to ?? LATEST_DATE };
+  const loaded = useLedgerLoad(loadRange, JSON.stringify(range), { keepPrevious: true });
+
+  const [text, setText] = useState("");
+  // The page goes back to the first when the range or the filter changes.
+  const listKey = JSON.stringify([range, text]);
+  const [paging, setPaging] = useState({ listKey, pageIndex: 0 });
+  const rows = loaded.data ? filterEntries(newestFirst(loaded.data), text) : [];
+  const page = pageOf(rows, paging.listKey === listKey ? paging.pageIndex : 0);
+  const openEntry = openTxid === null ? null : (loaded.data?.find((entry) => entry.txid === openTxid) ?? null);
+
+  return (
+    <>
+      <PageHeader section="Accounting" title="Transactions" />
+
+      <div className="mb-4 flex flex-wrap items-end gap-5">
+        <PeriodFilters filter={filter} choices={TRANSACTION_PERIOD_CHOICES} label="Dates" onChange={(next) => replaceReportQuery(PATH, periodQuery(next, TRANSACTION_PERIOD_CHOICES))} />
+        <div className="relative w-[300px] max-w-full">
+          <InputField aria-label="Filter by payee, description or account" placeholder="Filter by payee, description or account" value={text} onChange={(event) => setText(event.target.value)} size="sm" className="pl-9" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-icon-secondary)]" aria-hidden="true" />
+        </div>
+      </div>
+
+      <div className={`overflow-x-auto transition-opacity motion-reduce:transition-none ${loaded.loading && loaded.data !== null ? "opacity-60" : ""}`} aria-busy={loaded.loading}>
+        <table className="w-full min-w-[900px] table-fixed border-collapse">
+          <colgroup>
+            <col style={{ width: "11%" }} />
+            <col style={{ width: "18%" }} />
+            <col style={{ width: "27%" }} />
+            <col style={{ width: "30%" }} />
+            <col style={{ width: "14%" }} />
+          </colgroup>
+          <thead className="text-[var(--color-text-global)]">
+            <tr className="border-b border-[var(--color-table-divider-strong)]">
+              <th className={HEADER_CELL}>Date</th>
+              <th className={HEADER_CELL}>Payee</th>
+              <th className={HEADER_CELL}>Description</th>
+              <th className={HEADER_CELL}>Accounts</th>
+              <th className={`${HEADER_CELL} text-right`}>Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loaded.error !== null ? (
+              <tr>
+                <td colSpan={5} className="px-3 py-6 text-center">
+                  <span role="alert" className="flex flex-col items-center gap-3 text-sm text-[var(--color-negative)]">
+                    {connectionErrorMessage(loaded.error, active?.nodeUrl ?? "")}
+                    <Button size="sm" onClick={loaded.retry}>
+                      Try again
+                    </Button>
+                  </span>
+                </td>
+              </tr>
+            ) : loaded.data === null ? (
+              Array.from({ length: SKELETON_ROWS }, (unused, index) => (
+                <tr key={index} className="border-t border-[var(--color-table-divider)]" role={index === 0 ? "status" : undefined} aria-label={index === 0 ? "Loading the transactions" : undefined}>
+                  {Array.from({ length: 5 }, (unusedCell, cell) => (
+                    <td key={cell} className={CELL}>
+                      <Skeleton className="h-3.5 w-3/4 rounded" />
+                    </td>
+                  ))}
+                </tr>
+              ))
+            ) : page.rows.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="px-3 py-6 text-center text-sm text-[var(--color-text-primary)]">
+                  No transactions in this period.
+                </td>
+              </tr>
+            ) : (
+              page.rows.map((entry) => <EntryRow key={entry.txid} entry={entry} onOpen={() => replaceReportQuery(PATH, joinQuery(query, `txid=${encodeURIComponent(entry.txid)}`))} />)
+            )}
+          </tbody>
+        </table>
+      </div>
+      {loaded.data !== null && rows.length > 0 ? <Pager label={page.label} pageIndex={page.pageIndex} pageCount={page.pageCount} onPage={(pageIndex) => setPaging({ listKey, pageIndex })} /> : null}
+
+      {openTxid !== null ? (
+        <TransactionDialog txid={openTxid} entry={openEntry} rangeLoaded={loaded.data !== null} nodeUrl={active?.nodeUrl ?? ""} onClose={() => replaceReportQuery(PATH, query)} />
+      ) : null}
+    </>
+  );
+}

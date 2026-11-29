@@ -1,4 +1,4 @@
-import { BookOpen, Building2, Landmark, type LucideIcon } from "lucide-react";
+import { BookOpen, Building2, Landmark, ListOrdered, type LucideIcon } from "lucide-react";
 
 /** A rail item that is a plain link (Home, Reports, Settings in the old app). */
 export type RailLink = {
@@ -54,7 +54,10 @@ export const APP_CATEGORIES: AppCategory[] = [
     label: "Accounting",
     railLabel: "Accounting",
     icon: Landmark,
-    items: [{ label: "Chart of Accounts", href: "/app/chart-of-accounts", icon: Building2 }]
+    items: [
+      { label: "Chart of Accounts", href: "/app/chart-of-accounts", icon: Building2 },
+      { label: "Transactions", href: "/app/transactions", icon: ListOrdered }
+    ]
   }
 ];
 
