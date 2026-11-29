@@ -1,0 +1,157 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { createCompanyOnNode, seedCompanies, type TestCompany } from "@tests/e2e/companies";
+import { seededCompany } from "@tests/e2e/seeded-books";
+
+// The Journal Entry form writes to gl-node, so each test has a company of
+// its own with a key that can write, and opens the accounts it posts to.
+
+const ACCOUNTS = ["Assets:Bank:Checking", "Expenses:Office:Rent", "Expenses:Office:Supplies"];
+
+async function ask(company: TestCompany, query: string, variables: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
+  const response = await fetch(`${company.nodeUrl}/ledgers/${company.ledgerName}/graphql`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Api-Key": company.key },
+    body: JSON.stringify({ query, variables })
+  });
+  const body = (await response.json()) as { data?: Record<string, unknown>; errors?: unknown[] };
+  if (body.errors) throw new Error(JSON.stringify(body.errors));
+  return body.data ?? {};
+}
+
+async function writableCompany(): Promise<TestCompany> {
+  const company = await createCompanyOnNode({ role: "WRITE" });
+  for (const name of ACCOUNTS) await ask(company, "mutation($name: String!) { openAccount(name: $name, date: \"2026-01-01\", currencies: [\"USD\"]) }", { name });
+  return company;
+}
+
+/** gl-node's own entries in the company, as `[date, narration, [[account, number]…]]`. */
+async function entries(company: TestCompany): Promise<[string, string | null, [string, string][]][]> {
+  const data = await ask(company, "{ journal(limit: 100) { date narration postings { account amount { number currency } } } }");
+  return (data.journal as { date: string; narration: string | null; postings: { account: string; amount: { number: string } }[] }[]).map((entry) => [
+    entry.date,
+    entry.narration,
+    entry.postings.map((posting): [string, string] => [posting.account, posting.amount.number])
+  ]);
+}
+
+async function openForm(page: Page, company: TestCompany): Promise<void> {
+  await seedCompanies(page, [company]);
+  await page.goto("/app/journal");
+  await expect(page.getByRole("dialog", { name: "Journal Entry" })).toBeVisible();
+  await expect(page.getByLabel("Currency", { exact: true })).toHaveValue("USD");
+}
+
+async function fillLine(page: Page, number: number, account: string, column: "debit" | "credit", amount: string): Promise<void> {
+  const field = page.getByLabel(`Line ${number} account`);
+  await field.click();
+  await field.fill(account.split(":").at(-1) ?? account);
+  await page.getByRole("listbox").getByRole("option", { name: account.split(":").join(" › ") }).click();
+  await page.getByLabel(`Line ${number} ${column}`).fill(amount);
+}
+
+test("New transaction opens the form; a balanced entry is written to gl-node, and the list shows it", async ({ page }) => {
+  const company = await writableCompany();
+  await seedCompanies(page, [company]);
+  await page.goto("/app/transactions");
+  await page.getByRole("button", { name: "New transaction" }).click();
+  await page.getByRole("menuitem", { name: "Journal entry" }).click();
+  await expect(page).toHaveURL(/\/app\/journal$/);
+  await expect(page.getByLabel("Currency", { exact: true })).toHaveValue("USD");
+
+  await page.getByLabel("Journal date").fill("2026-03-31");
+  await fillLine(page, 1, "Expenses:Office:Rent", "debit", "500");
+  await fillLine(page, 2, "Assets:Bank:Checking", "credit", "500.00");
+  await expect(page.getByTestId("debit-total")).toHaveText("$500.00");
+  await expect(page.getByTestId("credit-total")).toHaveText("$500.00");
+  await page.getByLabel("Memo").fill("March rent");
+  await page.getByRole("button", { name: "More save options" }).click();
+  await page.getByRole("menuitem", { name: "Save and close" }).click();
+
+  await expect(page.getByText("Journal entry saved")).toBeVisible();
+  await expect(page).toHaveURL(/\/app\/transactions$/);
+  expect(await entries(company)).toEqual([["2026-03-31", "March rent", [["Expenses:Office:Rent", "500"], ["Assets:Bank:Checking", "-500.00"]]]]);
+  await expect(page.getByRole("table")).toContainText("March rent");
+});
+
+test("the old app's checks stop an entry before anything is written", async ({ page }) => {
+  const company = await writableCompany();
+  await openForm(page, company);
+  await page.getByRole("button", { name: "Save and new" }).click();
+  await expect(page.getByRole("dialog", { name: "Journal Entry" }).getByRole("alert")).toHaveText("A journal entry needs at least two lines.");
+
+  await fillLine(page, 1, "Expenses:Office:Rent", "debit", "500.10");
+  await fillLine(page, 2, "Assets:Bank:Checking", "credit", "500");
+  await page.getByRole("button", { name: "Save and new" }).click();
+  await expect(page.getByRole("dialog", { name: "Journal Entry" }).getByRole("alert")).toHaveText("Debits and credits must be equal (difference $0.10).");
+  // Typing a credit clears the line's debit.
+  await page.getByLabel("Line 1 credit").fill("3");
+  await expect(page.getByLabel("Line 1 debit")).toHaveValue("");
+  expect(await entries(company)).toEqual([]);
+});
+
+test("Save and new empties the form; the same entry again is already in the books", async ({ page }) => {
+  const company = await writableCompany();
+  await openForm(page, company);
+  for (const attempt of [1, 2]) {
+    await page.getByLabel("Journal date").fill("2026-02-04");
+    await fillLine(page, 1, "Expenses:Office:Supplies", "debit", "40.25");
+    await fillLine(page, 2, "Assets:Bank:Checking", "credit", "40.25");
+    await page.getByLabel("Memo").fill("Paper");
+    await page.getByRole("button", { name: "Save and new" }).click();
+    await expect(page.getByText(attempt === 1 ? "Journal entry saved" : "This journal entry is already in the books")).toBeVisible();
+    await expect(page.getByLabel("Line 1 debit")).toHaveValue("");
+    await expect(page.getByLabel("Memo")).toHaveValue("");
+  }
+  expect(await entries(company)).toHaveLength(1);
+});
+
+test("Save and Reverse writes the entry and its reversal on the date asked", async ({ page }) => {
+  const company = await writableCompany();
+  await openForm(page, company);
+  await page.getByLabel("Journal date").fill("2026-03-31");
+  await fillLine(page, 1, "Expenses:Office:Rent", "debit", "500");
+  await fillLine(page, 2, "Assets:Bank:Checking", "credit", "500");
+  await page.getByLabel("Memo").fill("Accrued rent");
+  await page.getByRole("button", { name: "Save and Reverse" }).click();
+  const dialog = page.getByRole("dialog", { name: "Save and Reverse" });
+  await expect(dialog.getByLabel("Reversal date")).toHaveValue("2026-04-01");
+  await dialog.getByRole("button", { name: "Save and Reverse" }).click();
+  await expect(page.getByText("Journal entry saved and reversed")).toBeVisible();
+  expect(await entries(company)).toEqual([
+    ["2026-03-31", "Accrued rent", [["Expenses:Office:Rent", "500"], ["Assets:Bank:Checking", "-500"]]],
+    ["2026-04-01", 'Reversal of "Accrued rent" of 2026-03-31', [["Expenses:Office:Rent", "-500"], ["Assets:Bank:Checking", "500"]]]
+  ]);
+});
+
+test("Export CSV and Paste Excel carry the lines; Clear 0 Value Lines drops the empty ones", async ({ page, context }) => {
+  const company = await writableCompany();
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await openForm(page, company);
+  await fillLine(page, 1, "Expenses:Office:Rent", "debit", "500");
+  await fillLine(page, 2, "Assets:Bank:Checking", "credit", "500");
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export CSV" }).click();
+  const stream = await (await download).createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const csv = Buffer.concat(chunks).toString("utf8");
+  expect(csv).toBe('"Account","Debits","Credits"\n"Expenses:Office:Rent","500",""\n"Assets:Bank:Checking","","500"');
+
+  await page.getByRole("button", { name: "Clear all lines" }).click();
+  await page.evaluate((text) => navigator.clipboard.writeText(text), "expenses:office:supplies\t12.50\t\nAssets:Bank:Checking\t\t12.50");
+  await page.getByRole("button", { name: "Paste Excel" }).click();
+  await expect(page.getByLabel("Line 1 account")).toHaveValue("Expenses › Office › Supplies");
+  await expect(page.getByLabel("Line 2 credit")).toHaveValue("12.50");
+  await expect(page.getByRole("row")).toHaveCount(1 + 8 + 1);
+  await page.getByRole("button", { name: "Clear 0 Value Lines" }).click();
+  await expect(page.getByRole("row")).toHaveCount(1 + 2 + 1);
+});
+
+test("a key that can only read is told so, and nothing is written", async ({ page }) => {
+  await openForm(page, seededCompany("small"));
+  await fillLine(page, 1, "Expenses:Office:Rent", "debit", "1");
+  await fillLine(page, 2, "Assets:Bank:Checking", "credit", "1");
+  await page.getByRole("button", { name: "Save and new" }).click();
+  await expect(page.getByRole("dialog", { name: "Journal Entry" }).getByRole("alert")).toHaveText("Your key can't do this.");
+});

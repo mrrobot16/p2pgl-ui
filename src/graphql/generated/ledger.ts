@@ -12,6 +12,52 @@ export type AccessRole =
   /** Read, and enter transactions and manage accounts. */
   | 'WRITE';
 
+/** Input for a monetary amount. */
+export type AmountInput = {
+  currency: string;
+  number: string;
+};
+
+/** A metadata entry to write: a `ui-` key and its text (011 unit 3). */
+export type MetadataInput = {
+  key: string;
+  value: string;
+};
+
+/**
+ * Input for a single posting line.
+ *
+ * Exactly one posting per transaction may omit `amount` (I2 — elided posting).
+ */
+export type PostingInput = {
+  account: string;
+  amount?: AmountInput | null | undefined;
+  cost?: AmountInput | null | undefined;
+  /** The line's own metadata, by the rule an entry's follows (011 unit 4). */
+  metadata?: Array<MetadataInput>;
+  price?: AmountInput | null | undefined;
+};
+
+/** Input for creating a new journal entry (FR-1). */
+export type TransactionInput = {
+  date: string;
+  /** `"*"` (complete) or `"!"` (incomplete). Defaults to `"*"`. */
+  flag?: string;
+  links?: Array<string>;
+  /**
+   * The entry's own metadata (011 unit 4): `ui-` keys, as on `openAccount`
+   * (at most 100 characters, each once; a value of at most 1,000
+   * characters, not empty, no control character). Part of the entry's
+   * content, so of its txid.
+   */
+  metadata?: Array<MetadataInput>;
+  narration?: string | null | undefined;
+  payee?: string | null | undefined;
+  /** At least 2 postings; exactly one may omit `amount` (I2). */
+  postings: Array<PostingInput>;
+  tags?: Array<string>;
+};
+
 export type BalanceSheetFiguresFragment = { at: string, exact: boolean, assets: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, liabilities: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, equity: Array<{ account: string, balances: Array<{ number: string, currency: string }> }> };
 
 export type ChartOfAccountsQueryVariables = Exact<{
@@ -35,6 +81,18 @@ export type LedgerHealthQueryVariables = Exact<{ [key: string]: never; }>;
 
 
 export type LedgerHealthQuery = { health: { status: string, version: string } };
+
+export type JournalEntryAccountsQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type JournalEntryAccountsQuery = { accounts: Array<{ name: string, openedOn: string, closedOn: string | null, currencies: Array<string> }> };
+
+export type AppendJournalEntryMutationVariables = Exact<{
+  input: TransactionInput;
+}>;
+
+
+export type AppendJournalEntryMutation = { appendTransaction: { txid: string, alreadyExisted: boolean } };
 
 export type IncomeStatementFiguresFragment = { from: string, to: string, exact: boolean, income: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, expenses: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, net: Array<{ number: string, currency: string }> };
 
@@ -218,6 +276,24 @@ export const LedgerHealthDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<LedgerHealthQuery, LedgerHealthQueryVariables>;
+export const JournalEntryAccountsDocument = new TypedDocumentString(`
+    query JournalEntryAccounts {
+  accounts {
+    name
+    openedOn
+    closedOn
+    currencies
+  }
+}
+    `) as unknown as TypedDocumentString<JournalEntryAccountsQuery, JournalEntryAccountsQueryVariables>;
+export const AppendJournalEntryDocument = new TypedDocumentString(`
+    mutation AppendJournalEntry($input: TransactionInput!) {
+  appendTransaction(input: $input) {
+    txid
+    alreadyExisted
+  }
+}
+    `) as unknown as TypedDocumentString<AppendJournalEntryMutation, AppendJournalEntryMutationVariables>;
 export const TransactionDocument = new TypedDocumentString(`
     query Transaction($txid: TxId!) {
   transaction(txid: $txid) {

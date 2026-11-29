@@ -84,6 +84,14 @@ const SCREENS: Screen[] = [
     maximumGlNodeRequests: 1
   },
   {
+    name: "the journal entry form",
+    path: "/app/journal",
+    signedIn: true,
+    largeBooks: true,
+    ready: (page) => page.getByLabel("Line 1 account"),
+    maximumGlNodeRequests: 1
+  },
+  {
     name: "the trial balance",
     path: "/reports/trial-balance",
     signedIn: true,

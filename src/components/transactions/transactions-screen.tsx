@@ -1,7 +1,7 @@
 "use client";
 
-import { Search } from "lucide-react";
-import { useSearchParams } from "next/navigation";
+import { ChevronDown, Search } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 
 import { PageHeader } from "@/components/layout/page-header";
@@ -9,6 +9,7 @@ import { PeriodFilters, replaceReportQuery } from "@/components/reports/report-f
 import { TransactionDialog } from "@/components/transactions/transaction-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { InputField } from "@/components/ui/input-field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
@@ -109,6 +110,7 @@ export function TransactionsScreen() {
  */
 function TransactionsContent() {
   const searchParameters = useSearchParams();
+  const router = useRouter();
   const { active } = useCompanies();
   const parameters = new URLSearchParams(searchParameters.toString());
   const filter = readPeriodFilter(parameters, new Date(), TRANSACTION_PERIOD_CHOICES);
@@ -127,7 +129,22 @@ function TransactionsContent() {
 
   return (
     <>
-      <PageHeader section="Accounting" title="Transactions" />
+      <PageHeader
+        section="Accounting"
+        title="Transactions"
+        actions={
+          <DropdownMenu
+            align="right"
+            items={[{ label: "Journal entry", onSelect: () => router.push("/app/journal") }]}
+            trigger={(attributes) => (
+              <Button {...attributes} variant="primary">
+                New transaction
+                <ChevronDown className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            )}
+          />
+        }
+      />
 
       <div className="mb-4 flex flex-wrap items-end gap-5">
         <PeriodFilters filter={filter} choices={TRANSACTION_PERIOD_CHOICES} label="Dates" onChange={(next) => replaceReportQuery(PATH, periodQuery(next, TRANSACTION_PERIOD_CHOICES))} />

@@ -34,7 +34,7 @@ type SelectProperties = {
   /** The field's height, as InputField's. */
   size?: FieldSize;
   /** Passed on to the text field. */
-  inputAttributes?: Pick<InputHTMLAttributes<HTMLInputElement>, "inputMode" | "autoComplete" | "autoFocus" | "spellCheck">;
+  inputAttributes?: Pick<InputHTMLAttributes<HTMLInputElement>, "inputMode" | "autoComplete" | "autoFocus" | "spellCheck" | "aria-label">;
   disabled?: boolean;
   fullWidth?: boolean;
   className?: string;

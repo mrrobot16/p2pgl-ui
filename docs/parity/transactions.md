@@ -1,7 +1,7 @@
 # Parity: transactions
 
 Status: checklist written 2026-11-29, with the maintainer's answers
-(2026-11-29); 6a built 2026-11-29. 6a is the list and one transaction's detail, read-only; 6b
+(2026-11-29); 6a and 6b built 2026-11-29. 6a is the list and one transaction's detail, read-only; 6b
 is the Journal Entry form, writing. The list loads a date range and shows
 it newest first; it lives at `/app/transactions`, under Accounting.
 
@@ -30,7 +30,7 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       menu under Accounting, after Chart of Accounts
 - [x] Page header: breadcrumb *Accounting / Transactions*, title
       *Transactions*
-- [ ] *New transaction* (QuickBooks' green split button): **6b**, with
+- [x] *New transaction* ▾ (QuickBooks' green button): **6b**, with
       *Journal entry* its one choice
 
 ## Filters (6a)
@@ -86,14 +86,82 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       transaction isn't in these books* (one not of 64 hex characters
       without asking gl-node, which would refuse it)
 - [x] Cost and price on a posting: shown after its amount (`{…}`, `@ …`)
-- [ ] *Reverse* (a new, reversing entry): **6b** or later, with the
-      maintainer
+- [ ] *Reverse* from the entry's dialog (a new, reversing entry): **later**,
+      with the maintainer; 6b has the form's *Save and Reverse*
 
 ## Journal Entry form (6b)
 
-- [ ] Written when 6b starts, from the old `journal-form-page.tsx`
+Old app: `journal-form-page.tsx` in the full-screen shell
+(`full-screen-form-shell.tsx`), at `/journal`. Written 2026-11-29.
+
+- [x] Opened from the Transactions list's *New transaction* ▾ → *Journal
+      entry* (QuickBooks' menu; the old app opened it from the register,
+      which waits for `register`), at `/app/journal` (QuickBooks' address; the
+      old app's `/journal` sat outside its `/all-apps`), full screen over the
+      app
+- [x] The full-screen frame: title *Journal Entry*, *Scroll to bottom*, the
+      toolbar links, *Close form* (back where it came from, else the
+      Transactions list); a scrolling body and a pinned footer. *Pin*
+      (disabled), *Feedback*, *Choose what you use* and *Help* (toasts in
+      the old app): **left out**
+- [x] *Journal date* (today by default)
+- [ ] *Journal no.* and the title's *#1*: **waiting:** entry metadata (011
+      unit 4)
+- [x] **changed:** *Currency*, for the whole entry (QuickBooks shows one in
+      a company with several): the currencies the open accounts take, the
+      most used first chosen; any other may be typed. The old app was USD
+      only
+- [x] Lines table: *#*, *Account* (the open accounts, by name), *Debits*,
+      *Credits*, a copy and a delete button per line; eight lines to start;
+      typing a debit clears the line's credit and the other way round;
+      *Total* row of each column, per the form's figures (exact decimals)
+- [x] The line's *Description* and *Name* columns: **waiting:** posting
+      metadata (011 unit 4) and the store (customers, vendors); the drag
+      handle (it never dragged): **left out**
+- [x] *Add lines* (two more), *Clear all lines*, *Clear 0 Value Lines*
+- [x] *Memo*, written as the entry's narration. The links copying names,
+      tags and descriptions to the memo: **left out** with those columns
+- [x] Toolbar: *Export CSV* (Account, Debits, Credits), *Paste Excel* (the
+      same columns, tab or comma separated; accounts matched by name, any
+      case), *Copy* (a new tab with these lines)
+- [x] Footer: *Cancel*, *Clear*; *Print*; *Save and new* (the form empties
+      for the next) with ▾ *Save and close*. The old *Save* did what *Save
+      and new* does: **left out**. *Make recurring*: **left out** (needs
+      storage); attachments: **left out** (needs storage)
+- [x] *Save and Reverse*: a dialog asks the reversal date (the first of the
+      next month by default), then saves the entry and a second one on that
+      date with every debit and credit swapped, narration *Reversal of …*.
+      They are two writes: if the second fails, the message says the first
+      was saved
+- [x] Checks before saving (the old app's words): *Enter the journal
+      date.*, *A journal entry needs at least two lines.*, *Every line with
+      an amount needs an account.*, *A line can have a debit or a credit,
+      not both.*, *Every line needs a debit or a credit amount.*, *Debits
+      and credits must be equal (difference $…).* New: an amount that isn't
+      a number, no currency, an account that doesn't take the currency
+- [x] Saving: `appendTransaction` with the date, the memo as narration, a
+      posting per line (debits positive, credits negative, each amount as
+      typed, without `$` and commas); toast *Journal entry saved*; an error
+      under the memo is scrolled into view. **changed:** gl-node keeps one copy of an entry with the
+      same content, so writing one again says *This journal entry is
+      already in the books* (`alreadyExisted`); gl-node's own refusals
+      (an account not open on that date, a key that can't write) show
+      under the form in its words
+- [x] The *Privacy* link to Intuit: **left out**
 
 ## Proof
+
+- [x] 6b (2026-11-29). bun test: the old app's checks and the new ones,
+      exact decimals, amounts as typed, the currency choices, the reversal
+      and its date, Clear 0 Value Lines, Export CSV and Paste Excel.
+      Playwright on companies of its own with a writing key: New
+      transaction → Journal entry → Save and close writes the entry to
+      gl-node and the list shows it; the checks stop an entry before
+      anything is written; Save and new empties the form, and the same entry
+      again is *already in the books*; Save and Reverse writes both; Export
+      CSV, Paste Excel, Clear 0 Value Lines; a read-only key is told *Your
+      key can't do this.* Budgets: one request (the accounts); 231.4 KB
+      first-load JavaScript. Run against a debug gl-node
 
 - [x] bun test: the extra preset, the range's pages (a full page asks
       again), newest first, the amount per currency, the text filter, the

@@ -1,0 +1,99 @@
+import { describe, expect, test } from "bun:test";
+
+import { blankLine, checkEntry, columnTotals, currencyChoices, defaultReversalDate, linesAsCsv, linesFromPaste, reversalOf, withoutEmptyLines, type FormAccount, type JournalLine } from "@/lib/transactions/journal-entry";
+
+function account(name: string, currencies: string[] = ["USD"], closedOn: string | null = null): FormAccount {
+  return { name, openedOn: "2026-01-01", closedOn, currencies };
+}
+
+const ACCOUNTS = [account("Expenses:Office:Rent"), account("Assets:Bank:Checking"), account("Assets:Euro", ["EUR"]), account("Equity:Opening-Balances", []), account("Assets:Old", ["GBP"], "2026-06-30")];
+
+function line(accountName: string, debit = "", credit = ""): JournalLine {
+  return { ...blankLine(), account: accountName, debit, credit };
+}
+
+const form = (lines: JournalLine[], extra: Partial<{ date: string; currency: string; memo: string }> = {}) => ({ date: "2026-03-31", currency: "USD", memo: "March rent", lines: [...lines, blankLine(), blankLine()], ...extra });
+
+describe("checkEntry", () => {
+  test("a balanced entry: a posting per used line, debits positive, credits negative, the memo as narration", () => {
+    expect(checkEntry(form([line("Expenses:Office:Rent", "500"), line("Assets:Bank:Checking", "", "$500.00")]), ACCOUNTS)).toEqual({
+      ok: true,
+      input: {
+        date: "2026-03-31",
+        narration: "March rent",
+        postings: [
+          { account: "Expenses:Office:Rent", amount: { number: "500", currency: "USD" } },
+          { account: "Assets:Bank:Checking", amount: { number: "-500.00", currency: "USD" } }
+        ]
+      }
+    });
+  });
+
+  test("the old app's refusals, in its words", () => {
+    const cases: [JournalLine[], Partial<{ date: string; currency: string }>, string][] = [
+      [[line("Expenses:Office:Rent", "1"), line("Assets:Bank:Checking", "", "1")], { date: "" }, "Enter the journal date."],
+      [[line("Expenses:Office:Rent", "1")], {}, "A journal entry needs at least two lines."],
+      [[line("Expenses:Office:Rent", "1"), line("", "", "1")], {}, "Every line with an amount needs an account."],
+      [[line("Expenses:Office:Rent", "1", "1"), line("Assets:Bank:Checking", "", "1")], {}, "A line can have a debit or a credit, not both."],
+      [[line("Expenses:Office:Rent", "1"), line("Assets:Bank:Checking")], {}, "Every line needs a debit or a credit amount."],
+      [[line("Expenses:Office:Rent", "500.10"), line("Assets:Bank:Checking", "", "500")], {}, "Debits and credits must be equal (difference $0.10)."]
+    ];
+    for (const [lines, extra, error] of cases) expect(checkEntry(form(lines, extra), ACCOUNTS)).toEqual({ ok: false, error });
+  });
+
+  test("new refusals: a word for an amount, no currency, an account that doesn't take it", () => {
+    expect(checkEntry(form([line("Expenses:Office:Rent", "five"), line("Assets:Bank:Checking", "", "5")]), ACCOUNTS)).toEqual({ ok: false, error: "Amounts are numbers, like 1250.50." });
+    expect(checkEntry(form([line("Expenses:Office:Rent", "5"), line("Assets:Bank:Checking", "", "5")], { currency: " " }), ACCOUNTS)).toEqual({ ok: false, error: "Choose the currency." });
+    expect(checkEntry(form([line("Expenses:Office:Rent", "5"), line("Assets:Euro", "", "5")]), ACCOUNTS)).toEqual({ ok: false, error: "Assets:Euro doesn't take USD." });
+    // An account that takes any currency takes this one.
+    expect(checkEntry(form([line("Expenses:Office:Rent", "5"), line("Equity:Opening-Balances", "", "5")]), ACCOUNTS).ok).toBe(true);
+  });
+
+  test("amounts go as typed: .5 as 0.5, without $ and commas", () => {
+    const checked = checkEntry(form([line("Expenses:Office:Rent", "$1,000.50"), line("Expenses:Office:Rent", ".5"), line("Assets:Bank:Checking", "", "1001.00")]), ACCOUNTS);
+    expect(checked.ok && checked.input.postings.map((posting) => posting.amount?.number)).toEqual(["1000.50", "0.5", "-1001.00"]);
+  });
+
+  test("exact decimals: 0.1 + 0.2 balances 0.3", () => {
+    expect(checkEntry(form([line("Expenses:Office:Rent", "0.1"), line("Expenses:Office:Rent", "0.2"), line("Assets:Bank:Checking", "", "0.3")]), ACCOUNTS).ok).toBe(true);
+    expect(columnTotals([line("x", "0.1"), line("y", "0.2")]).debit.toFixed()).toBe("0.3");
+  });
+});
+
+describe("the rest of the form", () => {
+  test("currencies the open accounts take, the most used first", () => {
+    expect(currencyChoices(ACCOUNTS)).toEqual(["USD", "EUR"]);
+  });
+
+  test("the reversal swaps every debit and credit, on its own date", () => {
+    const checked = checkEntry(form([line("Expenses:Office:Rent", "500"), line("Assets:Bank:Checking", "", "500")]), ACCOUNTS);
+    if (!checked.ok) throw new Error(checked.error);
+    expect(reversalOf(checked.input, "2026-04-01")).toEqual({
+      date: "2026-04-01",
+      narration: 'Reversal of "March rent" of 2026-03-31',
+      postings: [
+        { account: "Expenses:Office:Rent", amount: { number: "-500", currency: "USD" } },
+        { account: "Assets:Bank:Checking", amount: { number: "500", currency: "USD" } }
+      ]
+    });
+    expect(defaultReversalDate("2026-12-15")).toBe("2027-01-01");
+  });
+
+  test("Clear 0 Value Lines keeps lines with an account or an amount, two at least", () => {
+    expect(withoutEmptyLines([line("Expenses:Office:Rent", "5"), line(""), line("", "0"), line("Assets:Bank:Checking")]).map((kept) => kept.account)).toEqual(["Expenses:Office:Rent", "Assets:Bank:Checking"]);
+    expect(withoutEmptyLines([line("")])).toHaveLength(2);
+  });
+
+  test("Export CSV and Paste Excel go both ways; pasted accounts match by name, any case", () => {
+    const csv = linesAsCsv([line("Expenses:Office:Rent", "500"), line("Assets:Bank:Checking", "", "500"), line("")]);
+    expect(csv).toBe('"Account","Debits","Credits"\n"Expenses:Office:Rent","500",""\n"Assets:Bank:Checking","","500"');
+    const pasted = linesFromPaste(`${csv}\nnot an account\t$1,000.00\t`, ACCOUNTS);
+    expect(pasted.slice(0, 3).map(({ account: name, debit, credit }) => [name, debit, credit])).toEqual([
+      ["Expenses:Office:Rent", "500", ""],
+      ["Assets:Bank:Checking", "", "500"],
+      ["", "1000.00", ""]
+    ]);
+    expect(pasted).toHaveLength(8);
+    expect(linesFromPaste("expenses:office:rent\t5\t", ACCOUNTS)[0].account).toBe("Expenses:Office:Rent");
+  });
+});

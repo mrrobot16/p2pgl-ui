@@ -1,0 +1,20 @@
+# The Journal Entry form (docs/parity/transactions.md, 6b).
+
+# The accounts a line can post to, and the currencies they take.
+query JournalEntryAccounts {
+  accounts {
+    name
+    openedOn
+    closedOn
+    currencies
+  }
+}
+
+# Writes one balanced entry. gl-node keeps one copy of an entry with the
+# same content: `alreadyExisted` says this one was in the books already.
+mutation AppendJournalEntry($input: TransactionInput!) {
+  appendTransaction(input: $input) {
+    txid
+    alreadyExisted
+  }
+}
