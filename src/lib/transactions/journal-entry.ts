@@ -123,9 +123,15 @@ export function defaultReversalDate(date: string): IsoDate {
   return isoDateOf(new Date(year, month, 1));
 }
 
-/** Lines with no amount and no account are dropped, keeping two at least (*Clear 0 Value Lines*). */
-export function withoutEmptyLines(lines: readonly JournalLine[]): JournalLine[] {
-  const kept = lines.filter((line) => line.account !== "" || !(amountOf(line.debit) ?? new Big(1)).eq(0) || !(amountOf(line.credit) ?? new Big(1)).eq(0));
+/**
+ * *Clear 0 Value Lines*: a line stays only when its debit or credit is
+ * other than zero, whatever its account (**changed:** the old app kept a
+ * line with an account and no amount). An amount that isn't a number
+ * stays, so saving can say what's wrong with it. Two lines stay at least.
+ */
+export function withoutZeroValueLines(lines: readonly JournalLine[]): JournalLine[] {
+  const hasValue = (text: string) => !(amountOf(text) ?? new Big(1)).eq(0);
+  const kept = lines.filter((line) => hasValue(line.debit) || hasValue(line.credit));
   return kept.length >= 2 ? kept : [...kept, ...Array.from({ length: 2 - kept.length }, blankLine)];
 }
 

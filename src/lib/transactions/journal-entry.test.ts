@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { blankLine, checkEntry, columnTotals, currencyChoices, defaultReversalDate, linesAsCsv, linesFromPaste, reversalOf, withoutEmptyLines, type FormAccount, type JournalLine } from "@/lib/transactions/journal-entry";
+import { blankLine, checkEntry, columnTotals, currencyChoices, defaultReversalDate, linesAsCsv, linesFromPaste, reversalOf, withoutZeroValueLines, type FormAccount, type JournalLine } from "@/lib/transactions/journal-entry";
 
 function account(name: string, currencies: string[] = ["USD"], closedOn: string | null = null): FormAccount {
   return { name, openedOn: "2026-01-01", closedOn, currencies };
@@ -79,9 +79,23 @@ describe("the rest of the form", () => {
     expect(defaultReversalDate("2026-12-15")).toBe("2027-01-01");
   });
 
-  test("Clear 0 Value Lines keeps lines with an account or an amount, two at least", () => {
-    expect(withoutEmptyLines([line("Expenses:Office:Rent", "5"), line(""), line("", "0"), line("Assets:Bank:Checking")]).map((kept) => kept.account)).toEqual(["Expenses:Office:Rent", "Assets:Bank:Checking"]);
-    expect(withoutEmptyLines([line("")])).toHaveLength(2);
+  test("Clear 0 Value Lines keeps only lines with a debit or credit other than zero, whatever their account; two at least", () => {
+    const kept = withoutZeroValueLines([
+      line("Expenses:Office:Rent", "75.00"),
+      line("Expenses:Office:Supplies", "0"),
+      line("Expenses:Office:Supplies"),
+      line(""),
+      line("", "", "0.00"),
+      line("Expenses:Office:Rent", "fifty"),
+      line("Assets:Bank:Checking", "", "75.00")
+    ]);
+    expect(kept.map(({ account: name, debit, credit }) => [name, debit, credit])).toEqual([
+      ["Expenses:Office:Rent", "75.00", ""],
+      ["Expenses:Office:Rent", "fifty", ""],
+      ["Assets:Bank:Checking", "", "75.00"]
+    ]);
+    expect(withoutZeroValueLines([line("Expenses:Office:Rent", "0")])).toHaveLength(2);
+    expect(withoutZeroValueLines([line("Expenses:Office:Rent", "0")]).every((blank) => blank.account === "")).toBe(true);
   });
 
   test("Export CSV and Paste Excel go both ways; pasted accounts match by name, any case", () => {

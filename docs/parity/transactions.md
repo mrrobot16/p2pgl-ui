@@ -118,7 +118,10 @@ Old app: `journal-form-page.tsx` in the full-screen shell
 - [x] The line's *Description* and *Name* columns: **waiting:** posting
       metadata (011 unit 4) and the store (customers, vendors); the drag
       handle (it never dragged): **left out**
-- [x] *Add lines* (two more), *Clear all lines*, *Clear 0 Value Lines*
+- [x] *Add lines* (two more), *Clear all lines*, *Clear 0 Value Lines*.
+      **changed:** *Clear 0 Value Lines* keeps only lines with a debit or
+      credit other than zero, whatever their account; the old app kept a
+      line with an account and no amount (the maintainer, 2026-11-29)
 - [x] *Memo*, written as the entry's narration. The links copying names,
       tags and descriptions to the memo: **left out** with those columns
 - [x] Toolbar: *Export CSV* (Account, Debits, Credits), *Paste Excel* (the

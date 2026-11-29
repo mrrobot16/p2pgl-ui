@@ -18,7 +18,7 @@ import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { sendLedgerRequests, useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
 import { todayIsoDate } from "@/lib/reports/dates";
-import { STARTING_LINE_COUNT, blankLine, checkEntry, currencyChoices, defaultReversalDate, linesAsCsv, linesFromPaste, openAccounts, reversalOf, startingLines, withoutEmptyLines, type JournalLine } from "@/lib/transactions/journal-entry";
+import { STARTING_LINE_COUNT, blankLine, checkEntry, currencyChoices, defaultReversalDate, linesAsCsv, linesFromPaste, openAccounts, reversalOf, startingLines, withoutZeroValueLines, type JournalLine } from "@/lib/transactions/journal-entry";
 import { accountTitle } from "@/lib/transactions/transaction-rows";
 
 const LABEL = "mb-1 block text-sm text-[var(--color-text-primary)]";
@@ -226,7 +226,7 @@ export function JournalEntryForm() {
           <button type="button" className={PLAIN_BUTTON} onClick={() => setLines(startingLines())}>
             Clear all lines
           </button>
-          <button type="button" className={RED_BUTTON} onClick={() => setLines(withoutEmptyLines(lines))}>
+          <button type="button" className={RED_BUTTON} onClick={() => setLines(withoutZeroValueLines(lines))}>
             Clear 0 Value Lines
           </button>
           <button type="button" className={`${RED_LINK} ml-2`} disabled={saving} onClick={() => setReversalDate(defaultReversalDate(date))}>

@@ -139,13 +139,15 @@ test("Export CSV and Paste Excel carry the lines; Clear 0 Value Lines drops the 
   expect(csv).toBe('"Account","Debits","Credits"\n"Expenses:Office:Rent","500",""\n"Assets:Bank:Checking","","500"');
 
   await page.getByRole("button", { name: "Clear all lines" }).click();
-  await page.evaluate((text) => navigator.clipboard.writeText(text), "expenses:office:supplies\t12.50\t\nAssets:Bank:Checking\t\t12.50");
+  // The rent line has an account and a zero: Clear 0 Value Lines drops it too.
+  await page.evaluate((text) => navigator.clipboard.writeText(text), "expenses:office:supplies\t12.50\t\nExpenses:Office:Rent\t0\t\nAssets:Bank:Checking\t\t12.50");
   await page.getByRole("button", { name: "Paste Excel" }).click();
   await expect(page.getByLabel("Line 1 account")).toHaveValue("Expenses › Office › Supplies");
-  await expect(page.getByLabel("Line 2 credit")).toHaveValue("12.50");
+  await expect(page.getByLabel("Line 3 credit")).toHaveValue("12.50");
   await expect(page.getByRole("row")).toHaveCount(1 + 8 + 1);
   await page.getByRole("button", { name: "Clear 0 Value Lines" }).click();
   await expect(page.getByRole("row")).toHaveCount(1 + 2 + 1);
+  await expect(page.getByLabel("Line 2 account")).toHaveValue("Assets › Bank › Checking");
 });
 
 test("a key that can only read is told so, and nothing is written", async ({ page }) => {
