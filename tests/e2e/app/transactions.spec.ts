@@ -98,7 +98,9 @@ test("on 10,000 entries: a year in one request, 100 rows a page, the oldest last
   });
   await page.goto("/app/transactions?reportPeriod=custom&from=2025-01-01&to=2025-12-31");
   const pager = page.getByRole("navigation", { name: "Pages" });
-  await expect(pager).toContainText(/^.*1 - 100 of [\d,]+.*$/);
+  // A year of 10,000 entries comes over: longer than the default wait while the suite keeps the node busy.
+  // Speed is the budget test's to check; this one checks the paging.
+  await expect(pager).toContainText(/^.*1 - 100 of [\d,]+.*$/, { timeout: 15_000 });
   const total = Number((await pager.innerText()).match(/of ([\d,]+)/)?.[1].replaceAll(",", ""));
   expect(total).toBeGreaterThan(3000);
   expect(requests).toHaveLength(1);

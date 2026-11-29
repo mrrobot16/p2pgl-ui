@@ -66,7 +66,8 @@ test("with no bank yet, Link account opens Plaid Link", async ({ page }) => {
   await openBanking(page, company.admin);
   await expect(page.getByText("Connect your bank to bring in its transactions.")).toBeVisible();
   await page.getByRole("button", { name: "Link account" }).first().click();
-  await expect(page.locator('iframe[id^="plaid-link-iframe"]')).toBeVisible({ timeout: 20_000 });
+  // Plaid's script and Link come from Plaid's servers, slower when many tests reach the sandbox at once.
+  await expect(page.locator('iframe[id^="plaid-link-iframe"]')).toBeVisible({ timeout: 40_000 });
 });
 
 test("choosing a connected bank's accounts gives a card each; Stop importing takes one away", async ({ page }) => {
@@ -156,5 +157,6 @@ test("a bank that needs a new login says so on its cards, and Log in again opens
   const card = page.getByRole("listitem", { name: "Assets › Bank › Checking" });
   await expect(card).toContainText(`${SANDBOX_INSTITUTION_NAME} needs you to log in again`);
   await card.getByRole("button", { name: "Log in again" }).click();
-  await expect(page.locator('iframe[id^="plaid-link-iframe"]')).toBeVisible({ timeout: 20_000 });
+  // Plaid's script and Link come from Plaid's servers, slower when many tests reach the sandbox at once.
+  await expect(page.locator('iframe[id^="plaid-link-iframe"]')).toBeVisible({ timeout: 40_000 });
 });

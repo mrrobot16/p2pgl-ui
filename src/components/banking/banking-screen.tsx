@@ -1,26 +1,38 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, RefreshCw } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 
 import { AccountCards } from "@/components/banking/account-cards";
-import { BankAccountsPanel } from "@/components/banking/bank-accounts-panel";
 import { useBankActions } from "@/components/banking/use-bank-actions";
+import { useInboxActions } from "@/components/banking/use-inbox-actions";
 import { PageHeader } from "@/components/layout/page-header";
 import { replaceReportQuery } from "@/components/reports/report-filters";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, type DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
-import { BankingDocument } from "@/graphql/generated/ledger";
 import { bankCards, bankName, importTargets, postedBalances, type BankCard, type ConnectedBank } from "@/lib/banking/banks";
+import { waitingCounts } from "@/lib/banking/inbox";
+import { loadBanking, type BankingData } from "@/lib/banking/inbox-load";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { GlNodeError } from "@/lib/gl-node/client";
-import { useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
+import { useLedgerLoad, type LedgerLoad } from "@/lib/gl-node/use-ledger-load";
 import { todayIsoDate } from "@/lib/reports/dates";
 
 const PATH = "/app/banking";
+
+const loadScreen: LedgerLoad<BankingData> = (send, asked) => loadBanking(send, asked);
+
+// The inbox draws only once the screen's answer is in, so its code comes
+// in its own file, asked for when the page opens, alongside that answer
+// (the performance skill: little JavaScript before the first paint). The
+// accounts panel opens on a click, so its code waits for one.
+const loadBankInbox = () => import("@/components/banking/bank-inbox").then((loaded) => loaded.BankInbox);
+const BankInbox = dynamic(loadBankInbox, { ssr: false, loading: () => <Skeleton className="h-64 w-full rounded" /> });
+const BankAccountsPanel = dynamic(() => import("@/components/banking/bank-accounts-panel").then((loaded) => loaded.BankAccountsPanel), { ssr: false });
 
 /** A node that doesn't hold this company's banks refuses every bank field so. */
 function isPlaidOff(error: unknown): boolean {
@@ -87,21 +99,34 @@ export function BankingScreen() {
 }
 
 /**
- * The Bank transactions page's frame (docs/parity/banks.md): connecting
- * banks through Plaid Link, choosing which of their accounts import to
- * which ledger accounts, and a card per account chosen. The inbox comes
- * below the cards with step 7.
+ * The Bank transactions page (docs/parity/banks.md,
+ * bank-transactions.md): connecting banks through Plaid Link, choosing
+ * which of their accounts import to which ledger accounts, a card per
+ * account chosen, and under them the bank inbox: what waits to be posted,
+ * and what was. One request when it opens, with the inbox in it.
  */
 function BankingContent() {
   const searchParameters = useSearchParams();
   const { active } = useCompanies();
-  const answer = useLedgerQuery(BankingDocument, { at: todayIsoDate() });
+  const loaded = useLedgerLoad(loadScreen, todayIsoDate(), { keepPrevious: true });
+  const answer = { data: loaded.data?.figures ?? null, error: loaded.error, retry: loaded.retry };
   const actions = useBankActions(answer.retry);
+  const inboxActions = useInboxActions(answer.retry, () => undefined);
   const [busy, setBusy] = useState(false);
   const [panelItemId, setPanelItemId] = useState<string | null>(null);
+  useEffect(() => {
+    void loadBankInbox();
+  }, []);
 
   const banks = answer.data?.connectedBanks ?? [];
   const cards = answer.data ? bankCards(banks, postedBalances(answer.data.balanceSheet), answer.data.accounts) : [];
+  const inbox = loaded.data?.inbox ?? null;
+  const counts = inbox ? waitingCounts(inbox) : null;
+  // What a waiting transaction can be booked to: the open Income and Expenses accounts, the root beside each.
+  const categories = (answer.data?.accounts ?? [])
+    .filter((account) => account.closedOn === null && /^(Income|Expenses)(:|$)/.test(account.name))
+    .map((account) => ({ value: account.name, label: account.name.split(":").slice(1).join(" › ") || account.name, rightLabel: account.name.split(":")[0] }))
+    .sort((first, second) => first.value.localeCompare(second.value));
   const requested = searchParameters.get("account");
   const selected = cards.find((card) => card.ledgerAccount === requested) ?? cards[0] ?? null;
   const panelBank = banks.find((bank) => bank.itemId === panelItemId) ?? null;
@@ -127,6 +152,7 @@ function BankingContent() {
       if (await actions.refresh(bank)) setPanelItemId(bank.itemId);
     });
   const bankOf = (card: BankCard) => banks.find((bank) => bank.itemId === card.itemId);
+  const update = () => busyWhile(() => inboxActions.update(banks));
 
   let body: ReactNode;
   if (plaidOff) {
@@ -174,8 +200,10 @@ function BankingContent() {
     );
   } else {
     body = (
+      <>
       <AccountCards
         cards={cards}
+        counts={counts}
         selected={selected}
         onSelect={(card) => replaceReportQuery(PATH, `account=${encodeURIComponent(card.ledgerAccount)}`)}
         onEdit={(card) => setPanelItemId(card.itemId)}
@@ -184,6 +212,8 @@ function BankingContent() {
           if (bank) void logIn(bank);
         }}
       />
+      <BankInbox key={`${selected.itemId}:${selected.accountId}`} inbox={inbox} card={selected} categories={categories} onChanged={answer.retry} />
+      </>
     );
   }
 
@@ -194,7 +224,14 @@ function BankingContent() {
         title="Bank transactions"
         actions={
           plaidOff ? null : (
-            <LinkAccount
+            <div className="flex items-center gap-3">
+              {banks.length > 0 ? (
+                <Button variant="secondary" onClick={() => void update()} disabled={busy}>
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                  Update
+                </Button>
+              ) : null}
+              <LinkAccount
               banks={banks}
               busy={busy}
               onLink={() => void connect()}
@@ -203,6 +240,7 @@ function BankingContent() {
               onChoose={(bank) => setPanelItemId(bank.itemId)}
               onDisconnect={(bank) => void actions.disconnect(bank, bankName(bank))}
             />
+            </div>
           )
         }
       />

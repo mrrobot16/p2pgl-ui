@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 
 import { useDismiss } from "@/hooks/use-dismiss";
 import type { BankCard } from "@/lib/banking/banks";
+import { countText } from "@/lib/banking/inbox";
 import { formatAmount } from "@/lib/money/format-amount";
 import { formatShortDate, isoDateOf } from "@/lib/reports/dates";
 import { accountTitle } from "@/lib/transactions/transaction-rows";
@@ -40,6 +41,8 @@ function syncedOn(lastSyncedAt: string | null): string | null {
 
 type AccountCardsProperties = {
   cards: readonly BankCard[];
+  /** Waiting transactions per bank account (`itemId:accountId`); null when the key may not see the inbox. */
+  counts: ReadonlyMap<string, number> | null;
   selected: BankCard;
   onSelect: (card: BankCard) => void;
   /** Opens the bank's accounts panel. */
@@ -54,7 +57,8 @@ type AccountCardsProperties = {
  * three to a row, the selected one in green. A bank that needs its
  * owner to log in again says so on its cards.
  */
-export function AccountCards({ cards, selected, onSelect, onEdit, onLogIn }: AccountCardsProperties) {
+export function AccountCards({ cards, counts, selected, onSelect, onEdit, onLogIn }: AccountCardsProperties) {
+  const countOf = (card: BankCard) => counts?.get(`${card.itemId}:${card.accountId}`) ?? 0;
   const [menuOpen, setMenuOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [showCards, setShowCards] = useState(true);
@@ -125,6 +129,7 @@ export function AccountCards({ cards, selected, onSelect, onEdit, onLogIn }: Acc
                         <span className="min-w-0 flex-1 text-sm text-[var(--color-text-global)]">
                           <span className="block truncate font-semibold">{accountTitle(card.ledgerAccount)}</span>
                           <span className="mt-0.5 block truncate text-[var(--color-text-primary)]">{`${card.bankName} · ${card.accountLabel}`}</span>
+                          {counts ? <span className="mt-0.5 block">{`${countText(countOf(card))} ${countOf(card) === 1 ? "Transaction" : "Transactions"}`}</span> : null}
                         </span>
                       </button>
                     </li>
@@ -154,8 +159,15 @@ export function AccountCards({ cards, selected, onSelect, onEdit, onLogIn }: Acc
                 className={`overflow-hidden rounded-lg bg-[var(--color-container-background-primary)] ${isSelected ? "border-2 border-[var(--color-ui-primary)]" : "border border-[var(--color-divider-tertiary)] hover:border-[var(--color-icon-secondary)]"}`}
               >
                 <button type="button" onClick={() => onSelect(card)} aria-pressed={isSelected} className="block w-full px-4 pb-1 pt-3 text-left">
-                  <span className="block truncate text-sm leading-[21px] text-[var(--color-text-primary)]" title={card.ledgerAccount}>
-                    {shortName(card.ledgerAccount)}
+                  <span className="flex items-center justify-between gap-3">
+                    <span className="truncate text-sm leading-[21px] text-[var(--color-text-primary)]" title={card.ledgerAccount}>
+                      {shortName(card.ledgerAccount)}
+                    </span>
+                    {counts ? (
+                      <span aria-label={`${countOf(card)} waiting`} className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-icon-secondary)] px-1.5 text-xs font-semibold text-white">
+                        {countText(countOf(card))}
+                      </span>
+                    ) : null}
                   </span>
                   <span className="block truncate text-xs text-[var(--color-icon-secondary)]">{`${card.bankName} · ${card.accountLabel}`}</span>
                 </button>

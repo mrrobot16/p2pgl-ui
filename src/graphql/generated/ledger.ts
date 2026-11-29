@@ -18,6 +18,24 @@ export type AmountInput = {
   number: string;
 };
 
+/**
+ * One transaction to book: the account it goes to (the other side of the
+ * bank's), and the payee and narration when not Plaid's (an empty one
+ * leaves it out).
+ */
+export type ClassifyInput = {
+  account: string;
+  narration?: string | null | undefined;
+  payee?: string | null | undefined;
+  transactionId: string;
+};
+
+/** One transaction to ignore, and why. */
+export type IgnoreInput = {
+  reason?: string | null | undefined;
+  transactionId: string;
+};
+
 /** A metadata entry to write: a `ui-` key and its text (011 unit 3). */
 export type MetadataInput = {
   key: string;
@@ -59,6 +77,19 @@ export type TransactionInput = {
 };
 
 export type BalanceSheetFiguresFragment = { at: string, exact: boolean, assets: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, liabilities: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, equity: Array<{ account: string, balances: Array<{ number: string, currency: string }> }> };
+
+export type BankingFiguresFragment = { connectedBanks: Array<{ itemId: string, institutionName: string | null, connectedOn: string | null, lastSyncedAt: string | null, lastErrorCode: string | null, lastNotice: string | null, accounts: Array<{ accountId: string, name: string, mask: string | null, type: string, subtype: string | null, ledgerAccount: string | null, importFrom: string | null }> }>, accounts: Array<{ name: string, closedOn: string | null, currencies: Array<string> }>, balanceSheet: { exact: boolean, assets: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, liabilities: Array<{ account: string, balances: Array<{ number: string, currency: string }> }> } };
+
+export type InboxEntryFiguresFragment = { transactionId: string, itemId: string, accountId: string, accountName: string | null, accountMask: string | null, ledgerAccount: string | null, date: string, payee: string | null, description: string | null, category: string | null, amount: { number: string, currency: string } };
+
+export type InboxPageFiguresFragment = { total: number, transactions: Array<{ transactionId: string, itemId: string, accountId: string, accountName: string | null, accountMask: string | null, ledgerAccount: string | null, date: string, payee: string | null, description: string | null, category: string | null, amount: { number: string, currency: string } }> };
+
+export type BankingWithInboxQueryVariables = Exact<{
+  at: string;
+}>;
+
+
+export type BankingWithInboxQuery = { bankInbox: { total: number, transactions: Array<{ transactionId: string, itemId: string, accountId: string, accountName: string | null, accountMask: string | null, ledgerAccount: string | null, date: string, payee: string | null, description: string | null, category: string | null, amount: { number: string, currency: string } }> }, connectedBanks: Array<{ itemId: string, institutionName: string | null, connectedOn: string | null, lastSyncedAt: string | null, lastErrorCode: string | null, lastNotice: string | null, accounts: Array<{ accountId: string, name: string, mask: string | null, type: string, subtype: string | null, ledgerAccount: string | null, importFrom: string | null }> }>, accounts: Array<{ name: string, closedOn: string | null, currencies: Array<string> }>, balanceSheet: { exact: boolean, assets: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, liabilities: Array<{ account: string, balances: Array<{ number: string, currency: string }> }> } };
 
 export type BankingQueryVariables = Exact<{
   at: string;
@@ -112,6 +143,27 @@ export type DisconnectBankMutationVariables = Exact<{
 
 
 export type DisconnectBankMutation = { disconnectBank: boolean };
+
+export type ClassifyBankTransactionsMutationVariables = Exact<{
+  items: Array<ClassifyInput> | ClassifyInput;
+}>;
+
+
+export type ClassifyBankTransactionsMutation = { classifyBankTransactions: Array<{ transactionId: string, ok: boolean, code: string | null, message: string | null }> };
+
+export type IgnoreBankTransactionsMutationVariables = Exact<{
+  items: Array<IgnoreInput> | IgnoreInput;
+}>;
+
+
+export type IgnoreBankTransactionsMutation = { ignoreBankTransactions: Array<{ transactionId: string, ok: boolean, code: string | null, message: string | null }> };
+
+export type FetchBankTransactionsMutationVariables = Exact<{
+  itemId: string;
+}>;
+
+
+export type FetchBankTransactionsMutation = { fetchBankTransactions: { added: number, stoppedBy: string | null } };
 
 export type ChartOfAccountsQueryVariables = Exact<{
   at: string;
@@ -210,6 +262,90 @@ export const BalanceSheetFiguresFragmentDoc = new TypedDocumentString(`
   }
 }
     `, {"fragmentName":"BalanceSheetFigures"}) as unknown as TypedDocumentString<BalanceSheetFiguresFragment, unknown>;
+export const BankingFiguresFragmentDoc = new TypedDocumentString(`
+    fragment BankingFigures on QueryRoot {
+  connectedBanks {
+    itemId
+    institutionName
+    connectedOn
+    lastSyncedAt
+    lastErrorCode
+    lastNotice
+    accounts {
+      accountId
+      name
+      mask
+      type
+      subtype
+      ledgerAccount
+      importFrom
+    }
+  }
+  accounts {
+    name
+    closedOn
+    currencies
+  }
+  balanceSheet(at: $at) {
+    exact
+    assets {
+      account
+      balances {
+        number
+        currency
+      }
+    }
+    liabilities {
+      account
+      balances {
+        number
+        currency
+      }
+    }
+  }
+}
+    `, {"fragmentName":"BankingFigures"}) as unknown as TypedDocumentString<BankingFiguresFragment, unknown>;
+export const InboxEntryFiguresFragmentDoc = new TypedDocumentString(`
+    fragment InboxEntryFigures on InboxEntry {
+  transactionId
+  itemId
+  accountId
+  accountName
+  accountMask
+  ledgerAccount
+  date
+  amount {
+    number
+    currency
+  }
+  payee
+  description
+  category
+}
+    `, {"fragmentName":"InboxEntryFigures"}) as unknown as TypedDocumentString<InboxEntryFiguresFragment, unknown>;
+export const InboxPageFiguresFragmentDoc = new TypedDocumentString(`
+    fragment InboxPageFigures on BankInboxPage {
+  total
+  transactions {
+    ...InboxEntryFigures
+  }
+}
+    fragment InboxEntryFigures on InboxEntry {
+  transactionId
+  itemId
+  accountId
+  accountName
+  accountMask
+  ledgerAccount
+  date
+  amount {
+    number
+    currency
+  }
+  payee
+  description
+  category
+}`, {"fragmentName":"InboxPageFigures"}) as unknown as TypedDocumentString<InboxPageFiguresFragment, unknown>;
 export const JournalEntryFragmentDoc = new TypedDocumentString(`
     fragment JournalEntry on Transaction {
   txid
@@ -277,8 +413,14 @@ export const TransactionEntryFragmentDoc = new TypedDocumentString(`
   }
 }
     `, {"fragmentName":"TransactionEntry"}) as unknown as TypedDocumentString<TransactionEntryFragment, unknown>;
-export const BankingDocument = new TypedDocumentString(`
-    query Banking($at: Date!) {
+export const BankingWithInboxDocument = new TypedDocumentString(`
+    query BankingWithInbox($at: Date!) {
+  ...BankingFigures
+  bankInbox(first: 1000) {
+    ...InboxPageFigures
+  }
+}
+    fragment BankingFigures on QueryRoot {
   connectedBanks {
     itemId
     institutionName
@@ -319,7 +461,73 @@ export const BankingDocument = new TypedDocumentString(`
     }
   }
 }
-    `) as unknown as TypedDocumentString<BankingQuery, BankingQueryVariables>;
+fragment InboxEntryFigures on InboxEntry {
+  transactionId
+  itemId
+  accountId
+  accountName
+  accountMask
+  ledgerAccount
+  date
+  amount {
+    number
+    currency
+  }
+  payee
+  description
+  category
+}
+fragment InboxPageFigures on BankInboxPage {
+  total
+  transactions {
+    ...InboxEntryFigures
+  }
+}`) as unknown as TypedDocumentString<BankingWithInboxQuery, BankingWithInboxQueryVariables>;
+export const BankingDocument = new TypedDocumentString(`
+    query Banking($at: Date!) {
+  ...BankingFigures
+}
+    fragment BankingFigures on QueryRoot {
+  connectedBanks {
+    itemId
+    institutionName
+    connectedOn
+    lastSyncedAt
+    lastErrorCode
+    lastNotice
+    accounts {
+      accountId
+      name
+      mask
+      type
+      subtype
+      ledgerAccount
+      importFrom
+    }
+  }
+  accounts {
+    name
+    closedOn
+    currencies
+  }
+  balanceSheet(at: $at) {
+    exact
+    assets {
+      account
+      balances {
+        number
+        currency
+      }
+    }
+    liabilities {
+      account
+      balances {
+        number
+        currency
+      }
+    }
+  }
+}`) as unknown as TypedDocumentString<BankingQuery, BankingQueryVariables>;
 export const CreatePlaidLinkTokenDocument = new TypedDocumentString(`
     mutation CreatePlaidLinkToken($itemId: String) {
   createPlaidLinkToken(itemId: $itemId) {
@@ -366,6 +574,34 @@ export const DisconnectBankDocument = new TypedDocumentString(`
   disconnectBank(itemId: $itemId)
 }
     `) as unknown as TypedDocumentString<DisconnectBankMutation, DisconnectBankMutationVariables>;
+export const ClassifyBankTransactionsDocument = new TypedDocumentString(`
+    mutation ClassifyBankTransactions($items: [ClassifyInput!]!) {
+  classifyBankTransactions(items: $items) {
+    transactionId
+    ok
+    code
+    message
+  }
+}
+    `) as unknown as TypedDocumentString<ClassifyBankTransactionsMutation, ClassifyBankTransactionsMutationVariables>;
+export const IgnoreBankTransactionsDocument = new TypedDocumentString(`
+    mutation IgnoreBankTransactions($items: [IgnoreInput!]!) {
+  ignoreBankTransactions(items: $items) {
+    transactionId
+    ok
+    code
+    message
+  }
+}
+    `) as unknown as TypedDocumentString<IgnoreBankTransactionsMutation, IgnoreBankTransactionsMutationVariables>;
+export const FetchBankTransactionsDocument = new TypedDocumentString(`
+    mutation FetchBankTransactions($itemId: String!) {
+  fetchBankTransactions(itemId: $itemId) {
+    added
+    stoppedBy
+  }
+}
+    `) as unknown as TypedDocumentString<FetchBankTransactionsMutation, FetchBankTransactionsMutationVariables>;
 export const ChartOfAccountsDocument = new TypedDocumentString(`
     query ChartOfAccounts($at: Date!) {
   accounts {

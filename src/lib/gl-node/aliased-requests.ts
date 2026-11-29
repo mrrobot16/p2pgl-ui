@@ -15,7 +15,7 @@ export const FIELDS_PER_REQUEST = 7;
 export type AliasedField<Figures> = {
   /** The operation's name, for gl-node's logs (`ProfitAndLossColumns`). */
   operationName: string;
-  field: "incomeStatement" | "balanceSheet" | "journal";
+  field: "incomeStatement" | "balanceSheet" | "journal" | "bankInbox";
   fragment: TypedDocumentString<Figures, unknown>;
   /** Its arguments and their GraphQL types (`from: Date!`). */
   arguments: readonly { name: string; type: string }[];

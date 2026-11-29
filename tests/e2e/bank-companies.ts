@@ -14,9 +14,20 @@ import { runningGlNode } from "@tests/e2e/settings";
  * without them the bank tests are skipped and say so.
  */
 
-export const BANK_COMPANY_NAMES = ["bank-empty", "bank-choose", "bank-refresh", "bank-disconnect", "bank-roles", "bank-login"] as const;
+export const BANK_COMPANY_NAMES = [
+  "bank-empty",
+  "bank-choose",
+  "bank-refresh",
+  "bank-disconnect",
+  "bank-roles",
+  "bank-login",
+  "inbox-post",
+  "inbox-bulk",
+  "inbox-update",
+  "inbox-roles"
+] as const;
 export type BankCompanyName = (typeof BANK_COMPANY_NAMES)[number];
-export type BankTestCompany = { admin: TestCompany; writer: TestCompany };
+export type BankTestCompany = { admin: TestCompany; writer: TestCompany; reader: TestCompany };
 
 /** How the global setup hands the bank companies to the test workers. */
 export const BANK_COMPANIES_VARIABLE = "E2E_BANK_COMPANIES";
@@ -30,6 +41,9 @@ export const BANK_BOOKS = `
 2026-01-01 open Assets:Bank:Savings USD
 2026-01-01 open Liabilities:Card:Visa USD
 2026-01-01 open Expenses:Uncategorized USD
+2026-01-01 open Expenses:Office USD
+2026-01-01 open Expenses:Meals USD
+2026-01-01 open Income:Sales USD
 `;
 
 /** Plaid's sandbox credentials from `.env`, or null when they aren't there. */
@@ -45,7 +59,8 @@ export async function createBankCompanies(): Promise<Record<BankCompanyName, Ban
   for (const name of BANK_COMPANY_NAMES) {
     const admin = await createCompanyOnNode({ ledgerName: name, role: "ADMIN", personName: "Bank Admin" });
     const writer = await grantAnother(admin, "Bank Writer", "WRITE");
-    companies[name] = { admin, writer };
+    const reader = await grantAnother(admin, "Bank Reader", "READ");
+    companies[name] = { admin, writer, reader };
   }
   return companies;
 }
@@ -86,4 +101,36 @@ export async function askBank(company: TestCompany, query: string, variables: Re
   const body = (await response.json()) as { data?: Record<string, unknown>; errors?: unknown[] };
   if (body.errors) throw new Error(`gl-node refused: ${JSON.stringify(body.errors)}`);
   return body.data ?? {};
+}
+
+/** The sandbox bank, connected by the test (gl-node's `connectSandboxBank`), with its accounts. */
+export type SandboxBank = { itemId: string; accounts: { accountId: string; name: string; ledgerAccount: string | null }[] };
+
+export async function connectSandboxBank(company: BankTestCompany): Promise<SandboxBank> {
+  return (await askBank(company.admin, "mutation { connectSandboxBank { itemId accounts { accountId name ledgerAccount } } }")).connectSandboxBank as SandboxBank;
+}
+
+/** Maps one of the sandbox bank's accounts (by Plaid's name) to a ledger account. */
+export async function mapSandboxAccount(company: BankTestCompany, bank: SandboxBank, name: string, ledgerAccount: string): Promise<void> {
+  const account = bank.accounts.find((each) => each.name === name);
+  if (!account) throw new Error(`No sandbox account ${name}`);
+  await askBank(company.admin, "mutation($item: String!, $account: String!, $ledger: String!) { mapBankAccount(itemId: $item, accountId: $account, ledgerAccount: $ledger) { itemId } }", {
+    item: bank.itemId,
+    account: account.accountId,
+    ledger: ledgerAccount
+  });
+}
+
+/**
+ * Fetches the sandbox bank's transactions into the inbox, asking again
+ * until Plaid has them: a new sandbox bank has none for a few seconds.
+ * Resolves with how many came in.
+ */
+export async function fillInbox(company: BankTestCompany, bank: SandboxBank): Promise<number> {
+  for (let attempt = 0; attempt < 15; attempt += 1) {
+    const fetched = (await askBank(company.admin, "mutation($item: String!) { fetchBankTransactions(itemId: $item) { added } }", { item: bank.itemId })).fetchBankTransactions as { added: number };
+    if (fetched.added > 0) return fetched.added;
+    await new Promise((resolveDelay) => setTimeout(resolveDelay, 2000));
+  }
+  throw new Error("Plaid's sandbox brought no transactions in 30 seconds.");
 }

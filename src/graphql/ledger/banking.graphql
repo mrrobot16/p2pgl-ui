@@ -1,8 +1,9 @@
-# The banks screen (docs/parity/banks.md): the company's connected banks,
-# the accounts their transactions can import to, and today's balances for
-# the cards' Posted figure, in one request. On a node that doesn't hold the
-# company's banks, connectedBanks is refused (PLAID_NOT_ENABLED).
-query Banking($at: Date!) {
+# The Bank transactions screen (docs/parity/banks.md, bank-transactions.md):
+# the company's connected banks, the accounts their transactions can import
+# to and be booked to, and today's balances for the cards' Posted figure.
+# On a node that doesn't hold the company's banks, connectedBanks is refused
+# (PLAID_NOT_ENABLED).
+fragment BankingFigures on QueryRoot {
   connectedBanks {
     itemId
     institutionName
@@ -44,6 +45,45 @@ query Banking($at: Date!) {
   }
 }
 
+# A transaction waiting in the bank inbox (008).
+fragment InboxEntryFigures on InboxEntry {
+  transactionId
+  itemId
+  accountId
+  accountName
+  accountMask
+  ledgerAccount
+  date
+  amount {
+    number
+    currency
+  }
+  payee
+  description
+  category
+}
+
+# A page of the inbox: its total, and up to 1,000 transactions, oldest first.
+fragment InboxPageFigures on BankInboxPage {
+  total
+  transactions {
+    ...InboxEntryFigures
+  }
+}
+
+# The screen's one request, with the inbox's first page (a write key).
+query BankingWithInbox($at: Date!) {
+  ...BankingFigures
+  bankInbox(first: 1000) {
+    ...InboxPageFigures
+  }
+}
+
+# The same, without the inbox: for a key that may not see it (a read key).
+query Banking($at: Date!) {
+  ...BankingFigures
+}
+
 # A token for Plaid Link: to connect a bank, or with itemId to log in to it again.
 mutation CreatePlaidLinkToken($itemId: String) {
   createPlaidLinkToken(itemId: $itemId) {
@@ -79,4 +119,32 @@ mutation RefreshBankAccounts($itemId: String!) {
 
 mutation DisconnectBank($itemId: String!) {
   disconnectBank(itemId: $itemId)
+}
+
+# Books waiting transactions, each on its own (ok, or refused with a code).
+mutation ClassifyBankTransactions($items: [ClassifyInput!]!) {
+  classifyBankTransactions(items: $items) {
+    transactionId
+    ok
+    code
+    message
+  }
+}
+
+# Excludes waiting transactions: never booked, never fetched again.
+mutation IgnoreBankTransactions($items: [IgnoreInput!]!) {
+  ignoreBankTransactions(items: $items) {
+    transactionId
+    ok
+    code
+    message
+  }
+}
+
+# Update: a bank's new posted transactions into the inbox (an admin's).
+mutation FetchBankTransactions($itemId: String!) {
+  fetchBankTransactions(itemId: $itemId) {
+    added
+    stoppedBy
+  }
 }

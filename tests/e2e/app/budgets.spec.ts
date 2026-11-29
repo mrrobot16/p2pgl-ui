@@ -97,7 +97,9 @@ const SCREENS: Screen[] = [
     signedIn: true,
     largeBooks: true,
     ready: (page) => page.getByText("Bank connections aren't set up on this node."),
-    maximumGlNodeRequests: 1
+    // The budget company's key can only read: the screen's request with the inbox is refused, and it asks
+    // again without it (until gl-node's `me` says the role first). A write key's is one request (bank-inbox.spec.ts).
+    maximumGlNodeRequests: 2
   },
   {
     name: "the trial balance",
