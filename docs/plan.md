@@ -242,10 +242,12 @@ end of each step, and commit only when the maintainer says so.
    (`appendTransaction`; at most 7 in one request). No editing, voiding or
    deleting: the ledger is signed and append-only, so a correction is a
    new, reversing entry (the maintainer, 2026-11-29).
-7. **Bank transactions** (`docs/parity/bank-transactions.md`, write). The
+7. **Bank transactions** (`docs/parity/bank-transactions.md`, write), built
+   after step 8, so its inbox can be filled from the app (the maintainer,
+   2026-11-29). The
    inbox (`bankInbox`), posting (`classifyBankTransactions`) and excluding
    (`ignoreBankTransactions`), the Update button.
-8. **Banks** (`docs/parity/banks.md`, admin). Connected banks, Plaid Link
+8. **Banks** (`docs/parity/banks.md`, admin; built before step 7). Connected banks, Plaid Link
    (`createPlaidLinkToken`, `connectBank`), mapping accounts, refresh,
    fetch, sync, disconnect, webhooks. The sandbox tools
    (`connectSandboxBank`, `fireSandboxWebhook`, `resetSandboxLogin`) wait

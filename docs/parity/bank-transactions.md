@@ -1,6 +1,8 @@
 # Parity: bank transactions
 
-Status: checklist written 2026-11-24; nothing built.
+Status: checklist written 2026-11-24; nothing built. Connecting banks and
+choosing their accounts moved to `docs/parity/banks.md`, built first (the
+maintainer, 2026-11-29); this is the inbox below the account cards.
 
 Old app: `src/app/(app)/all-apps/bank-transactions/page.tsx`,
 `src/components/accounting/bank-transactions-page.tsx` and its parts
@@ -36,55 +38,14 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 - [ ] Page header: *Accounting / Bank transactions*, title *Bank
       transactions*
 - [ ] Quick-add menu (new expense, deposit, …): **waiting:** entry forms
-- [ ] *Link account* split button: **changed:** opens Plaid Link
-      (`createPlaidLinkToken`, then `connectBank` with the public token);
-      success toast names the bank; then the mapping panel (below). Its ▾
-      lists the connected banks for *Log in again* (`createPlaidLinkToken(itemId)`,
-      when Plaid reports `ITEM_LOGIN_REQUIRED` or a consent notice),
-      *Refresh accounts* (`refreshBankAccounts`) and *Disconnect*
-      (`disconnectBank`, with the old confirm dialog)
-
-## Connecting and mapping (new)
-
-- [ ] Plaid Link loaded from Plaid's script only when needed
-- [ ] OAuth banks: the link token kept in sessionStorage before Link opens;
-      a return page (`/plaid-oauth`) reopens Link with
-      `receivedRedirectUri`; the node's `plaid.redirectUri` points there
-- [ ] Mapping panel (the old side modal): each bank account by name and
-      last digits, type, a select of open ledger accounts (`accounts`), an
-      *Import from* date; *Save* calls `mapBankAccount`; *Stop importing*
-      calls `unmapBankAccount`
-- [ ] Errors from the node shown in the panel: `PLAID_NOT_ENABLED` (*Bank
-      connections aren't set up on this node.*), `FORBIDDEN` (*Connecting a
-      bank needs an admin key.*), Plaid's own messages
-- [ ] A bank needing a new login shows a notice on its card with *Log in
-      again*
+- [ ] *Link account* and its ▾: `docs/parity/banks.md`
 
 ## Account selector and cards
 
-- [ ] The accounts are the ledger accounts mapped to a connected bank
-      (**changed:** the old app listed every Bank and Credit Card category
-      account; **waiting:** account categories to list unmapped bank
-      accounts too)
-- [ ] Selector button: round green icon (`Landmark`, `CreditCard` for a
-      credit account by Plaid's type), the account's name, chevron
-- [ ] Selector menu (460px): *Search by account name* (focused),
-      *Hide account cards* / *Show account cards*, *Reorder accounts*
-      (**left out**, toast in the old app); one row per account: icon, name
-      and Plaid subtype, *Bank balance: $x* (**waiting:** bank balance,
-      `docs/api-gaps.md` item 3), *N Transactions* waiting (99+ cap), date
-      of the latest booked entry; *No accounts match "x".*
-- [ ] Pencil (*Edit <account>*): **later** (account editing)
-- [ ] *Last Reconciled: <date> [<account>]* / *Last Reconcile Not Found*
-      link in red: **waiting:** reconciliation
-- [ ] Cards, three per row, *Show all N accounts* / *Show fewer accounts*;
-      the selected card has a 2px green border and stays visible when
-      collapsed
-- [ ] Card: name, waiting count badge, *Bank: $x* (**waiting:** bank
-      balance), *Posted: $y* from `account(name)`, refresh icon and the
-      latest booked date
-- [ ] Waiting count per account: from the inbox, counted in the browser
-      until `bankInbox` filters by account (`docs/api-gaps.md` item 2)
+- [ ] Built with the banks (`docs/parity/banks.md`); this step adds each
+      card's and selector row's waiting count, from the inbox, counted in
+      the browser until `bankInbox` filters by account (`docs/api-gaps.md`
+      item 2), *N Transactions* (99+ cap)
 
 ## Tabs and toolbar
 
@@ -113,10 +74,9 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 - [ ] Columns: checkbox, *Date*, *Bank description*, *Spent*, *Received*,
       attachments, comments, *From/To*, *Purpose*, *Match/Categorize*,
       *Action*
-- [ ] Rows from `bankInbox`, oldest first as gl-node returns them (the old
-      app showed newest first: **changed** only if the maintainer wants
-      newest first, decide when building); 50 a page from up to 1,000
-      fetched
+- [ ] Rows from `bankInbox`, oldest first as gl-node returns them, paged on
+      gl-node (it gives the total). **changed:** the old app showed newest
+      first (the maintainer, 2026-11-29: oldest first)
 - [ ] *Date* `MM/DD/YYYY`; *Bank description*: the payee (Plaid's merchant)
       on the first line, the bank's description below in the small red
       uppercase line
@@ -167,10 +127,8 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 
 - [ ] Columns: checkbox, *Date*, *Bank description*, *Amount*, *Action*
 - [ ] Rows and *Undo*: **waiting:** listing and restoring ignored items
-      (`docs/api-gaps.md` item 1). Until then the tab shows only what was
-      excluded in this session, from the answers to `ignoreBankTransactions`,
-      with no Undo — or the tab waits: decide when building, with the
-      maintainer
+      (`docs/api-gaps.md` item 1). Until then the tab is left out; *Exclude*
+      still works from Pending (the maintainer, 2026-11-29)
 - [ ] *Delete* (local rows in the old app): **left out**
 
 ## Selection bar
