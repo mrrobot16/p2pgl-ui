@@ -102,6 +102,15 @@ const SCREENS: Screen[] = [
     maximumGlNodeRequests: 2
   },
   {
+    name: "manage users",
+    path: "/settings/users",
+    signedIn: true,
+    largeBooks: true,
+    // The budget company's key can only read: it's told it needs an admin key, after one request.
+    ready: (page) => page.getByText("Managing users needs an admin key."),
+    maximumGlNodeRequests: 1
+  },
+  {
     name: "the trial balance",
     path: "/reports/trial-balance",
     signedIn: true,

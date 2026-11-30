@@ -199,6 +199,36 @@ export type AppendJournalEntryMutationVariables = Exact<{
 
 export type AppendJournalEntryMutation = { appendTransaction: { txid: string, alreadyExisted: boolean } };
 
+export type AccessListQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type AccessListQuery = { accessList: Array<{ userId: string, name: string, role: AccessRole, expires: string | null, expired: boolean }> };
+
+export type GrantPersonAccessMutationVariables = Exact<{
+  name?: string | null | undefined;
+  role: AccessRole;
+  expires?: string | null | undefined;
+  userId?: string | null | undefined;
+}>;
+
+
+export type GrantPersonAccessMutation = { grantAccess: { userId: string, name: string, key: string } };
+
+export type RenamePersonMutationVariables = Exact<{
+  userId: string;
+  name: string;
+}>;
+
+
+export type RenamePersonMutation = { renameUser: boolean };
+
+export type RevokePersonAccessMutationVariables = Exact<{
+  userId: string;
+}>;
+
+
+export type RevokePersonAccessMutation = { revokeAccess: boolean };
+
 export type IncomeStatementFiguresFragment = { from: string, to: string, exact: boolean, income: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, expenses: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, net: Array<{ number: string, currency: string }> };
 
 export type TransactionEntryFragment = { txid: string, date: string, flag: string, payee: string | null, narration: string | null, tags: Array<string>, links: Array<string>, enteredBy: string | null, postings: Array<{ account: string, amount: { number: string, currency: string }, cost: { number: string, currency: string } | null, price: { number: string, currency: string } | null }> };
@@ -672,6 +702,36 @@ export const AppendJournalEntryDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<AppendJournalEntryMutation, AppendJournalEntryMutationVariables>;
+export const AccessListDocument = new TypedDocumentString(`
+    query AccessList {
+  accessList {
+    userId
+    name
+    role
+    expires
+    expired
+  }
+}
+    `) as unknown as TypedDocumentString<AccessListQuery, AccessListQueryVariables>;
+export const GrantPersonAccessDocument = new TypedDocumentString(`
+    mutation GrantPersonAccess($name: String, $role: AccessRole!, $expires: Date, $userId: String) {
+  grantAccess(name: $name, role: $role, expires: $expires, userId: $userId) {
+    userId
+    name
+    key
+  }
+}
+    `) as unknown as TypedDocumentString<GrantPersonAccessMutation, GrantPersonAccessMutationVariables>;
+export const RenamePersonDocument = new TypedDocumentString(`
+    mutation RenamePerson($userId: String!, $name: String!) {
+  renameUser(userId: $userId, name: $name)
+}
+    `) as unknown as TypedDocumentString<RenamePersonMutation, RenamePersonMutationVariables>;
+export const RevokePersonAccessDocument = new TypedDocumentString(`
+    mutation RevokePersonAccess($userId: String!) {
+  revokeAccess(userId: $userId)
+}
+    `) as unknown as TypedDocumentString<RevokePersonAccessMutation, RevokePersonAccessMutationVariables>;
 export const TransactionDocument = new TypedDocumentString(`
     query Transaction($txid: TxId!) {
   transaction(txid: $txid) {

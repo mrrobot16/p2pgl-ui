@@ -1,0 +1,29 @@
+# Settings › Manage users (docs/parity/people.md): everyone with access to
+# the company, and the changes an admin makes.
+query AccessList {
+  accessList {
+    userId
+    name
+    role
+    expires
+    expired
+  }
+}
+
+# A new person (no userId), or a new role, expiry and key for one listed
+# (their old key stops). The key comes this once.
+mutation GrantPersonAccess($name: String, $role: AccessRole!, $expires: Date, $userId: String) {
+  grantAccess(name: $name, role: $role, expires: $expires, userId: $userId) {
+    userId
+    name
+    key
+  }
+}
+
+mutation RenamePerson($userId: String!, $name: String!) {
+  renameUser(userId: $userId, name: $name)
+}
+
+mutation RevokePersonAccess($userId: String!) {
+  revokeAccess(userId: $userId)
+}

@@ -1,4 +1,4 @@
-import { Banknote, BookOpen, Building2, Landmark, ListOrdered, type LucideIcon } from "lucide-react";
+import { Banknote, BookOpen, Building2, Landmark, ListOrdered, Settings2, Users, type LucideIcon } from "lucide-react";
 
 /** A rail item that is a plain link (Home, Reports, Settings in the old app). */
 export type RailLink = {
@@ -16,8 +16,8 @@ export type RailLink = {
  */
 export const RAIL_LINKS: RailLink[] = [{ identifier: "reports", label: "Reports", href: "/reports", icon: BookOpen, activePathPrefix: "/reports" }];
 
-/** The bottom-pinned Settings link; none until a settings page is backed. */
-export const SETTINGS_LINK: RailLink | null = null;
+/** The bottom-pinned Settings link (the old app's), to the first settings page. */
+export const SETTINGS_LINK: RailLink | null = { identifier: "settings", label: "Settings", href: "/settings/users", icon: Settings2, activePathPrefix: "/settings" };
 
 /** Where the logo goes: `/`, which opens Bank Transactions while Home is hidden. */
 export const LOGO_HREF = "/";
@@ -96,3 +96,17 @@ export function activeCategoryIdentifier(pathname: string, categories: AppCatego
 export function isCurrentItem(item: AppNavigationItem, pathname: string): boolean {
   return pathname === item.href.split("?")[0];
 }
+
+/**
+ * The settings pages' left menu, in groups, as the old app's: only the
+ * pages that are backed (docs/parity/people.md). The first item is where
+ * the rail's Settings link and `/settings` go.
+ */
+export const SETTINGS_GROUPS: AppCategory[] = [
+  {
+    identifier: "account",
+    label: "Account",
+    icon: Users,
+    items: [{ label: "Manage users", href: "/settings/users", icon: Users }]
+  }
+];
