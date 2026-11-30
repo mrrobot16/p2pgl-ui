@@ -53,7 +53,8 @@ decisions behind it are in openledger-v2's
 - **A company** is a node URL, a ledger name, a key and a label, kept in
   `sessionStorage`. Switching companies reloads the page: nothing from the
   previous company survives. The operator key is used only to create a
-  company and is never stored.
+  company, or held in memory while Settings › Node › Companies is open,
+  and is never stored.
 - **Money is exact:** amounts stay decimal strings; sums use the decimal
   library, never JavaScript numbers.
 - **It looks like QuickBooks but is a Beancount ledger underneath:**

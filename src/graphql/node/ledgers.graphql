@@ -1,8 +1,11 @@
-# Every ledger the node holds (operator key only).
+# Every ledger the node holds (operator key only): Settings › Node ›
+# Companies (docs/parity/companies-screen.md).
 query NodeLedgers {
   ledgers {
     name
     served
     reason
+    nodeId
+    listenPort
   }
 }

@@ -49,6 +49,11 @@ export function rememberCompany(company: Company): void {
   update((state) => withCompanyAdded(state, company));
 }
 
+/** Adds (or re-keys) a company and leaves the active one as it is: a company made from Settings › Node › Companies. */
+export function keepCompany(company: Company): void {
+  update((state) => ({ ...withCompanyAdded(state, company), activeIdentifier: state.activeIdentifier ?? company.identifier }));
+}
+
 /** Forgets a company in this tab; the ledger on its node is untouched. */
 export function forgetCompany(identifier: string): void {
   update((state) => withCompanyForgotten(state, identifier));

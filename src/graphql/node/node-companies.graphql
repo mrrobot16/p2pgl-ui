@@ -1,0 +1,45 @@
+# Settings › Node › Companies (docs/parity/companies-screen.md): the
+# operator's changes to the node's companies, all with the operator key.
+
+mutation RestartLedger($name: String!) {
+  restartLedger(name: $name) {
+    name
+    served
+    reason
+  }
+}
+
+mutation RemoveLedger($name: String!) {
+  removeLedger(name: $name) {
+    name
+    movedTo
+  }
+}
+
+# An invitation to the company's mesh, for a second server.
+mutation InviteLedger($name: String!, $address: String!) {
+  inviteLedger(name: $name, address: $address)
+}
+
+# Join the company an invitation invites to; the reply goes back to the inviting server.
+mutation JoinLedger($invitation: String!, $address: String!, $newMeshPorts: String!) {
+  joinLedger(invitation: $invitation, address: $address, newMeshPorts: $newMeshPorts) {
+    ledger {
+      name
+      served
+      reason
+    }
+    reply
+    trusts
+  }
+}
+
+# Accept a reply to this node's invitation: the replying server joins the company.
+mutation AcceptLedger($reply: String!) {
+  acceptLedger(reply: $reply) {
+    ledger {
+      name
+    }
+    address
+  }
+}

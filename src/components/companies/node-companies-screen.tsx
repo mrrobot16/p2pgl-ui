@@ -1,0 +1,217 @@
+"use client";
+
+import { MoreHorizontal } from "lucide-react";
+import { useState, type FormEvent } from "react";
+
+import { AcceptPanel, AddCompanyPanel, InvitePanel, JoinPanel } from "@/components/companies/node-company-panels";
+import { ServerSideCreationHint } from "@/components/companies/server-side-creation-hint";
+import { Button } from "@/components/ui/button";
+import { requestConfirmation } from "@/components/ui/confirm-dialog";
+import { DropdownMenu } from "@/components/ui/dropdown-menu";
+import { InputField } from "@/components/ui/input-field";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/components/ui/toast/toast-context";
+import { connectionErrorMessage } from "@/lib/companies/connection-messages";
+import { nodeHost, nodeLedgers, removeLedger, restartLedger, type NodeLedger, type OperatorSession } from "@/lib/companies/node-companies";
+import { keepCompany, useCompanies } from "@/lib/companies/use-companies";
+import { useNodeEndpoint } from "@/lib/companies/use-node-endpoint";
+
+const HEADER_CELL = "h-12 px-4 text-left text-sm font-semibold text-[var(--color-text-global)]";
+const CELL = "px-4 py-3 text-sm text-[var(--color-text-primary)]";
+
+type Panel = { kind: "add" } | { kind: "invite"; company: string } | { kind: "join" } | { kind: "accept" };
+
+/** The operator key, asked when the screen opens (the maintainer, 2026-11-29): held in this page's memory only. */
+function KeyPrompt({ nodeUrl, onOpened }: { nodeUrl: string; onOpened: (session: OperatorSession, ledgers: NodeLedger[]) => void }) {
+  const [operatorKey, setOperatorKey] = useState("");
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
+
+  async function open(event: FormEvent) {
+    event.preventDefault();
+    setChecking(true);
+    setRefusal(null);
+    const session = { nodeUrl, operatorKey: operatorKey.trim() };
+    try {
+      onOpened(session, await nodeLedgers(session));
+    } catch (error) {
+      setRefusal(connectionErrorMessage(error, nodeUrl, "operator"));
+      setChecking(false);
+    }
+  }
+
+  return (
+    <form onSubmit={(event) => void open(event)} className="flex max-w-lg flex-col gap-4">
+      <h2 className="text-lg font-semibold text-[var(--color-text-global)]">{`Companies on ${nodeHost(nodeUrl)}`}</h2>
+      <p className="text-sm text-[var(--color-text-primary)]">Enter this node&apos;s operator key to see and manage its companies. It isn&apos;t kept: leaving this page forgets it.</p>
+      <InputField label="Operator key" type="password" autoComplete="off" value={operatorKey} onChange={(event) => setOperatorKey(event.target.value)} error={refusal ?? undefined} />
+      <div>
+        <Button type="submit" variant="primary" disabled={checking || operatorKey.trim() === ""}>
+          Continue
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * Settings › Node › Companies (docs/parity/companies-screen.md): the
+ * companies on the node the open company is on, through its node endpoint
+ * with the operator key, which the page holds only while it's open. A node
+ * that keeps the endpoint closed (an installer's server) says companies are
+ * managed on the server.
+ */
+export function NodeCompaniesScreen() {
+  const { active } = useCompanies();
+  const nodeUrl = active?.nodeUrl ?? "";
+  const availability = useNodeEndpoint(nodeUrl);
+  const { toast } = useToast();
+  const [session, setSession] = useState<OperatorSession | null>(null);
+  const [ledgers, setLedgers] = useState<NodeLedger[]>([]);
+  const [panel, setPanel] = useState<Panel | null>(null);
+
+  async function reload(current: OperatorSession) {
+    try {
+      setLedgers(await nodeLedgers(current));
+    } catch (error) {
+      toast({ variant: "error", title: connectionErrorMessage(error, nodeUrl, "operator") });
+    }
+  }
+
+  async function restart(current: OperatorSession, name: string) {
+    try {
+      await restartLedger(current, name);
+      toast({ variant: "success", title: `${name} restarted` });
+    } catch (error) {
+      toast({ variant: "error", title: connectionErrorMessage(error, nodeUrl, "operator") });
+    }
+    await reload(current);
+  }
+
+  async function remove(current: OperatorSession, name: string) {
+    const confirmed = await requestConfirmation({
+      title: `Remove ${name} from this node?`,
+      message: "It stops, and its folder moves aside on the server. Its other servers keep their copy.",
+      confirmLabel: "Remove"
+    });
+    if (!confirmed) return;
+    try {
+      await removeLedger(current, name);
+    } catch (error) {
+      toast({ variant: "error", title: connectionErrorMessage(error, nodeUrl, "operator") });
+    }
+    await reload(current);
+  }
+
+  let body;
+  if (availability === "checking") {
+    body = <Skeleton className="h-24 w-full max-w-lg rounded" />;
+  } else if (availability === "closed") {
+    body = <ServerSideCreationHint nodeUrl={nodeUrl} compact={false} />;
+  } else if (session === null) {
+    body = (
+      <KeyPrompt
+        nodeUrl={nodeUrl}
+        onOpened={(opened, list) => {
+          setSession(opened);
+          setLedgers(list);
+        }}
+      />
+    );
+  } else {
+    const current = session;
+    body = (
+      <>
+        <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
+          <Button variant="secondary" onClick={() => setPanel({ kind: "join" })}>
+            Join from an invitation
+          </Button>
+          <Button variant="secondary" onClick={() => setPanel({ kind: "accept" })}>
+            Accept a reply
+          </Button>
+          <Button variant="primary" onClick={() => setPanel({ kind: "add" })}>
+            Add company
+          </Button>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[820px] table-fixed border-collapse">
+            <colgroup>
+              <col className="w-56" />
+              <col />
+              <col className="w-64" />
+              <col className="w-28" />
+              <col className="w-20" />
+            </colgroup>
+            <thead className="border-b border-[var(--color-table-divider-strong)]">
+              <tr>
+                <th className={HEADER_CELL}>Company</th>
+                <th className={HEADER_CELL}>Status</th>
+                <th className={HEADER_CELL}>Node id</th>
+                <th className={HEADER_CELL}>P2P port</th>
+                <th className={`${HEADER_CELL} text-right`}>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ledgers.map((ledger) => (
+                <tr key={ledger.name} className="border-t border-[var(--color-table-divider)] hover:bg-[var(--color-table-row-hover)]">
+                  <td className={`${CELL} truncate text-[var(--color-text-global)]`}>{ledger.name}</td>
+                  <td className={`${CELL} ${ledger.served ? "" : "text-[var(--color-negative)]"}`}>{ledger.served ? "Served" : `Not served: ${ledger.reason ?? ""}`}</td>
+                  <td className={`${CELL} truncate font-mono text-xs`} title={ledger.nodeId ?? undefined}>
+                    {ledger.nodeId ?? "—"}
+                  </td>
+                  <td className={CELL}>{ledger.listenPort ?? "—"}</td>
+                  <td className={`${CELL} text-right`}>
+                    <DropdownMenu
+                      align="right"
+                      items={[
+                        { label: "Restart", onSelect: () => void restart(current, ledger.name) },
+                        { label: "Invite a server", onSelect: () => setPanel({ kind: "invite", company: ledger.name }) },
+                        { label: "Remove", onSelect: () => void remove(current, ledger.name) }
+                      ]}
+                      trigger={(attributes) => (
+                        <button type="button" {...attributes} aria-label={`Actions, ${ledger.name}`} className="rounded p-1.5 text-[var(--color-icon-secondary)] hover:bg-[var(--color-action-passive-subtle-hover)] hover:text-[var(--color-text-global)]">
+                          <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      )}
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {panel?.kind === "add" ? (
+          <AddCompanyPanel
+            session={current}
+            onClose={() => setPanel(null)}
+            onAdded={(company) => {
+              keepCompany(company);
+              setPanel(null);
+              void reload(current);
+            }}
+          />
+        ) : null}
+        {panel?.kind === "invite" ? <InvitePanel session={current} company={panel.company} onClose={() => setPanel(null)} /> : null}
+        {panel?.kind === "join" ? <JoinPanel session={current} onClose={() => setPanel(null)} onJoined={() => void reload(current)} /> : null}
+        {panel?.kind === "accept" ? (
+          <AcceptPanel
+            session={current}
+            onClose={() => setPanel(null)}
+            onAccepted={() => {
+              setPanel(null);
+              void reload(current);
+            }}
+          />
+        ) : null}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <h1 className="mb-6 text-[32px] font-normal leading-10 text-[var(--color-text-global)]">Companies</h1>
+      {body}
+    </>
+  );
+}

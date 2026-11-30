@@ -34,8 +34,8 @@ never edits openledger-v2.
 - **Companies live in `sessionStorage`:** each one is a node URL, a ledger
   name, a key and a display label. The picker switches between them.
   Switching is a hard boundary: the page reloads, so nothing fetched for the
-  previous company survives. The operator key is used for one create and
-  never stored.
+  previous company survives. The operator key is used for one create, or
+  held in memory while the Companies screen is open, and never stored.
 - **Sign-in is pasting a key.** The sign-in screen sits behind one interface
   (`signIn(company) → session`), so entry 013's email and password can
   replace the form without touching the screens behind it.
@@ -261,8 +261,9 @@ end of each step, and commit only when the maintainer says so.
     `verify`, `peers`.
 11. **Companies** (`docs/parity/companies-screen.md`, operator key, node
     endpoint). `ledgers`, `addLedger`, `removeLedger`, `restartLedger`,
-    `inviteLedger`, `joinLedger`, `acceptLedger`; shown only where
-    `/node/graphql` answers.
+    `inviteLedger`, `joinLedger`, `acceptLedger`; always in the settings
+    menu, and where `/node/graphql` doesn't answer the page gives the
+    server commands instead (the maintainer, 2026-11-29).
 
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in

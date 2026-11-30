@@ -119,6 +119,14 @@ const SCREENS: Screen[] = [
     maximumGlNodeRequests: 1
   },
   {
+    // Whether the node endpoint is open; the companies wait for the operator key.
+    name: "companies",
+    path: "/settings/companies",
+    signedIn: true,
+    ready: (page) => page.getByLabel("Operator key"),
+    maximumGlNodeRequests: 1
+  },
+  {
     name: "the trial balance",
     path: "/reports/trial-balance",
     signedIn: true,
