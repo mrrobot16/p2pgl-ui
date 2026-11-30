@@ -199,6 +199,16 @@ export type AppendJournalEntryMutationVariables = Exact<{
 
 export type AppendJournalEntryMutation = { appendTransaction: { txid: string, alreadyExisted: boolean } };
 
+export type NodeStatusQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type NodeStatusQuery = { health: { status: string, heads: number, peers: number, version: string }, peers: Array<{ id: string }> };
+
+export type VerifyBooksQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type VerifyBooksQuery = { verify: { ok: boolean, nodesChecked: number, errors: Array<string>, truncated: number, quarantined: Array<string>, quarantinedTotal: number, unparsableBlocks: number, balanceAssertions: { evaluated: number, passed: number, failed: number, ok: boolean, failures: Array<{ account: string, date: string, expected: string, actual: string, actualExact: boolean, currency: string }> } } };
+
 export type AccessListQueryVariables = Exact<{ [key: string]: never; }>;
 
 
@@ -702,6 +712,46 @@ export const AppendJournalEntryDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<AppendJournalEntryMutation, AppendJournalEntryMutationVariables>;
+export const NodeStatusDocument = new TypedDocumentString(`
+    query NodeStatus {
+  health {
+    status
+    heads
+    peers
+    version
+  }
+  peers {
+    id
+  }
+}
+    `) as unknown as TypedDocumentString<NodeStatusQuery, NodeStatusQueryVariables>;
+export const VerifyBooksDocument = new TypedDocumentString(`
+    query VerifyBooks {
+  verify {
+    ok
+    nodesChecked
+    errors
+    truncated
+    balanceAssertions {
+      evaluated
+      passed
+      failed
+      ok
+      failures {
+        account
+        date
+        expected
+        actual
+        actualExact
+        currency
+      }
+    }
+    quarantined
+    quarantinedTotal
+    unparsableBlocks
+  }
+}
+    `) as unknown as TypedDocumentString<VerifyBooksQuery, VerifyBooksQueryVariables>;
 export const AccessListDocument = new TypedDocumentString(`
     query AccessList {
   accessList {

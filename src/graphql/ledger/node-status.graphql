@@ -1,0 +1,41 @@
+# Settings › Books › Node status (docs/parity/node-status.md).
+
+# The page's one request: how this node is, and who it's connected to.
+query NodeStatus {
+  health {
+    status
+    heads
+    peers
+    version
+  }
+  peers {
+    id
+  }
+}
+
+# Check the books: hashes every record (half a request's cost), on a button.
+query VerifyBooks {
+  verify {
+    ok
+    nodesChecked
+    errors
+    truncated
+    balanceAssertions {
+      evaluated
+      passed
+      failed
+      ok
+      failures {
+        account
+        date
+        expected
+        actual
+        actualExact
+        currency
+      }
+    }
+    quarantined
+    quarantinedTotal
+    unparsableBlocks
+  }
+}

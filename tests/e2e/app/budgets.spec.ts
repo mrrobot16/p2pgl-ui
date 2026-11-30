@@ -111,6 +111,14 @@ const SCREENS: Screen[] = [
     maximumGlNodeRequests: 1
   },
   {
+    name: "node status",
+    path: "/settings/node",
+    signedIn: true,
+    largeBooks: true,
+    ready: (page) => page.getByText("No peers are connected."),
+    maximumGlNodeRequests: 1
+  },
+  {
     name: "the trial balance",
     path: "/reports/trial-balance",
     signedIn: true,

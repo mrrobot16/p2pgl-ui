@@ -136,9 +136,26 @@ export async function writeBooks(dataDirectory: string, ledgerName: string, book
 /** How the global setup hands the seeded companies to the test workers. */
 export const SEEDED_COMPANIES_VARIABLE = "E2E_SEEDED_COMPANIES";
 
-/** A company the global setup seeded: `small` (known figures) or `large` (for the budgets). Each has a READ key. */
-export function seededCompany(which: "small" | "large"): TestCompany {
+/**
+ * A company whose books hold a balance assertion that fails (Assets:Bank
+ * holds 100.00 on March 1, not the 999.00 claimed) and one that holds,
+ * for Node status's *Check the books*.
+ */
+export const CHECKS_BOOKS = `
+2026-01-01 open Assets:Bank USD
+2026-01-01 open Equity:Opening-Balances USD
+
+2026-01-02 * "Owner" "Opening balance"
+  Assets:Bank  100.00 USD
+  Equity:Opening-Balances  -100.00 USD
+
+2026-02-01 balance Assets:Bank  100.00 USD
+2026-03-01 balance Assets:Bank  999.00 USD
+`;
+
+/** A company the global setup seeded: `small` (known figures), `large` (for the budgets) or `checks` (a failing balance assertion). Each has a READ key. */
+export function seededCompany(which: "small" | "large" | "checks"): TestCompany {
   const raw = process.env[SEEDED_COMPANIES_VARIABLE];
   if (!raw) throw new Error("No seeded companies: the end-to-end tests seed them in their global setup.");
-  return (JSON.parse(raw) as Record<"small" | "large", TestCompany>)[which];
+  return (JSON.parse(raw) as Record<"small" | "large" | "checks", TestCompany>)[which];
 }

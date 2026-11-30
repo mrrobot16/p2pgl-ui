@@ -169,5 +169,13 @@ Not in 011's plan yet:
     (`Accept-Encoding`). On a real network that is most of the list's load
     time. Wanted: compression of GraphQL answers above a size.
 
+15. **Where each peer is.** `peers` gives a peer's P2P id and nothing else
+    (`Peer { id }`), so Node status can't say which server a peer is
+    (asked by the maintainer, 2026-11-29: "the URL of each node … I am
+    connected to"). Wanted: what the node knows of each peer: the web
+    address of its API when it serves one (a node could advertise its own
+    public URL to the mesh), and the name an operator gave it; when it was
+    last heard from would help too.
+
 Until an item lands, its part of the UI stays out (no stubs) or uses the
 slower fallback named above (openledger-v2 session, 2026-11-24).
