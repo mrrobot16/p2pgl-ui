@@ -105,12 +105,15 @@ export function BankInbox({ inbox, card, categories, onChanged }: BankInboxPrope
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [expanded, setExpanded] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const actions = useInboxActions(onChanged, (gone) => {
-    drafts.forget(gone);
-    setSelected((current) => new Set([...current].filter((transactionId) => !gone.includes(transactionId))));
+  // Transactions gl-node has booked or excluded leave the list at once, not when the reload comes in.
+  const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
+  const actions = useInboxActions(onChanged, (left) => {
+    drafts.forget(left);
+    setGone((current) => new Set([...current, ...left]));
+    setSelected((current) => new Set([...current].filter((transactionId) => !left.includes(transactionId))));
   });
 
-  const waiting = (inbox ?? []).filter((entry) => sameBankAccount(entry, card));
+  const waiting = (inbox ?? []).filter((entry) => sameBankAccount(entry, card) && !gone.has(entry.transactionId));
   const filtered = matching(pendingRows(waiting, drafts.drafts), search, dateFilter);
   const categorized = filtered.filter((row) => row.categorized).length;
   const shownRows = filtered.filter((row) => categoryFilter === "all" || (categoryFilter === "categorized") === row.categorized);

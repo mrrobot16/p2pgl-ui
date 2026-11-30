@@ -107,7 +107,8 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       narration (gl-node keeps Plaid's payee and description otherwise);
       *Select a category first* when none; toast *Transaction posted*; a
       refused one shows gl-node's message (`ALREADY_BOOKED`,
-      `ACCOUNT_NOT_MAPPED`, `ACCOUNT_NOT_OPEN`, …)
+      `ACCOUNT_NOT_MAPPED`, `ACCOUNT_NOT_OPEN`, …). A transaction gl-node
+      booked or excluded leaves the list at once, before the inbox reloads
 - [x] ▾ *Exclude*: `ignoreBankTransactions`, toast *Transaction excluded*.
       *Split*: **waiting:** split booking (`docs/api-gaps.md` item 4);
       *Create rule*: **waiting:** bank rules
