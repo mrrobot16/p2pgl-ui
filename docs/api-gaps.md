@@ -96,7 +96,15 @@ keeps its number, so earlier notes still point at it.
   running balance within that account, sorted by account and then in the
   shared order, with `total`; two aliased calls, Income and Expenses,
   cover the report. Step 16's checklist is written for that shape and
-  built once it ships.
+  built once it ships (`docs/parity/pl-detail.md`). *Asked of the plan
+  (2026-12-01):* lines oldest first within each account
+  (`oldestFirst: true` with `subaccounts: true`); a running balance that
+  starts at zero on `from`, since a P&L Detail's *Balance* is the period's
+  (`balance` counts from the account's first entry); each row's
+  `account`, `otherAccounts`, `entryMetadata`, `flag` and `exact`; how
+  many rows one call returns and its weight with these fields, so a year
+  on the 10,000-entry test company fits one request, with `total` on
+  `registerPage` for the rest.
 - **15. Where each peer is.** `Peer { id }` only, so Node status can't say
   which server a peer is (asked by the maintainer, 2026-11-29). Wanted:
   the web address of its API when it serves one (a node could advertise

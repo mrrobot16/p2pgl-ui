@@ -28,8 +28,9 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       name and a small trailing icon, link colour on hover
 - [x] Rows: Profit and Loss (`BarChart2`), Balance Sheet (`Scale`), Trial
       Balance (`ListChecks`)
-- [ ] P&L Detail, By Payee, A/R & A/P Aging: **waiting:** 011 unit 7
-      (hidden until then)
+- [ ] P&L Detail: step 16 (`docs/parity/pl-detail.md`), **waiting:**
+      `register` with sub-accounts (`docs/api-gaps.md` item 19); By Payee,
+      A/R & A/P Aging: **waiting:** the store (015). Hidden until then
 - [x] *Reports* on the side rail (`BookOpen`, as the old app), active on
       every `/reports` page
 - [x] QuickBooks' Standard reports page (collapsible groups, favourite
