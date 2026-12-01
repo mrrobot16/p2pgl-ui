@@ -125,6 +125,14 @@ const SCREENS: Screen[] = [
     maximumGlNodeRequests: 1
   },
   {
+    // `me` once, for the name as the node has it now.
+    name: "company settings",
+    path: "/settings/company",
+    signedIn: true,
+    ready: (page) => page.getByText("None set"),
+    maximumGlNodeRequests: 1
+  },
+  {
     // Whether the node endpoint is open; the companies wait for the operator key.
     name: "companies",
     path: "/settings/companies",

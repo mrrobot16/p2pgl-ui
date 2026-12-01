@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { companyInputProblems, ledgerNameProblem, makeCompany, nodeUrlProblem } from "@/lib/companies/company";
+import { companyIdFrom, companyInputProblems, labelProblem, ledgerNameProblem, makeCompany, nodeUrlProblem } from "@/lib/companies/company";
 
 describe("makeCompany", () => {
   test("normalises the node URL and trims, and labels by the ledger name", () => {
@@ -38,7 +38,7 @@ describe("ledgerNameProblem", () => {
   });
 
   test("refuses empty, uppercase, other characters and more than 40", () => {
-    expect(ledgerNameProblem("")).toBe("Enter the company's name on the node.");
+    expect(ledgerNameProblem("")).toBe("Enter the company's ID.");
     expect(ledgerNameProblem("Acme")).toBe("Use 1 to 40 lowercase letters, digits and hyphens.");
     expect(ledgerNameProblem("acme corp")).toBe("Use 1 to 40 lowercase letters, digits and hyphens.");
     expect(ledgerNameProblem("a".repeat(41))).toBe("Use 1 to 40 lowercase letters, digits and hyphens.");
@@ -49,12 +49,29 @@ describe("companyInputProblems", () => {
   test("names every field that is wrong, and the key by its kind", () => {
     expect(companyInputProblems({ nodeUrl: "", ledgerName: "", apiKey: "" }, "operator key")).toEqual({
       nodeUrl: "Enter the node's address.",
-      ledgerName: "Enter the company's name on the node.",
+      ledgerName: "Enter the company's ID.",
       apiKey: "Enter the operator key."
     });
   });
 
   test("is empty when everything is right", () => {
     expect(companyInputProblems({ nodeUrl: "https://ledger.example.com", ledgerName: "acme", apiKey: "key" })).toEqual({});
+  });
+});
+
+describe("companyIdFrom", () => {
+  test("lowercase, accents dropped, every other run a hyphen, at most 40", () => {
+    expect(companyIdFrom("Acme Books, LLC")).toBe("acme-books-llc");
+    expect(companyIdFrom("  Café Núñez & Hijos  ")).toBe("cafe-nunez-hijos");
+    expect(companyIdFrom("***")).toBe("");
+    expect(companyIdFrom("A".repeat(39) + " B")).toBe("a".repeat(39));
+    expect(ledgerNameProblem(companyIdFrom("The Very Long Name Of A Company That Keeps Going On"))).toBeNull();
+  });
+});
+
+describe("labelProblem", () => {
+  test("a name is needed; gl-node checks the rest", () => {
+    expect(labelProblem("  ")).toBe("Enter the company's name.");
+    expect(labelProblem("Acme Books, LLC")).toBeNull();
   });
 });

@@ -1,0 +1,5 @@
+# Settings › Company (docs/parity/company-label.md): the company's name,
+# as every server of it shows it; admins set it.
+mutation SetCompanyLabel($label: String!) {
+  setLabel(label: $label)
+}

@@ -115,7 +115,9 @@ export function CompanyPicker() {
                     company.identifier === active.identifier ? "text-[var(--color-link-action)]" : "text-[var(--color-text-global)]"
                   }`}
                 >
-                  {company.label}
+                  <span className="block truncate">{company.label}</span>
+                  {/* Two companies may share a name: the ID tells them apart. */}
+                  {company.label !== company.ledgerName ? <span className="block truncate text-xs text-[var(--color-icon-secondary)]">{company.ledgerName}</span> : null}
                 </button>
                 <button
                   type="button"

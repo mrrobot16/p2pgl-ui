@@ -83,14 +83,18 @@ export async function grantKey(company: TestCompany, role: "READ" | "WRITE" | "A
 /** The value the app keeps in sessionStorage for these companies, the first one active, each with what `me` said. */
 async function storedState(companies: TestCompany[]) {
   const stored = await Promise.all(
-    companies.map(async (company) => ({
-      identifier: `${company.nodeUrl}|${company.ledgerName}`,
-      nodeUrl: company.nodeUrl,
-      ledgerName: company.ledgerName,
-      apiKey: company.key,
-      label: company.ledgerName,
-      keyHolder: await askKeyHolder(company)
-    }))
+    companies.map(async (company) => {
+      const keyHolder = await askKeyHolder(company);
+      return {
+        identifier: `${company.nodeUrl}|${company.ledgerName}`,
+        nodeUrl: company.nodeUrl,
+        ledgerName: company.ledgerName,
+        apiKey: company.key,
+        // As sign-in keeps it: the company's name, or its ID until one is set.
+        label: keyHolder?.label ?? company.ledgerName,
+        keyHolder
+      };
+    })
   );
   return { companies: stored, activeIdentifier: stored[0]?.identifier ?? null };
 }

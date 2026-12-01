@@ -3,6 +3,7 @@
 query NodeLedgers {
   ledgers {
     name
+    label
     served
     reason
     nodeId

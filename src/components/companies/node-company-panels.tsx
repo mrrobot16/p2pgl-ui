@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 
+import { CompanyNameFields, useCompanyNameDraft } from "@/components/companies/company-name-fields";
 import { NewKeyPanel } from "@/components/companies/new-key-panel";
 import { Button } from "@/components/ui/button";
 import { InputField } from "@/components/ui/input-field";
@@ -49,19 +50,19 @@ type PanelBase = { session: OperatorSession; onClose: () => void };
 
 /** *Add company*: a company and its first admin, whose key is shown once (Create company's flow and wording). */
 export function AddCompanyPanel({ session, onClose, onAdded }: PanelBase & { onAdded: (company: Company) => void }) {
-  const [ledgerName, setLedgerName] = useState("");
+  const names = useCompanyNameDraft();
   const [personName, setPersonName] = useState("");
-  const [errors, setErrors] = useState<{ ledgerName?: string; personName?: string; message: string | null }>({ message: null });
+  const [errors, setErrors] = useState<{ ledgerName?: string; label?: string; personName?: string; message: string | null }>({ message: null });
   const [saving, setSaving] = useState(false);
   const [created, setCreated] = useState<Company | null>(null);
 
   async function save(event?: FormEvent) {
     event?.preventDefault();
     setSaving(true);
-    const result = await createCompany({ nodeUrl: session.nodeUrl, ledgerName, operatorKey: session.operatorKey, personName });
+    const result = await createCompany({ nodeUrl: session.nodeUrl, ledgerName: names.ledgerName, label: names.label, operatorKey: session.operatorKey, personName });
     setSaving(false);
     if (result.ok) setCreated(result.company);
-    else setErrors({ ledgerName: result.fieldErrors.ledgerName, personName: result.fieldErrors.personName, message: result.message ?? result.fieldErrors.apiKey ?? null });
+    else setErrors({ ledgerName: result.fieldErrors.ledgerName, label: result.fieldErrors.label, personName: result.fieldErrors.personName, message: result.message ?? result.fieldErrors.apiKey ?? null });
   }
 
   return (
@@ -83,10 +84,10 @@ export function AddCompanyPanel({ session, onClose, onAdded }: PanelBase & { onA
       }
     >
       {created ? (
-        <NewKeyPanel companyName={created.ledgerName} apiKey={created.apiKey} onContinue={() => onAdded(created)} />
+        <NewKeyPanel companyName={created.label} apiKey={created.apiKey} onContinue={() => onAdded(created)} />
       ) : (
         <form onSubmit={(event) => void save(event)} className="flex flex-col gap-5">
-          <InputField label="Company name" value={ledgerName} onChange={(event) => setLedgerName(event.target.value)} error={errors.ledgerName} />
+          <CompanyNameFields draft={names} fieldErrors={errors} />
           <InputField label="Your name" value={personName} onChange={(event) => setPersonName(event.target.value)} error={errors.personName} />
           <Refusal message={errors.message} />
         </form>
@@ -96,7 +97,7 @@ export function AddCompanyPanel({ session, onClose, onAdded }: PanelBase & { onA
 }
 
 /** *Invite a server to <company>*: an invitation line for the other server's operator. */
-export function InvitePanel({ session, onClose, company }: PanelBase & { company: string }) {
+export function InvitePanel({ session, onClose, company, shownName }: PanelBase & { company: string; shownName: string }) {
   const [address, setAddress] = useState(invitationAddress(session.nodeUrl));
   const [invitation, setInvitation] = useState<string | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -118,7 +119,7 @@ export function InvitePanel({ session, onClose, company }: PanelBase & { company
     <SidePanel
       open
       onClose={onClose}
-      title={`Invite a server to ${company}`}
+      title={`Invite a server to ${shownName}`}
       footer={
         invitation ? (
           <Button variant="primary" onClick={onClose}>

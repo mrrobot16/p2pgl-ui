@@ -43,7 +43,7 @@ export function makeCompany(input: CompanyInput): Company {
 /** gl-node's rule for a ledger's name: 1 to 40 of a-z, 0-9 and -. */
 const LEDGER_NAME_PATTERN = /^[a-z0-9-]{1,40}$/;
 
-export type FieldErrors = Partial<Record<"nodeUrl" | "ledgerName" | "apiKey" | "personName", string>>;
+export type FieldErrors = Partial<Record<"nodeUrl" | "ledgerName" | "label" | "apiKey" | "personName", string>>;
 
 /** Problems with the node URL, or null. */
 export function nodeUrlProblem(nodeUrl: string): string | null {
@@ -64,10 +64,10 @@ export function nodeUrlProblem(nodeUrl: string): string | null {
   return null;
 }
 
-/** Problems with the company (ledger) name, or null. */
+/** Problems with the Company ID (the ledger's name), or null. */
 export function ledgerNameProblem(ledgerName: string): string | null {
   const trimmed = ledgerName.trim();
-  if (trimmed === "") return "Enter the company's name on the node.";
+  if (trimmed === "") return "Enter the company's ID.";
   if (!LEDGER_NAME_PATTERN.test(trimmed)) {
     return "Use 1 to 40 lowercase letters, digits and hyphens.";
   }
@@ -83,6 +83,27 @@ export function companyInputProblems(input: CompanyInput, keyLabel = "key"): Fie
   if (nameProblem) problems.ledgerName = nameProblem;
   if (input.apiKey.trim() === "") problems.apiKey = `Enter the ${keyLabel}.`;
   return problems;
+}
+
+/** Problems with a Company name (the label) before it's sent, or null; gl-node checks the rest. */
+export function labelProblem(label: string): string | null {
+  return label.trim() === "" ? "Enter the company's name." : null;
+}
+
+/**
+ * A Company ID made from a Company name (docs/parity/company-label.md):
+ * lowercase, accents dropped, every other run of characters a hyphen, at
+ * most 40 (*Acme Books, LLC* → *acme-books-llc*).
+ */
+export function companyIdFrom(name: string): string {
+  return name
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+/, "")
+    .slice(0, 40)
+    .replace(/-+$/, "");
 }
 
 export function hasProblems(problems: FieldErrors): boolean {

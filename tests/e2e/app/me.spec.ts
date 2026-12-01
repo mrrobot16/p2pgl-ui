@@ -26,7 +26,7 @@ test("sign-in keeps what me says: the account menu names the person, their role 
   const asked = meRequests(page);
   await page.goto("/sign-in");
   await page.getByLabel("Node URL").fill(company.nodeUrl);
-  await page.getByLabel("Company").fill(company.ledgerName);
+  await page.getByLabel("Company ID").fill(company.ledgerName);
   await page.getByLabel("Key").fill(company.key);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("button", { name: "Account" })).toContainText("Olive Operator");
@@ -100,14 +100,15 @@ test("switching companies asks me again, and a key refused since says so with Si
   await expect(page).toHaveURL(/\/sign-in$/);
 });
 
-test("a read key sees what it may: no Manage users, and Settings opens Node status", async ({ page }) => {
+test("a read key sees what it may: no Manage users, and Settings opens Company", async ({ page }) => {
   const company = await createCompanyOnNode({ role: "READ" });
   await seedCompanies(page, [company]);
   await page.goto("/settings");
-  await expect(page).toHaveURL(/\/settings\/node$/);
+  await expect(page).toHaveURL(/\/settings\/company$/);
   const settings = page.getByRole("navigation", { name: "Settings" });
-  await expect(settings.getByRole("link")).toHaveText(["Node status", "Companies"]);
+  await expect(settings.getByRole("link")).toHaveText(["Company", "Node status", "Companies"]);
   // A read key may still check the books (`verify` is a read).
+  await settings.getByRole("link", { name: "Node status" }).click();
   await expect(page.getByRole("button", { name: "Check the books" })).toBeVisible();
 });
 

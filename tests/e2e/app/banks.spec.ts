@@ -168,3 +168,22 @@ test("a bank that needs a new login says so on its cards, and Log in again opens
   // Plaid's script and Link come from Plaid's servers, slower when many tests reach the sandbox at once.
   await expect(page.locator('iframe[id^="plaid-link-iframe"]')).toBeVisible({ timeout: 40_000 });
 });
+
+test("a node with a webhook URL: Send bank updates to this server, then a test update", async ({ page }) => {
+  test.setTimeout(90_000);
+  const company = companyFor("bank-webhooks");
+  const bank = await connectSandboxBank(company);
+  await mapAccount(company, bank, "Plaid Checking", "Assets:Bank:Checking");
+  await openBanking(page, company.admin);
+  await expect(page.getByRole("listitem", { name: "Assets › Bank › Checking" })).toBeVisible();
+
+  await page.getByRole("button", { name: "More link account options" }).click();
+  await page.getByRole("menuitem", { name: "Send bank updates to this server" }).click();
+  // Plaid's sandbox answers slowly when many tests reach it at once.
+  await expect(page.getByText("1 bank sends its updates here")).toBeVisible({ timeout: 30_000 });
+
+  // A bank connected without Link has its webhook only now (docs/api-gaps.md item 17).
+  await page.getByRole("button", { name: "More link account options" }).click();
+  await page.getByRole("menuitem", { name: `Send ${SANDBOX_INSTITUTION_NAME} a test update` }).click();
+  await expect(page.getByText(`Plaid will send ${SANDBOX_INSTITUTION_NAME}'s update shortly`)).toBeVisible({ timeout: 30_000 });
+});

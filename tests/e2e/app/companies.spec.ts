@@ -7,7 +7,7 @@ import { runningGlNode } from "@tests/e2e/settings";
 
 async function fillSignIn(page: Page, values: { nodeUrl: string; ledgerName: string; key: string }) {
   await page.getByLabel("Node URL").fill(values.nodeUrl);
-  await page.getByLabel("Company").fill(values.ledgerName);
+  await page.getByLabel("Company ID").fill(values.ledgerName);
   await page.getByLabel("Key").fill(values.key);
   await page.getByRole("button", { name: "Sign in" }).click();
 }
@@ -59,7 +59,7 @@ test.describe("sign-in", () => {
     const node = runningGlNode();
     await page.goto("/sign-in");
     await fillSignIn(page, { nodeUrl: node.url, ledgerName: uniqueLedgerName("nope"), key: node.operatorKey });
-    await expect(page.getByText("This node has no company by that name.")).toBeVisible();
+    await expect(page.getByText("This node has no company with that ID.")).toBeVisible();
     await expect(page).toHaveURL(/\/sign-in$/);
   });
 
@@ -74,7 +74,7 @@ test.describe("sign-in", () => {
   test("the node and company can be filled in from the address, never the key", async ({ page }) => {
     await page.goto("/sign-in?node=https%3A%2F%2Fledger.example.com&company=acme");
     await expect(page.getByLabel("Node URL")).toHaveValue("https://ledger.example.com");
-    await expect(page.getByLabel("Company")).toHaveValue("acme");
+    await expect(page.getByLabel("Company ID")).toHaveValue("acme");
     await expect(page.getByLabel("Key")).toHaveValue("");
   });
 });
@@ -123,7 +123,7 @@ test.describe("creating a company", () => {
     await page.getByLabel("Your name").fill("Ana Ruiz");
     await page.getByLabel("Operator key").fill(node.operatorKey);
     await page.getByRole("button", { name: "Create" }).click();
-    await expect(page.getByText("A company with that name already exists on this node.")).toBeVisible();
+    await expect(page.getByText("A company with that ID already exists on this node.")).toBeVisible();
 
     await page.getByLabel("Company name").fill(uniqueLedgerName("made"));
     await page.getByLabel("Operator key").fill("not-the-operator-key-0123456789");
@@ -189,7 +189,7 @@ test.describe("the company picker", () => {
     await page.getByRole("menuitem", { name: "New company" }).click();
     const menu = page.getByRole("menu", { name: "Companies" });
     await expect(menu.getByLabel("Node URL")).toHaveValue(first.nodeUrl);
-    await menu.getByLabel("Company", { exact: true }).fill(second.ledgerName);
+    await menu.getByLabel("Company ID", { exact: true }).fill(second.ledgerName);
     await menu.getByLabel("Key").fill(second.key);
     // Adding makes it active and reloads the page under it.
     await Promise.all([page.waitForEvent("load"), menu.getByRole("button", { name: "Add" }).click()]);

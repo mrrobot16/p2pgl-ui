@@ -1,6 +1,7 @@
 import { GrantAccessDocument, MeDocument } from "@/graphql/generated/ledger";
 import { AddLedgerDocument } from "@/graphql/generated/node";
-import { companyInputProblems, hasProblems, makeCompany, type Company, type FieldErrors } from "@/lib/companies/company";
+import { companyInputProblems, hasProblems, labelProblem, makeCompany, type Company, type FieldErrors } from "@/lib/companies/company";
+import { companyWithKeyHolder } from "@/lib/companies/company-store";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { keyHolderFrom, type KeyHolder } from "@/lib/companies/key-holder";
 import { GlNodeError, ledgerEndpointUrl, nodeEndpointUrl, normalizeNodeUrl, requestGraphql } from "@/lib/gl-node/client";
@@ -19,6 +20,8 @@ export type CreateCompanyInput = {
   operatorKey: string;
   /** The name the first person (an admin) is given on the new company. */
   personName: string;
+  /** The Company name (its label): shown wherever the company is named. */
+  label: string;
 };
 
 export type CreateCompanyResult = { ok: true; company: Company } | { ok: false; fieldErrors: FieldErrors; message: string | null };
@@ -26,6 +29,8 @@ export type CreateCompanyResult = { ok: true; company: Company } | { ok: false; 
 export function createCompanyProblems(input: CreateCompanyInput): FieldErrors {
   const problems = companyInputProblems({ nodeUrl: input.nodeUrl, ledgerName: input.ledgerName, apiKey: input.operatorKey }, "node's operator key");
   if (input.personName.trim() === "") problems.personName = "Enter your name.";
+  const nameProblem = labelProblem(input.label);
+  if (nameProblem) problems.label = nameProblem;
   return problems;
 }
 
@@ -57,7 +62,7 @@ export async function createCompany(input: CreateCompanyInput, fetchImplementati
     const added = await requestGraphql(
       { ...operatorEndpoint, url: nodeEndpointUrl(nodeUrl) },
       AddLedgerDocument,
-      { name: ledgerName, newMeshPorts: NEW_MESH_PORTS },
+      { name: ledgerName, newMeshPorts: NEW_MESH_PORTS, label: input.label.trim() },
       fetchImplementation
     );
     if (!added.addLedger.served) {
@@ -65,7 +70,11 @@ export async function createCompany(input: CreateCompanyInput, fetchImplementati
     }
   } catch (error) {
     if (error instanceof GlNodeError && error.code === "LEDGER_EXISTS") {
-      return { ok: false, fieldErrors: { ledgerName: "A company with that name already exists on this node." }, message: null };
+      return { ok: false, fieldErrors: { ledgerName: "A company with that ID already exists on this node." }, message: null };
+    }
+    // Nothing is made when gl-node refuses the name (`INVALID_INPUT`): its words, under the name.
+    if (error instanceof GlNodeError && error.code === "INVALID_INPUT") {
+      return { ok: false, fieldErrors: { label: error.message }, message: null };
     }
     return { ok: false, fieldErrors: {}, message: connectionErrorMessage(error, nodeUrl, "operator") };
   }
@@ -77,8 +86,9 @@ export async function createCompany(input: CreateCompanyInput, fetchImplementati
       { name: input.personName.trim(), role: "ADMIN" },
       fetchImplementation
     );
-    const company = makeCompany({ nodeUrl, ledgerName, apiKey: granted.grantAccess.key });
-    return { ok: true, company: { ...company, keyHolder: await askKeyHolder(company, fetchImplementation) } };
+    const company = { ...makeCompany({ nodeUrl, ledgerName, apiKey: granted.grantAccess.key }), label: input.label.trim() };
+    const keyHolder = await askKeyHolder(company, fetchImplementation);
+    return { ok: true, company: keyHolder ? companyWithKeyHolder(company, keyHolder) : company };
   } catch (error) {
     // Never a silent half state: the ledger exists now, with no key for anyone.
     return {

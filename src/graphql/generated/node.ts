@@ -6,6 +6,7 @@ export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' |
 export type AddLedgerMutationVariables = Exact<{
   name: string;
   newMeshPorts?: string | null | undefined;
+  label?: string | null | undefined;
 }>;
 
 
@@ -14,7 +15,7 @@ export type AddLedgerMutation = { addLedger: { name: string, served: boolean, re
 export type NodeLedgersQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type NodeLedgersQuery = { ledgers: Array<{ name: string, served: boolean, reason: string | null, nodeId: string | null, listenPort: number | null }> };
+export type NodeLedgersQuery = { ledgers: Array<{ name: string, label: string | null, served: boolean, reason: string | null, nodeId: string | null, listenPort: number | null }> };
 
 export type RestartLedgerMutationVariables = Exact<{
   name: string;
@@ -74,8 +75,8 @@ export class TypedDocumentString<TResult, TVariables>
 }
 
 export const AddLedgerDocument = new TypedDocumentString(`
-    mutation AddLedger($name: String!, $newMeshPorts: String) {
-  addLedger(name: $name, newMeshPorts: $newMeshPorts) {
+    mutation AddLedger($name: String!, $newMeshPorts: String, $label: String) {
+  addLedger(name: $name, newMeshPorts: $newMeshPorts, label: $label) {
     name
     served
     reason
@@ -86,6 +87,7 @@ export const NodeLedgersDocument = new TypedDocumentString(`
     query NodeLedgers {
   ledgers {
     name
+    label
     served
     reason
     nodeId

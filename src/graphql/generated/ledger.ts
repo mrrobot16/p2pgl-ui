@@ -204,6 +204,13 @@ export type ChartOfAccountsQueryVariables = Exact<{
 
 export type ChartOfAccountsQuery = { accounts: Array<{ name: string, openedOn: string, closedOn: string | null, currencies: Array<string> }>, balanceSheet: { exact: boolean, assets: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, liabilities: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, equity: Array<{ account: string, balances: Array<{ number: string, currency: string }> }> } };
 
+export type SetCompanyLabelMutationVariables = Exact<{
+  label: string;
+}>;
+
+
+export type SetCompanyLabelMutation = { setLabel: string };
+
 export type JournalEntryFragment = { txid: string, date: string, payee: string | null, narration: string | null, postings: Array<{ account: string, amount: { number: string, currency: string } }> };
 
 export type GrantAccessMutationVariables = Exact<{
@@ -736,6 +743,11 @@ export const ChartOfAccountsDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<ChartOfAccountsQuery, ChartOfAccountsQueryVariables>;
+export const SetCompanyLabelDocument = new TypedDocumentString(`
+    mutation SetCompanyLabel($label: String!) {
+  setLabel(label: $label)
+}
+    `) as unknown as TypedDocumentString<SetCompanyLabelMutation, SetCompanyLabelMutationVariables>;
 export const GrantAccessDocument = new TypedDocumentString(`
     mutation GrantAccess($name: String!, $role: AccessRole!) {
   grantAccess(name: $name, role: $role) {

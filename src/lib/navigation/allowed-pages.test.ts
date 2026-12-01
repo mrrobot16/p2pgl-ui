@@ -31,11 +31,11 @@ describe("pageRefusal", () => {
 });
 
 describe("shownNavigation", () => {
-  test("a read key: no Manage users; Settings opens Node status", () => {
+  test("a read key: no Manage users; Settings opens Company", () => {
     const shown = shownNavigation(READ);
     expect(shown.categories.flatMap((category) => category.items.map((item) => item.label))).toEqual(["Bank Transactions", "Chart of Accounts", "Transactions"]);
-    expect(shown.settingsGroups.flatMap((group) => group.items.map((item) => item.label))).toEqual(["Node status", "Companies"]);
-    expect(shown.settingsLink?.href).toBe("/settings/node");
+    expect(shown.settingsGroups.flatMap((group) => group.items.map((item) => item.label))).toEqual(["Company", "Node status", "Companies"]);
+    expect(shown.settingsLink?.href).toBe("/settings/company");
     expect(shown.firstPage).toEqual({ label: "Bank Transactions", href: "/app/banking" });
   });
 
@@ -52,6 +52,6 @@ describe("shownNavigation", () => {
     const shown = shownNavigation([]);
     expect(shown.categories).toEqual([]);
     expect(shown.railLinks).toEqual([]);
-    expect(shown.settingsLink?.href).toBe("/settings/companies");
+    expect(shown.settingsLink?.href).toBe("/settings/company");
   });
 });

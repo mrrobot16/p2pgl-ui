@@ -135,7 +135,7 @@ test("New key gives the same role a new key; a key that isn't an admin's is told
   const writer = await page.context().newPage();
   await seedCompanies(writer, [{ ...company, key: secondKey }]);
   await writer.goto("/settings");
-  await expect(writer).toHaveURL(/\/settings\/node$/);
+  await expect(writer).toHaveURL(/\/settings\/company$/);
   await expect(writer.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Manage users" })).toHaveCount(0);
   await writer.goto("/settings/users");
   await expect(writer.getByText("Your key can't open this page.")).toBeVisible();

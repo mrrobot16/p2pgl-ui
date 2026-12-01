@@ -1,6 +1,7 @@
 import { MeDocument } from "@/graphql/generated/ledger";
 import { companyInputProblems, hasProblems, makeCompany, type Company, type CompanyInput, type FieldErrors } from "@/lib/companies/company";
 import { connectionErrorMessage, NO_SUCH_COMPANY_MESSAGE } from "@/lib/companies/connection-messages";
+import { companyWithKeyHolder } from "@/lib/companies/company-store";
 import { keyHolderFrom } from "@/lib/companies/key-holder";
 import { GlNodeError, ledgerEndpointUrl, requestGraphql } from "@/lib/gl-node/client";
 
@@ -20,7 +21,7 @@ export async function signIn(input: CompanyInput, fetchImplementation: typeof fe
   const company = makeCompany(input);
   try {
     const answer = await requestGraphql({ url: ledgerEndpointUrl(company.nodeUrl, company.ledgerName), apiKey: company.apiKey }, MeDocument, undefined, fetchImplementation);
-    return { ok: true, company: { ...company, keyHolder: keyHolderFrom(answer.me) } };
+    return { ok: true, company: companyWithKeyHolder(company, keyHolderFrom(answer.me)) };
   } catch (error) {
     // With the operator key, the node says when there's no such company; it
     // belongs under the company's name.

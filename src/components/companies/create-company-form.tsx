@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 
 import { FormButtons } from "@/components/companies/add-company-form";
+import { CompanyNameFields, useCompanyNameDraft, type CompanyNameDraft } from "@/components/companies/company-name-fields";
 import { NewKeyPanel } from "@/components/companies/new-key-panel";
 import { NodeUrlField, startingNodeUrl } from "@/components/companies/node-url-field";
 import { ServerSideCreationHint } from "@/components/companies/server-side-creation-hint";
@@ -27,7 +28,7 @@ type CreateCompanyFormProperties = {
  */
 export function CreateCompanyForm({ size = "lg", initialNodeUrl, onCreated, onCancel }: CreateCompanyFormProperties) {
   const [nodeUrl, setNodeUrl] = useState(() => startingNodeUrl(initialNodeUrl));
-  const [ledgerName, setLedgerName] = useState("");
+  const names = useCompanyNameDraft();
   const [personName, setPersonName] = useState("");
   const [operatorKey, setOperatorKey] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -42,7 +43,7 @@ export function CreateCompanyForm({ size = "lg", initialNodeUrl, onCreated, onCa
     event.preventDefault();
     setBusy(true);
     setMessage(null);
-    const result = await createCompany({ nodeUrl, ledgerName, operatorKey, personName });
+    const result = await createCompany({ nodeUrl, ledgerName: names.ledgerName, label: names.label, operatorKey, personName });
     // The operator key is not needed again; drop it from the form at once.
     setOperatorKey("");
     if (result.ok) {
@@ -57,7 +58,7 @@ export function CreateCompanyForm({ size = "lg", initialNodeUrl, onCreated, onCa
   if (created) {
     return (
       <NewKeyPanel
-        companyName={created.ledgerName}
+        companyName={created.label}
         apiKey={created.apiKey}
         compact={compact}
         onContinue={() => {
@@ -80,12 +81,11 @@ export function CreateCompanyForm({ size = "lg", initialNodeUrl, onCreated, onCa
           compact={compact}
           size={size}
           busy={busy}
-          ledgerName={ledgerName}
+          names={names}
           personName={personName}
           operatorKey={operatorKey}
           fieldErrors={fieldErrors}
           message={message}
-          onLedgerNameChange={setLedgerName}
           onPersonNameChange={setPersonName}
           onOperatorKeyChange={setOperatorKey}
           onCancel={onCancel}
@@ -99,12 +99,11 @@ type CreateFieldsProperties = {
   compact: boolean;
   size: FieldSize;
   busy: boolean;
-  ledgerName: string;
+  names: CompanyNameDraft;
   personName: string;
   operatorKey: string;
   fieldErrors: FieldErrors;
   message: string | null;
-  onLedgerNameChange: (ledgerName: string) => void;
   onPersonNameChange: (personName: string) => void;
   onOperatorKeyChange: (operatorKey: string) => void;
   onCancel?: () => void;
@@ -115,30 +114,18 @@ function CreateFields({
   compact,
   size,
   busy,
-  ledgerName,
+  names,
   personName,
   operatorKey,
   fieldErrors,
   message,
-  onLedgerNameChange,
   onPersonNameChange,
   onOperatorKeyChange,
   onCancel
 }: CreateFieldsProperties) {
   return (
     <>
-      <InputField
-        label="Company name"
-        size={size}
-        autoComplete="off"
-        spellCheck={false}
-        placeholder="acme"
-        hint={compact ? undefined : "Lowercase letters, digits and hyphens; it's the company's name on the node."}
-        disabled={busy}
-        value={ledgerName}
-        error={fieldErrors.ledgerName}
-        onChange={(event) => onLedgerNameChange(event.target.value)}
-      />
+      <CompanyNameFields draft={names} fieldErrors={fieldErrors} size={size} busy={busy} compact={compact} />
       <InputField
         label="Your name"
         size={size}

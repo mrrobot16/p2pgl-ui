@@ -78,9 +78,17 @@ export function withActiveCompany(state: CompanyState, identifier: string): Comp
   return { ...state, activeIdentifier: identifier };
 }
 
-/** Keeps what `me` said of a company's key (or forgets it, with null, to ask again). */
+/**
+ * Keeps what `me` said of a company's key, and the company's name with it
+ * (its Company ID until one is set); null forgets the answer, to ask again,
+ * and keeps the name shown meanwhile.
+ */
 export function withKeyHolder(state: CompanyState, identifier: string, keyHolder: Company["keyHolder"]): CompanyState {
-  return { ...state, companies: state.companies.map((company) => (company.identifier === identifier ? { ...company, keyHolder } : company)) };
+  return { ...state, companies: state.companies.map((company) => (company.identifier === identifier ? companyWithKeyHolder(company, keyHolder) : company)) };
+}
+
+export function companyWithKeyHolder(company: Company, keyHolder: Company["keyHolder"]): Company {
+  return keyHolder ? { ...company, keyHolder, label: keyHolder.label ?? company.ledgerName } : { ...company, keyHolder };
 }
 
 export function activeCompany(state: CompanyState): Company | null {

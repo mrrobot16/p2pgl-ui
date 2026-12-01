@@ -35,7 +35,8 @@ Code: `src/lib/companies/` (the company, its store, sign-in, create),
       the form (the old *Simple* logo is not the brand; maintainer,
       2026-11-25); the panel's text sits on the brand's dark green
 - [x] Heading *Welcome back*, line *Sign in to your books.*
-- [x] **changed:** fields are *Node URL*, *Company* (ledger name) and *Key*
+- [x] **changed:** fields are *Node URL*, *Company ID* (ledger name; *Company*
+      until step 12b) and *Key*
       instead of email and password; *Sign in*, *Signing in…*. The form
       calls one function, `signIn` (`src/lib/companies/sign-in.ts`), so
       entry 013 swaps the form and that function only
@@ -62,7 +63,7 @@ Code: `src/lib/companies/` (the company, its store, sign-in, create),
       running, and that its cors.allowedOrigins includes <this app>.*
 - [x] **3b:** with the node's operator key as the key (it opens every
       company), the node also answers 404 `NO_SUCH_LEDGER` → *This node has
-      no company by that name.* (under *Company*), and 503
+      no company with that ID.* (under *Company ID*), and 503
       `LEDGER_NOT_SERVED` → *That company is on this node but failed to
       start. Its operator can see why in the node's log.*
 - [x] **3b:** a `FORBIDDEN` answer anywhere reads *Your key can't do
@@ -104,8 +105,9 @@ Code: `src/lib/companies/` (the company, its store, sign-in, create),
       storage ends with the tab anyway, so waiting loses nothing)
 
 - [x] Old `/signup` → *Create your company*, *With your node's operator
-      key.*; fields *Node URL*, *Company name* (with a hint on its form),
-      *Your name*, *Operator key* (with a hint that it isn't kept);
+      key.*; fields *Node URL*, *Company name* and *Company ID* (since step
+      12b, `docs/parity/company-label.md`), *Your name*, *Operator key*
+      (with a hint that it isn't kept);
       *Create*, *Creating…*; footer *Already have a company? Sign in*
 - [x] Calls `addLedger(name, newMeshPorts: "4433-4532")` on `/node/graphql`
       (the installer's UDP range, `docs/api-gaps.md` item 6), then

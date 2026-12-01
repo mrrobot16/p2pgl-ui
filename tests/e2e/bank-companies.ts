@@ -22,6 +22,7 @@ export const BANK_COMPANY_NAMES = [
   "bank-roles",
   "bank-login",
   "bank-sandbox",
+  "bank-webhooks",
   "inbox-post",
   "inbox-bulk",
   "inbox-update",
@@ -78,11 +79,21 @@ async function grantAnother(company: TestCompany, personName: string, role: "REA
   return { ...company, key: body.data.grantAccess.key };
 }
 
+/**
+ * Where the webhook company's banks send Plaid's webhooks: an address nobody
+ * serves, which Plaid's sandbox accepts (tried 2026-11-30, docs/api-gaps.md
+ * item 17), so the webhook items can be tested.
+ */
+export const TEST_WEBHOOK_URL = "https://plaid-webhook-probe.invalid/plaid/webhook";
+
+/** The company whose Plaid has a webhook URL; the others have none. */
+export const WEBHOOK_COMPANY: BankCompanyName = "bank-webhooks";
+
 /** Turns Plaid on, in the sandbox, in a company's `ledger.json` (gl-node must be stopped; it reads it at start). */
 export async function enablePlaid(dataDirectory: string, ledgerName: string): Promise<void> {
   const path = join(dataDirectory, "ledgers", ledgerName, "ledger.json");
   const settings = JSON.parse(await readFile(path, "utf8")) as Record<string, unknown>;
-  settings.plaid = { enabled: true, environment: "sandbox" };
+  settings.plaid = { enabled: true, environment: "sandbox", ...(ledgerName === WEBHOOK_COMPANY ? { webhookUrl: TEST_WEBHOOK_URL } : {}) };
   await writeFile(path, JSON.stringify(settings, null, 2), { mode: 0o600 });
 }
 

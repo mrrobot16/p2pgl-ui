@@ -19,7 +19,12 @@ import { useNodeEndpoint } from "@/lib/companies/use-node-endpoint";
 const HEADER_CELL = "h-12 px-4 text-left text-sm font-semibold text-[var(--color-text-global)]";
 const CELL = "px-4 py-3 text-sm text-[var(--color-text-primary)]";
 
-type Panel = { kind: "add" } | { kind: "invite"; company: string } | { kind: "join" } | { kind: "accept" };
+type Panel = { kind: "add" } | { kind: "invite"; company: string; shown: string } | { kind: "join" } | { kind: "accept" };
+
+/** A company as people know it: its name, or its ID until one is set. */
+function shownName(ledger: NodeLedger): string {
+  return ledger.label ?? ledger.name;
+}
 
 /** The operator key, asked when the screen opens (the maintainer, 2026-11-29): held in this page's memory only. */
 function KeyPrompt({ nodeUrl, onOpened }: { nodeUrl: string; onOpened: (session: OperatorSession, ledgers: NodeLedger[]) => void }) {
@@ -78,25 +83,25 @@ export function NodeCompaniesScreen() {
     }
   }
 
-  async function restart(current: OperatorSession, name: string) {
+  async function restart(current: OperatorSession, ledger: NodeLedger) {
     try {
-      await restartLedger(current, name);
-      toast({ variant: "success", title: `${name} restarted` });
+      await restartLedger(current, ledger.name);
+      toast({ variant: "success", title: `${shownName(ledger)} restarted` });
     } catch (error) {
       toast({ variant: "error", title: connectionErrorMessage(error, nodeUrl, "operator") });
     }
     await reload(current);
   }
 
-  async function remove(current: OperatorSession, name: string) {
+  async function remove(current: OperatorSession, ledger: NodeLedger) {
     const confirmed = await requestConfirmation({
-      title: `Remove ${name} from this node?`,
+      title: `Remove ${shownName(ledger)} from this node?`,
       message: "It stops, and its folder moves aside on the server. Its other servers keep their copy.",
       confirmLabel: "Remove"
     });
     if (!confirmed) return;
     try {
-      await removeLedger(current, name);
+      await removeLedger(current, ledger.name);
     } catch (error) {
       toast({ variant: "error", title: connectionErrorMessage(error, nodeUrl, "operator") });
     }
@@ -154,7 +159,10 @@ export function NodeCompaniesScreen() {
             <tbody>
               {ledgers.map((ledger) => (
                 <tr key={ledger.name} className="border-t border-[var(--color-table-divider)] hover:bg-[var(--color-table-row-hover)]">
-                  <td className={`${CELL} truncate text-[var(--color-text-global)]`}>{ledger.name}</td>
+                  <td className={`${CELL} text-[var(--color-text-global)]`}>
+                    <span className="block truncate">{ledger.label ?? ledger.name}</span>
+                    {ledger.label ? <span className="block truncate text-xs text-[var(--color-icon-secondary)]">{ledger.name}</span> : null}
+                  </td>
                   <td className={`${CELL} ${ledger.served ? "" : "text-[var(--color-negative)]"}`}>{ledger.served ? "Served" : `Not served: ${ledger.reason ?? ""}`}</td>
                   <td className={`${CELL} truncate font-mono text-xs`} title={ledger.nodeId ?? undefined}>
                     {ledger.nodeId ?? "—"}
@@ -164,9 +172,9 @@ export function NodeCompaniesScreen() {
                     <DropdownMenu
                       align="right"
                       items={[
-                        { label: "Restart", onSelect: () => void restart(current, ledger.name) },
-                        { label: "Invite a server", onSelect: () => setPanel({ kind: "invite", company: ledger.name }) },
-                        { label: "Remove", onSelect: () => void remove(current, ledger.name) }
+                        { label: "Restart", onSelect: () => void restart(current, ledger) },
+                        { label: "Invite a server", onSelect: () => setPanel({ kind: "invite", company: ledger.name, shown: shownName(ledger) }) },
+                        { label: "Remove", onSelect: () => void remove(current, ledger) }
                       ]}
                       trigger={(attributes) => (
                         <button type="button" {...attributes} aria-label={`Actions, ${ledger.name}`} className="rounded p-1.5 text-[var(--color-icon-secondary)] hover:bg-[var(--color-action-passive-subtle-hover)] hover:text-[var(--color-text-global)]">
@@ -192,7 +200,7 @@ export function NodeCompaniesScreen() {
             }}
           />
         ) : null}
-        {panel?.kind === "invite" ? <InvitePanel session={current} company={panel.company} onClose={() => setPanel(null)} /> : null}
+        {panel?.kind === "invite" ? <InvitePanel session={current} company={panel.company} shownName={panel.shown} onClose={() => setPanel(null)} /> : null}
         {panel?.kind === "join" ? <JoinPanel session={current} onClose={() => setPanel(null)} onJoined={() => void reload(current)} /> : null}
         {panel?.kind === "accept" ? (
           <AcceptPanel

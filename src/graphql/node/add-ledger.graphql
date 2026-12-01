@@ -1,7 +1,7 @@
 # Creates a company's ledger on the node, in a mesh of its own so it signs
 # and can issue people's keys (operator key only).
-mutation AddLedger($name: String!, $newMeshPorts: String) {
-  addLedger(name: $name, newMeshPorts: $newMeshPorts) {
+mutation AddLedger($name: String!, $newMeshPorts: String, $label: String) {
+  addLedger(name: $name, newMeshPorts: $newMeshPorts, label: $label) {
     name
     served
     reason

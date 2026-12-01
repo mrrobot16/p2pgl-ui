@@ -1,4 +1,4 @@
-import { Activity, Banknote, BookOpen, Building2, Database, Landmark, ListOrdered, Server, Settings2, Users, type LucideIcon } from "lucide-react";
+import { Activity, Banknote, BookOpen, Building, Building2, Database, Landmark, ListOrdered, Server, Settings2, Users, type LucideIcon } from "lucide-react";
 
 /** A rail item that is a plain link (Home, Reports, Settings in the old app). */
 export type RailLink = {
@@ -108,6 +108,12 @@ export const SETTINGS_GROUPS: AppCategory[] = [
     label: "Account",
     icon: Users,
     items: [{ label: "Manage users", href: "/settings/users", icon: Users }]
+  },
+  {
+    identifier: "company",
+    label: "Company",
+    icon: Building,
+    items: [{ label: "Company", href: "/settings/company", icon: Building }]
   },
   {
     identifier: "books",

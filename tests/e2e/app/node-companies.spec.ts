@@ -33,8 +33,9 @@ async function enterKey(page: Page, operatorKey: string): Promise<void> {
   await expect(page.getByRole("button", { name: "Add company" })).toBeVisible();
 }
 
+/** A company's row, by its ID (shown alone, or under its name). */
 function row(page: Page, ledgerName: string) {
-  return page.getByRole("row").filter({ has: page.getByRole("cell", { name: ledgerName, exact: true }) });
+  return page.getByRole("row").filter({ has: page.getByRole("cell").first().getByText(ledgerName, { exact: true }) });
 }
 
 async function rowAction(page: Page, ledgerName: string, action: string): Promise<void> {
@@ -77,13 +78,18 @@ test("Add company: the new company's key is shown once, works, and the company i
   const panel = page.getByRole("dialog", { name: "Add company" });
   await panel.getByRole("button", { name: "Save" }).click();
   await expect(panel.getByText("Enter your name.")).toBeVisible();
-  await panel.getByLabel("Company name").fill(ledgerName);
+  await panel.getByLabel("Company name").fill("Olive's Books");
+  // The ID fills itself from the name until it's typed.
+  await expect(panel.getByLabel("Company ID")).toHaveValue("olive-s-books");
+  await panel.getByLabel("Company ID").fill(ledgerName);
   await panel.getByLabel("Your name").fill("Olive Operator");
   await panel.getByRole("button", { name: "Save" }).click();
-  await expect(panel.getByText(`Your key to ${ledgerName}`)).toBeVisible();
+  await expect(panel.getByText("Your key to Olive's Books")).toBeVisible();
   await panel.getByRole("button", { name: "Continue" }).click();
   await expect(panel).toBeHidden();
   await expect(row(page, ledgerName)).toContainText("Served");
+  // The Company column: the name, and the ID under it.
+  await expect(row(page, ledgerName).getByRole("cell").first()).toHaveText(`Olive's Books${ledgerName}`);
 
   const kept = await readStoredCompanies(page);
   const added = kept?.companies.find((stored) => stored.ledgerName === ledgerName);
@@ -94,10 +100,11 @@ test("Add company: the new company's key is shown once, works, and the company i
 
   // A name already on the node.
   await page.getByRole("button", { name: "Add company" }).click();
-  await panel.getByLabel("Company name").fill(ledgerName);
+  await panel.getByLabel("Company name").fill("Another");
+  await panel.getByLabel("Company ID").fill(ledgerName);
   await panel.getByLabel("Your name").fill("Olive Operator");
   await panel.getByRole("button", { name: "Save" }).click();
-  await expect(panel.getByText("A company with that name already exists on this node.")).toBeVisible();
+  await expect(panel.getByText("A company with that ID already exists on this node.")).toBeVisible();
 });
 
 test("Restart says so; Remove asks first, then the company leaves the node", async ({ page }) => {

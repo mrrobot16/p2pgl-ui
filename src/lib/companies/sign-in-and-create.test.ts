@@ -76,7 +76,7 @@ describe("signIn", () => {
       json({ errors: [{ message: 'this node serves no ledger named "nope"', extensions: { code: "NO_SUCH_LEDGER" } }] }, 404)
     ]);
     const result = await signIn({ ...input, ledgerName: "nope" }, fetchImplementation);
-    expect(result).toEqual({ ok: false, fieldErrors: { ledgerName: "This node has no company by that name." }, message: null });
+    expect(result).toEqual({ ok: false, fieldErrors: { ledgerName: "This node has no company with that ID." }, message: null });
   });
 
   test("with the operator key, a company that failed to start says so", async () => {
@@ -101,13 +101,13 @@ describe("signIn", () => {
 });
 
 describe("createCompany", () => {
-  const input = { nodeUrl: "https://ledger.example.com", ledgerName: "acme", operatorKey: "operator-key", personName: "Ana Ruiz" };
+  const input = { nodeUrl: "https://ledger.example.com", ledgerName: "acme", operatorKey: "operator-key", personName: "Ana Ruiz", label: " Acme Books, LLC " };
 
   test("adds the ledger in a mesh of its own, then grants its creator an admin key with the operator key", async () => {
     const { fetchImplementation, requests } = scriptedFetch([
       json({ data: { addLedger: { name: "acme", served: true, reason: null } } }),
       json({ data: { grantAccess: { userId: "u_1", name: "Ana Ruiz", role: "ADMIN", key: "ana-key" } } }),
-      json({ data: { me: { ledger: "acme", label: null, fiscalYearStart: null, role: "ADMIN", userId: "u_1", name: "Ana Ruiz", expires: null, allowedFields: ["accessList"] } } })
+      json({ data: { me: { ledger: "acme", label: "Acme Books, LLC", fiscalYearStart: null, role: "ADMIN", userId: "u_1", name: "Ana Ruiz", expires: null, allowedFields: ["accessList"] } } })
     ]);
     const result = await createCompany(input, fetchImplementation);
 
@@ -115,6 +115,7 @@ describe("createCompany", () => {
     if (result.ok) {
       expect(result.company.apiKey).toBe("ana-key");
       expect(result.company.keyHolder?.name).toBe("Ana Ruiz");
+      expect(result.company.label).toBe("Acme Books, LLC");
     }
     expect(requests.map((request) => request.url)).toEqual([
       "https://ledger.example.com/node/graphql",
@@ -122,8 +123,26 @@ describe("createCompany", () => {
       "https://ledger.example.com/ledgers/acme/graphql"
     ]);
     expect(requests.map((request) => request.apiKey)).toEqual(["operator-key", "operator-key", "ana-key"]);
-    expect(requests[0].variables).toEqual({ name: "acme", newMeshPorts: NEW_MESH_PORTS });
+    expect(requests[0].variables).toEqual({ name: "acme", newMeshPorts: NEW_MESH_PORTS, label: "Acme Books, LLC" });
     expect(requests[1].variables).toEqual({ name: "Ana Ruiz", role: "ADMIN" });
+  });
+
+  test("a name gl-node refuses is under the name, and nothing is made", async () => {
+    const { fetchImplementation, requests } = scriptedFetch([json({ data: null, errors: [{ message: "the label must be 1 to 100 characters", extensions: { code: "INVALID_INPUT" } }] })]);
+    expect(await createCompany({ ...input, label: "x".repeat(101) }, fetchImplementation)).toEqual({
+      ok: false,
+      fieldErrors: { label: "the label must be 1 to 100 characters" },
+      message: null
+    });
+    expect(requests).toHaveLength(1);
+  });
+
+  test("an empty name is refused before anything is sent", async () => {
+    const { fetchImplementation, requests } = scriptedFetch([]);
+    const result = await createCompany({ ...input, label: " " }, fetchImplementation);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.fieldErrors.label).toBe("Enter the company's name.");
+    expect(requests).toHaveLength(0);
   });
 
   test("a me that can't be asked leaves the key holder for the app to ask", async () => {
@@ -150,7 +169,7 @@ describe("createCompany", () => {
     const { fetchImplementation, requests } = scriptedFetch([json({ data: null, errors: [{ message: "exists", extensions: { code: "LEDGER_EXISTS" } }] })]);
     expect(await createCompany(input, fetchImplementation)).toEqual({
       ok: false,
-      fieldErrors: { ledgerName: "A company with that name already exists on this node." },
+      fieldErrors: { ledgerName: "A company with that ID already exists on this node." },
       message: null
     });
     expect(requests).toHaveLength(1);

@@ -38,8 +38,8 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 
 - [x] Columns *Company*, *Status* (*Served* / *Not served: <reason>*),
       *Node id*, *P2P port*, *Action*; by name
-- [ ] A company's label: **waiting:** `label` on `addLedger` and
-      `LedgerInfo` (later than 0.5.0)
+- [x] A company's label: its name, the Company ID under it (step 12b,
+      `docs/parity/company-label.md`)
 - [x] Row menu: *Restart* (toast *<company> restarted*), *Invite a
       server*, *Remove*
 - [x] *Remove* asks first: *Remove <company> from this node?* / *It stops,
@@ -48,7 +48,8 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 
 ## The panels (the old side panel)
 
-- [x] *Add company*: *Company name*, *Your name*; the company and its first
+- [x] *Add company*: *Company name*, *Company ID* (step 12b), *Your name*;
+      the company and its first
       admin (Create company's checks and refusals), then *Your key to
       <company>* shown once with *Copy*; *Continue* keeps the company in
       the company picker beside the open one, which stays open

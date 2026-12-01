@@ -54,7 +54,7 @@ export function AddCompanyForm({ size = "lg", initialNodeUrl, initialLedgerName 
     <form noValidate onSubmit={handleSubmit} className={`flex flex-col text-left ${compact ? "gap-2" : "gap-4"}`}>
       <NodeUrlField size={size} autoFocus={compact} disabled={busy} value={nodeUrl} error={fieldErrors.nodeUrl} onChange={setNodeUrl} />
       <InputField
-        label="Company"
+        label="Company ID"
         size={size}
         autoComplete="off"
         spellCheck={false}

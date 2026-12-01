@@ -12,7 +12,7 @@ describe("connectionErrorMessage", () => {
 
   test("the operator key's two extra answers get plain words, not the node's", () => {
     const missing = new GlNodeError("graphql", 'this node serves no ledger named "nope"', { status: 404, code: "NO_SUCH_LEDGER" });
-    expect(connectionErrorMessage(missing, NODE, "operator")).toBe("This node has no company by that name.");
+    expect(connectionErrorMessage(missing, NODE, "operator")).toBe("This node has no company with that ID.");
     const notServed = new GlNodeError("graphql", 'ledger "acme" is not served: bad config', { status: 503, code: "LEDGER_NOT_SERVED" });
     expect(connectionErrorMessage(notServed, NODE, "operator")).toBe("That company is on this node but failed to start. Its operator can see why in the node's log.");
   });

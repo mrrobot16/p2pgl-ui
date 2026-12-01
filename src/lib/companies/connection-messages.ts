@@ -4,7 +4,7 @@ import { GlNodeError } from "@/lib/gl-node/client";
 export const FORBIDDEN_MESSAGE = "Your key can't do this.";
 
 /** 404 `NO_SUCH_LEDGER`: only the operator key gets it (a person's key gets 401). */
-export const NO_SUCH_COMPANY_MESSAGE = "This node has no company by that name.";
+export const NO_SUCH_COMPANY_MESSAGE = "This node has no company with that ID.";
 
 /** 503 `LEDGER_NOT_SERVED`: the company exists but failed to start (operator key only). */
 export const COMPANY_NOT_SERVED_MESSAGE = "That company is on this node but failed to start. Its operator can see why in the node's log.";
