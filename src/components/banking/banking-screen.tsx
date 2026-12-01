@@ -14,14 +14,17 @@ import { replaceReportQuery } from "@/components/reports/report-filters";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, type DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/components/ui/toast/toast-context";
 import { bankCards, bankName, importTargets, postedBalances, type BankCard, type ConnectedBank } from "@/lib/banking/banks";
 import { waitingCounts } from "@/lib/banking/inbox";
 import { loadBanking, type BankingData } from "@/lib/banking/inbox-load";
+import { savedMessage } from "@/lib/accounts/account-messages";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { useAllows } from "@/lib/companies/use-key-holder";
 import { GlNodeError } from "@/lib/gl-node/client";
 import { useLedgerLoad, type LedgerLoad } from "@/lib/gl-node/use-ledger-load";
+import { sendLedgerRequests } from "@/lib/gl-node/use-ledger-query";
 import { todayIsoDate } from "@/lib/reports/dates";
 
 const PATH = "/app/banking";
@@ -39,6 +42,7 @@ const loadScreen: LedgerLoad<BankingData> = (send, asked) => {
 const loadBankInbox = () => import("@/components/banking/bank-inbox").then((loaded) => loaded.BankInbox);
 const BankInbox = dynamic(loadBankInbox, { ssr: false, loading: () => <Skeleton className="h-64 w-full rounded" /> });
 const BankAccountsPanel = dynamic(() => import("@/components/banking/bank-accounts-panel").then((loaded) => loaded.BankAccountsPanel), { ssr: false });
+const AccountPanel = dynamic(() => import("@/components/accounts/account-panel").then((loaded) => loaded.AccountPanel), { ssr: false });
 
 /** A node that doesn't hold this company's banks refuses every bank field so. */
 function isPlaidOff(error: unknown): boolean {
@@ -108,6 +112,7 @@ function BankingContent() {
   const searchParameters = useSearchParams();
   const { active } = useCompanies();
   const allows = useAllows();
+  const { toast } = useToast();
   const loaded = useLedgerLoad(loadScreen, JSON.stringify({ at: todayIsoDate(), withInbox: allows("bankInbox") }), { keepPrevious: true });
   const answer = { data: loaded.data?.figures ?? null, error: loaded.error, retry: loaded.retry };
   const actions = useBankActions(answer.retry);
@@ -115,6 +120,8 @@ function BankingContent() {
   const inboxActions = useInboxActions(answer.retry, () => undefined);
   const [busy, setBusy] = useState(false);
   const [panelItemId, setPanelItemId] = useState<string | null>(null);
+  // *+ Add new* from the bank panel: the type to open, and where the new account goes.
+  const [adding, setAdding] = useState<{ type: "bank" | "credit-card"; choose: (fullName: string) => void } | null>(null);
   useEffect(() => {
     void loadBankInbox();
   }, []);
@@ -274,7 +281,33 @@ function BankingContent() {
       />
       {body}
       {panelBank && answer.data ? (
-        <BankAccountsPanel key={panelBank.itemId} bank={panelBank} targets={importTargets(answer.data.accounts)} onClose={() => setPanelItemId(null)} onSave={(drafts) => actions.saveMappings(panelBank, drafts)} />
+        <BankAccountsPanel
+          key={panelBank.itemId}
+          bank={panelBank}
+          targets={importTargets(answer.data.accounts)}
+          onClose={() => setPanelItemId(null)}
+          onSave={(drafts) => actions.saveMappings(panelBank, drafts)}
+          onAddAccount={allows("openAccount") ? (type, choose) => setAdding({ type, choose }) : undefined}
+        />
+      ) : null}
+      {adding && answer.data ? (
+        <AccountPanel
+          mode={{ kind: "new", type: adding.type, detailType: adding.type === "bank" ? "Checking" : "Credit Card" }}
+          accounts={answer.data.accounts}
+          ask={async (operation, variables) => {
+            if (!active) throw new Error("No company is open.");
+            const [result] = await sendLedgerRequests(active, [{ operation, variables }], new AbortController().signal);
+            return result;
+          }}
+          describe={(error) => connectionErrorMessage(error, active?.nodeUrl ?? "")}
+          onClose={() => setAdding(null)}
+          onSaved={(fullName) => {
+            adding.choose(fullName);
+            setAdding(null);
+            toast({ variant: "success", title: savedMessage(fullName, true) });
+            answer.retry();
+          }}
+        />
       ) : null}
     </>
   );

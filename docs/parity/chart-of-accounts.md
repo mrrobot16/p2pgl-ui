@@ -48,8 +48,7 @@ read-only stage.
 - [ ] *Reconcile Dashboard*: **waiting:** reconciliation (after 014)
 - [x] *Clean up* ▾: **left out** (toast *Clean up isn't available yet*)
 - [x] *Run report*: **left out** (toast)
-- [ ] *New account* split button and *Import accounts*: **later**
-      (and **waiting:** account categories for the type field)
+- [x] *New account*: step 14 (below); *Import accounts*: **left out**
 
 ## Toolbar
 
@@ -57,8 +56,7 @@ read-only stage.
       holds the text, any case, with the rows above them for where they sit
       (their sums stay the whole chart's). **changed:** the placeholder says
       *name* only; *or number* waits for account codes (011 unit 3)
-- [ ] *Filter by account type* (All + the 13 types): **waiting:** account
-      categories; left out until then (the maintainer, 2026-11-28)
+- [x] *Filter by account type* (All + the types): step 14 (below)
 - [ ] *-- Default Account Filter --* (the RightTool presets, stored in
       localStorage `newgl:chart-default-filter`): **waiting:** account
       categories and detail types
@@ -83,9 +81,8 @@ read-only stage.
       Equity, Income, Expenses) is a row of its own above its accounts, in
       bold: the old app's names had no root, ours start with it, and with
       no account type yet the root is what tells two *Other* accounts apart
-- [ ] *Account type* (with the sort arrow): **waiting:** account
-      categories; blank until then (the maintainer, 2026-11-28)
-- [ ] *Detail type*: **waiting:** account detail types; blank until then
+- [x] *Account type* and *Detail type*: step 14 (below); blank for an
+      account without them. The sort arrow: **later**
 - [x] *Currency* (QuickBooks): the account's currencies (`USD`, `USD,
       EUR`), *Any* when it takes any; blank on a row that is no account
       (the maintainer, 2026-11-28)
@@ -139,3 +136,124 @@ read-only stage.
       filter by name; collapse and expand; new window and full screen.
       Budgets on the 10,000-entry company: one request; 231.4 KB first-load
       JavaScript. Run against a debug gl-node build
+
+## Step 14: accounts on gl-node 0.6.0 (write)
+
+Checklist written 2026-11-30 with the maintainer's answers (2026-11-30: one
+name, made from what's typed, never renamed; *As of* on every new account;
+*Make inactive* refused while a balance sheet account holds money; one,
+several or any currency); the wording below approved 2026-11-30.
+
+QuickBooks' *New account* panel (`chart-of-accounts-new-account-panel.png`)
+in the old app's look (its `add-account-modal.tsx`, the 640px side panel,
+and its list of QuickBooks' 15 account types and their detail types).
+gl-node: `openAccount(name, date, currencies, metadata)`,
+`updateAccount(name, metadata)` (only the keys given change; empty clears
+one), `closeAccount(name, date)`, `accounts { metadata }`, and
+`appendTransaction` for an opening balance. The account's metadata, all
+`ui-` keys: `ui-id` (a UUID, given when it opens), `ui-type` (the type's
+key: `bank`, `credit-card`, …), `ui-detail-type` (the detail type's words),
+`ui-description`. Every change needs a key whose `allowedFields` lists it
+(write keys and up); without it, the buttons and menus aren't shown.
+
+### New account (`New account`, top right)
+
+- [x] The side panel *New account*, fields in QuickBooks' order:
+  - *Account name\**: under it *Full name: Expenses:Office-Supplies*, kept
+    up to date. The name is made from what's typed: accents dropped, every
+    run of other characters a hyphen, the first letter a capital
+    (Beancount's form). *Enter the account's name.*; *Use letters or digits
+    in the name.*; *There's already an account named <full name>.* (closed
+    ones included: a name is never used twice; one differing only in case
+    counts as taken, as nobody could tell the two apart)
+  - *Account type\**: QuickBooks' 15 types under *Asset*, *Liability*,
+    *Equity*, *Income*, *Expense*, each with its one-line description; the
+    type decides the name's root (Bank → `Assets`, Credit Card →
+    `Liabilities`, Cost of Goods Sold → `Expenses`, …)
+  - *Detail type\**: the type's list (QuickBooks' own), its first chosen
+  - *Make this a subaccount*, then *Parent account*: the open accounts
+    under the same root
+  - *Opening balance* (balance sheet types only) and *As of* (every type,
+    today by default), with *We'll start tracking from 03/01/2026
+    onwards.*; the account opens on that date, and entries before it can't
+    use it
+  - *Currency*: the currencies the books' accounts use, each a checkbox
+    (the most used one ticked; *USD* for empty books), *Another currency*
+    (a code such as `CAD`, added to the list), and *Any currency*, which
+    clears the others. An opening balance is in one of the ticked ones,
+    chosen beside it
+  - *Description*
+- [x] The preview, as QuickBooks: *Balance Sheet* or *Profit and Loss*,
+      *Active accounts as of <today>*, the root's open accounts with the
+      new one marked *New account preview*, in place
+- [x] *Cancel* / *Save*; toast *<Account> created*
+- [x] Save opens the account (`openAccount`, on *As of*, with its
+      currencies, none for any, and its metadata). With an opening balance:
+      `Equity:Opening-Balances` opens on *As of* too if it isn't there, and
+      the entry *Opening balance* is written on that date: the amount to
+      the account (an asset's as a debit; a liability's or equity's as a
+      credit), the other side to `Equity:Opening-Balances`. If the account
+      opens but the entry is refused: *<Account> was opened, but its
+      opening balance wasn't booked: <why>. Enter it as a journal entry.*
+- [x] **Left out:** *Lock account* (nothing backs it), QuickBooks' *Save* ▾
+      (*Save and new*), *Video tutorials*, *Import accounts*
+
+### The row menu (▾ in a new *Action* column)
+
+- [x] *Edit*: the same panel, *Edit account*. *Account name* read-only,
+      with *An account's name can't be changed: every entry uses it.*;
+      *Account type* among those of the same root; *Detail type*;
+      *Description*. No opening balance, date or currency. *Save changes*:
+      `updateAccount` with the keys that changed (an emptied description
+      clears it); toast *Changes saved*. An account made outside the app,
+      with no type, gets one here
+- [x] *Create subaccount*: *New account* with *Make this a subaccount*
+      ticked, the parent chosen, and its type and detail type copied
+- [x] *Make inactive*:
+  - a balance sheet account holding money today (any currency): refused,
+    *<Account> still holds $1,150.00. Move it to another account first.*
+  - one with open subaccounts: refused, *Make its subaccounts inactive
+    first.*
+  - otherwise asks *Make <Account> inactive?* / *It closes today and leaves
+    the chart. Its entries stay in the books.* [*Make inactive*];
+    `closeAccount` dated today; toast *<Account> is inactive*
+- [x] *View register* and *Run report*: steps 15 and 16; *Reconcile*:
+      **waiting:** reconciliation; showing inactive accounts and *Make
+      active*: **later**
+
+### The chart
+
+- [x] *Account type*: the type's name (*Bank*, *Credit Card*, …); blank for
+      an account without one
+- [x] *Detail type*: the detail type's words; blank without one
+- [x] *Filter by account type*: *All* and the 15 types; an account without
+      a type shows under *All* only
+- [x] The *Action* column with ▾, for keys that may change accounts
+
+### Bank Transactions
+
+- [x] The *Import to* list's *+ Add new* (QuickBooks): *New account* with
+      *Bank* chosen (*Credit Card* for a credit account), and once saved,
+      the new account in that row's *Import to*
+
+### Proof
+
+- [x] bun test: names from what's typed (accents, other characters, a
+      capital, taken whatever the case), currency codes and the most used
+      one, the types and their roots, the metadata kept and what changed,
+      the save flow (Opening Balance Equity opened once, a debit for an
+      asset and a credit for a liability, any currency, refusals before
+      and after the account opens), Make inactive's refusals, the type
+      filter
+- [x] Playwright, each on a company of its own: New account's full name,
+      As of, preview, type and description in metadata and its UUID, a
+      taken name and one with no letters; opening balances for a bank and
+      a card against Opening Balance Equity; another currency and Any
+      currency; Edit within the root (an account made outside the app gets
+      a type), the type filter; Create subaccount; Make inactive refused
+      while it holds money, then a closed subaccount whose name can't be
+      used again; a read key's chart; on Bank Transactions, *+ Add new*
+      choosing the new account in the row. Budget: the chart 244.5 KB
+      first-load JavaScript (6.8 KB more: the type list for its column and
+      filter; the panel loads on a click), Bank Transactions 248.9 KB
+      (0.2 KB more)

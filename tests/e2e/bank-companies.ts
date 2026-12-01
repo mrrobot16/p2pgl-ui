@@ -23,6 +23,7 @@ export const BANK_COMPANY_NAMES = [
   "bank-login",
   "bank-sandbox",
   "bank-webhooks",
+  "bank-new-account",
   "inbox-post",
   "inbox-bulk",
   "inbox-update",

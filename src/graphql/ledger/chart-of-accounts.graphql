@@ -7,6 +7,10 @@ query ChartOfAccounts($at: Date!) {
     openedOn
     closedOn
     currencies
+    metadata {
+      key
+      value
+    }
   }
   balanceSheet(at: $at) {
     exact

@@ -187,3 +187,27 @@ test("a node with a webhook URL: Send bank updates to this server, then a test u
   await page.getByRole("menuitem", { name: `Send ${SANDBOX_INSTITUTION_NAME} a test update` }).click();
   await expect(page.getByText(`Plaid will send ${SANDBOX_INSTITUTION_NAME}'s update shortly`)).toBeVisible({ timeout: 30_000 });
 });
+
+test("the Import to list's + Add new opens New account as a bank, and chooses the new account", async ({ page }) => {
+  const company = companyFor("bank-new-account");
+  await connectSandboxBank(company);
+  await openBanking(page, company.admin);
+  await page.getByRole("button", { name: "Choose accounts" }).click();
+  const panel = page.getByRole("dialog", { name: `${SANDBOX_INSTITUTION_NAME} accounts` });
+  await panel.getByLabel("Import to, Plaid Checking ••0000").click();
+  await page.getByRole("button", { name: "+ Add new" }).click();
+
+  const newAccount = page.getByRole("dialog", { name: "New account" });
+  await expect(newAccount.getByLabel("Account type*", { exact: true })).toHaveValue("Bank");
+  await expect(newAccount.getByLabel("Detail type*", { exact: true })).toHaveValue("Checking");
+  await newAccount.getByLabel("Account name*").fill("Platypus Checking");
+  await newAccount.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Platypus-Checking created")).toBeVisible();
+  await expect(newAccount).toBeHidden();
+
+  await expect(panel.getByLabel("Import to, Plaid Checking ••0000")).toHaveValue("Assets › Platypus-Checking");
+  await panel.getByRole("button", { name: "Save" }).click();
+  await expect(panel).toBeHidden();
+  const banks = await banksOnNode(company.admin);
+  expect(banks[0].accounts.find((account) => account.name === "Plaid Checking")?.ledgerAccount).toBe("Assets:Platypus-Checking");
+});

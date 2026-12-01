@@ -73,8 +73,8 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 - [x] *Refresh accounts* (`refreshBankAccounts`): accounts the bank added
       since show up, not imported; chosen ones keep their choice; the panel
       opens on them
-- [ ] Opening a ledger account from the panel (QuickBooks' *+ Add new*):
-      **later**, with opening accounts (`openAccount`)
+- [x] Opening a ledger account from the panel (QuickBooks' *+ Add new*):
+      built in step 14 (`docs/parity/chart-of-accounts.md`)
 
 ## Disconnecting
 

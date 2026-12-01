@@ -1,4 +1,6 @@
 import type { ChartOfAccountsQuery } from "@/graphql/generated/ledger";
+import { accountDetails } from "@/lib/accounts/account-details";
+import type { AccountTypeKey } from "@/lib/accounts/account-types";
 import { addAmounts, type Amounts } from "@/lib/money/amounts";
 
 export type ChartAccount = ChartOfAccountsQuery["accounts"][number];
@@ -115,16 +117,18 @@ export function visibleRows(rows: readonly ChartRow[], collapsedNames: ReadonlyS
 }
 
 /**
- * The rows whose account name holds `text` (any case), with the rows
- * above them for where they sit; every row for no text. Sums stay those
- * of the whole chart.
+ * The rows whose account name holds `text` (any case) and, when one is
+ * chosen, whose account is of `type`, with the rows above them for where
+ * they sit; every row for neither. Sums stay those of the whole chart.
+ * An account without a type shows under no type, only under *All*.
  */
-export function filterRows(rows: readonly ChartRow[], text: string): ChartRow[] {
+export function filterRows(rows: readonly ChartRow[], text: string, type: AccountTypeKey | null = null): ChartRow[] {
   const wanted = text.trim().toLowerCase();
-  if (wanted === "") return [...rows];
+  if (wanted === "" && type === null) return [...rows];
   const kept = new Set<string>();
   for (const row of rows) {
     if (row.account === null || !row.name.toLowerCase().includes(wanted)) continue;
+    if (type !== null && accountDetails(row.account.metadata).type !== type) continue;
     const parts = row.name.split(":");
     parts.forEach((unused, index) => kept.add(parts.slice(0, index + 1).join(":")));
   }

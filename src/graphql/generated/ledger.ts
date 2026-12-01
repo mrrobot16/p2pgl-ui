@@ -84,6 +84,32 @@ export type TransactionInput = {
   tags?: Array<string>;
 };
 
+export type OpenAccountMutationVariables = Exact<{
+  name: string;
+  date: string;
+  currencies?: Array<string> | string | null | undefined;
+  metadata?: Array<MetadataInput> | MetadataInput | null | undefined;
+}>;
+
+
+export type OpenAccountMutation = { openAccount: boolean };
+
+export type UpdateAccountMutationVariables = Exact<{
+  name: string;
+  metadata: Array<MetadataInput> | MetadataInput;
+}>;
+
+
+export type UpdateAccountMutation = { updateAccount: boolean };
+
+export type CloseAccountMutationVariables = Exact<{
+  name: string;
+  date: string;
+}>;
+
+
+export type CloseAccountMutation = { closeAccount: boolean };
+
 export type BalanceSheetFiguresFragment = { at: string, exact: boolean, assets: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, liabilities: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, equity: Array<{ account: string, balances: Array<{ number: string, currency: string }> }> };
 
 export type ConnectSandboxBankMutationVariables = Exact<{ [key: string]: never; }>;
@@ -202,7 +228,7 @@ export type ChartOfAccountsQueryVariables = Exact<{
 }>;
 
 
-export type ChartOfAccountsQuery = { accounts: Array<{ name: string, openedOn: string, closedOn: string | null, currencies: Array<string> }>, balanceSheet: { exact: boolean, assets: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, liabilities: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, equity: Array<{ account: string, balances: Array<{ number: string, currency: string }> }> } };
+export type ChartOfAccountsQuery = { accounts: Array<{ name: string, openedOn: string, closedOn: string | null, currencies: Array<string>, metadata: Array<{ key: string, value: string }> }>, balanceSheet: { exact: boolean, assets: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, liabilities: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, equity: Array<{ account: string, balances: Array<{ number: string, currency: string }> }> } };
 
 export type SetCompanyLabelMutationVariables = Exact<{
   label: string;
@@ -504,6 +530,26 @@ export const TransactionEntryFragmentDoc = new TypedDocumentString(`
   }
 }
     `, {"fragmentName":"TransactionEntry"}) as unknown as TypedDocumentString<TransactionEntryFragment, unknown>;
+export const OpenAccountDocument = new TypedDocumentString(`
+    mutation OpenAccount($name: String!, $date: Date!, $currencies: [String!], $metadata: [MetadataInput!]) {
+  openAccount(
+    name: $name
+    date: $date
+    currencies: $currencies
+    metadata: $metadata
+  )
+}
+    `) as unknown as TypedDocumentString<OpenAccountMutation, OpenAccountMutationVariables>;
+export const UpdateAccountDocument = new TypedDocumentString(`
+    mutation UpdateAccount($name: String!, $metadata: [MetadataInput!]!) {
+  updateAccount(name: $name, metadata: $metadata)
+}
+    `) as unknown as TypedDocumentString<UpdateAccountMutation, UpdateAccountMutationVariables>;
+export const CloseAccountDocument = new TypedDocumentString(`
+    mutation CloseAccount($name: String!, $date: Date!) {
+  closeAccount(name: $name, date: $date)
+}
+    `) as unknown as TypedDocumentString<CloseAccountMutation, CloseAccountMutationVariables>;
 export const ConnectSandboxBankDocument = new TypedDocumentString(`
     mutation ConnectSandboxBank {
   connectSandboxBank {
@@ -723,6 +769,10 @@ export const ChartOfAccountsDocument = new TypedDocumentString(`
     openedOn
     closedOn
     currencies
+    metadata {
+      key
+      value
+    }
   }
   balanceSheet(at: $at) {
     exact

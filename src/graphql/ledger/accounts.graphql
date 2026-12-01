@@ -1,0 +1,15 @@
+# Chart of accounts changes (docs/parity/chart-of-accounts.md, step 14):
+# opening an account with its metadata, changing its metadata, closing it.
+# An opening balance is a journal entry (AppendJournalEntry).
+
+mutation OpenAccount($name: String!, $date: Date!, $currencies: [String!], $metadata: [MetadataInput!]) {
+  openAccount(name: $name, date: $date, currencies: $currencies, metadata: $metadata)
+}
+
+mutation UpdateAccount($name: String!, $metadata: [MetadataInput!]!) {
+  updateAccount(name: $name, metadata: $metadata)
+}
+
+mutation CloseAccount($name: String!, $date: Date!) {
+  closeAccount(name: $name, date: $date)
+}

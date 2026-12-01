@@ -16,6 +16,12 @@ type BankAccountsPanelProperties = {
   onClose: () => void;
   /** Sends the changes; resolves with null when all went through, else what to say. */
   onSave: (drafts: Record<string, MappingDraft>) => Promise<string | null>;
+  /**
+   * The *Import to* list's *+ Add new* (QuickBooks), for a key that may open
+   * accounts: opens *New account* as a bank or credit card, and hands back
+   * the new account's name, to choose it in that row.
+   */
+  onAddAccount?: (type: "bank" | "credit-card", choose: (fullName: string) => void) => void;
 };
 
 /**
@@ -23,7 +29,7 @@ type BankAccountsPanelProperties = {
  * the ledger account it imports to (*Not imported* until one is chosen)
  * and the first date imported. *Save* sends what changed.
  */
-export function BankAccountsPanel({ bank, targets, onClose, onSave }: BankAccountsPanelProperties) {
+export function BankAccountsPanel({ bank, targets, onClose, onSave, onAddAccount }: BankAccountsPanelProperties) {
   const [drafts, setDrafts] = useState(() => draftsOf(bank));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,6 +83,8 @@ export function BankAccountsPanel({ bank, targets, onClose, onSave }: BankAccoun
                   size="sm"
                   allowCustomValue={false}
                   inputAttributes={{ "aria-label": `Import to, ${label}` }}
+                  onAddNew={onAddAccount ? () => onAddAccount(account.type === "credit" ? "credit-card" : "bank", (ledgerAccount) => update(account.accountId, { ledgerAccount })) : undefined}
+                  addNewLabel="+ Add new"
                 />
                 <InputField
                   label="Import from"

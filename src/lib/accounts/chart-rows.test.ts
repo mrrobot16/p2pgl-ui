@@ -5,7 +5,7 @@ import { balancesByAccount, chartRows, filterRows, visibleRows, type ChartAccoun
 const usd = (number: string) => ({ number, currency: "USD" });
 
 function account(name: string, currencies: string[] = ["USD"], closedOn: string | null = null): ChartAccount {
-  return { name, openedOn: "2026-01-01", closedOn, currencies };
+  return { name, openedOn: "2026-01-01", closedOn, currencies, metadata: [] };
 }
 
 const ACCOUNTS = [
@@ -106,5 +106,19 @@ describe("visibleRows and filterRows", () => {
     expect(filtered[0].balance).toEqual([usd("1050.5")]);
     expect(filterRows(rows, "  ")).toHaveLength(rows.length);
     expect(filterRows(rows, "nothing like it")).toEqual([]);
+  });
+});
+
+describe("filterRows by account type", () => {
+  test("the accounts of the type, with the rows above them; one without a type shows under All only", () => {
+    const typed = [
+      { ...account("Assets:Bank:Checking"), metadata: [{ key: "ui-type", value: "bank" }] },
+      { ...account("Assets:Cash"), metadata: [{ key: "ui-type", value: "other-current-asset" }] },
+      account("Assets:Bank")
+    ];
+    const rows = chartRows(typed, new Map(), true);
+    expect(filterRows(rows, "", "bank").map((row) => row.name)).toEqual(["Assets", "Assets:Bank", "Assets:Bank:Checking"]);
+    expect(filterRows(rows, "cash", "bank")).toEqual([]);
+    expect(filterRows(rows, "", null)).toHaveLength(rows.length);
   });
 });

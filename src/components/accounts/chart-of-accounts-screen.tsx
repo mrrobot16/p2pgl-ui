@@ -1,23 +1,36 @@
 "use client";
 
 import { ChevronDown, ChevronLeft, ChevronRight, Maximize, Search, SquareArrowOutUpRight } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useState, type ReactNode } from "react";
 
+import type { AccountPanelMode } from "@/components/accounts/account-panel";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
+import { requestConfirmation } from "@/components/ui/confirm-dialog";
+import { DropdownMenu, type DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { FilterSelect } from "@/components/ui/filter-select";
 import { InputField } from "@/components/ui/input-field";
 import { useToast } from "@/components/ui/toast/toast-context";
-import { ChartOfAccountsDocument } from "@/graphql/generated/ledger";
+import { ChartOfAccountsDocument, CloseAccountDocument } from "@/graphql/generated/ledger";
+import { inactiveRefusal, type LedgerAsk } from "@/lib/accounts/account-changes";
+import { savedMessage, shortName } from "@/lib/accounts/account-messages";
+import { accountDetails } from "@/lib/accounts/account-details";
+import { ACCOUNT_TYPE_GROUPS, accountType, type AccountTypeKey } from "@/lib/accounts/account-types";
 import { balancesByAccount, chartRows, filterRows, visibleRows, type ChartRow } from "@/lib/accounts/chart-rows";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
-import { useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
+import { useAllows } from "@/lib/companies/use-key-holder";
+import { sendLedgerRequests, useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
 import { negateAmounts } from "@/lib/money/amounts";
 import { formatAmount } from "@/lib/money/format-amount";
 import { todayIsoDate } from "@/lib/reports/dates";
 import { useCollapsedNames } from "@/lib/reports/use-collapsed-names";
 
-const COLUMN_COUNT = 6;
+// The panel opens on a click, so its code (the types, the form) waits for one (the performance skill).
+const AccountPanel = dynamic(() => import("@/components/accounts/account-panel").then((loaded) => loaded.AccountPanel), { ssr: false });
+
+const COLUMN_COUNT = 7;
 const HEADER_CELL = "h-12 border-l border-[var(--color-table-divider)] px-[10px] py-0 text-[15px] font-semibold first:border-l-0";
 const CELL = "border-l border-[var(--color-table-divider)] px-[10px] py-0 align-middle text-sm leading-[21px] first:border-l-0";
 // Liabilities and Equity are stored negative and shown positive, as on the reports.
@@ -39,8 +52,9 @@ function Balance({ row }: { row: ChartRow }) {
   );
 }
 
-function ChartRowView({ row, collapsed, onToggle }: { row: ChartRow; collapsed: boolean; onToggle: () => void }) {
+function ChartRowView({ row, collapsed, onToggle, actions }: { row: ChartRow; collapsed: boolean; onToggle: () => void; actions: DropdownMenuItem[] | null }) {
   const { account } = row;
+  const details = accountDetails(account?.metadata);
   return (
     <tr className="h-12 border-t border-[var(--color-table-divider)] hover:bg-[var(--color-table-row-hover)]">
       <td className={CELL}>
@@ -53,14 +67,28 @@ function ChartRowView({ row, collapsed, onToggle }: { row: ChartRow; collapsed: 
           <span className={`text-[var(--color-text-global)] ${row.depth === 0 ? "font-semibold" : ""}`}>{row.label}</span>
         </div>
       </td>
-      {/* Account type and detail type wait for account categories (docs/parity/chart-of-accounts.md). */}
-      <td className={CELL} />
-      <td className={CELL} />
+      <td className={`${CELL} truncate text-[var(--color-text-primary)]`}>{accountType(details.type)?.label ?? ""}</td>
+      <td className={`${CELL} truncate text-[var(--color-text-primary)]`}>{details.detailType ?? ""}</td>
       <td className={`${CELL} text-[var(--color-text-primary)]`}>{account ? account.currencies.join(", ") || "Any" : ""}</td>
       <td className={`${CELL} text-right tabular-nums text-[var(--color-text-global)]`}>
         <Balance row={row} />
       </td>
       <td className={`${CELL} text-right text-[var(--color-text-disabled)]`}>{account ? "--" : ""}</td>
+      {actions === null ? null : (
+        <td className={`${CELL} text-right`}>
+          {account && actions.length > 0 ? (
+            <DropdownMenu
+              align="right"
+              items={actions}
+              trigger={(attributes) => (
+                <button type="button" {...attributes} aria-label={`Actions, ${row.label}`} className="rounded p-1 text-[var(--color-icon-secondary)] hover:bg-[var(--color-action-passive-subtle-hover)] hover:text-[var(--color-text-global)]">
+                  <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+            />
+          ) : null}
+        </td>
+      )}
     </tr>
   );
 }
@@ -105,23 +133,88 @@ function HeaderTools() {
  */
 export function ChartOfAccountsScreen() {
   const { active } = useCompanies();
+  const allows = useAllows();
+  const { toast } = useToast();
   const answer = useLedgerQuery(ChartOfAccountsDocument, { at: todayIsoDate() });
   const [filter, setFilter] = useState("");
+  const [typeFilter, setTypeFilter] = useState<AccountTypeKey | "">("");
+  const [panel, setPanel] = useState<AccountPanelMode | null>(null);
   const collapsed = useCollapsedNames();
 
-  const rows = answer.data ? chartRows(answer.data.accounts, balancesByAccount(answer.data.balanceSheet), answer.data.balanceSheet.exact) : [];
-  const shown = visibleRows(filterRows(rows, filter), collapsed.names);
+  const balances = answer.data ? balancesByAccount(answer.data.balanceSheet) : new Map();
+  const rows = answer.data ? chartRows(answer.data.accounts, balances, answer.data.balanceSheet.exact) : [];
+  const shown = visibleRows(filterRows(rows, filter, typeFilter === "" ? null : typeFilter), collapsed.names);
   const accountCount = shown.filter((row) => row.account !== null).length;
+  const canOpen = allows("openAccount");
+  const hasActions = canOpen || allows("updateAccount") || allows("closeAccount");
+
+  const ask: LedgerAsk = async (operation, variables) => {
+    if (!active) throw new Error("No company is open.");
+    const [result] = await sendLedgerRequests(active, [{ operation, variables }], new AbortController().signal);
+    return result;
+  };
+  const describe = (error: unknown) => connectionErrorMessage(error, active?.nodeUrl ?? "");
+
+  /** *Make inactive* (docs/parity/chart-of-accounts.md, step 14): refused while it holds money or has open subaccounts, else asks first. */
+  async function makeInactive(name: string) {
+    const openNames = (answer.data?.accounts ?? []).filter((account) => account.closedOn === null).map((account) => account.name);
+    const refusal = inactiveRefusal(name, balances.get(name) ?? [], openNames);
+    if (refusal) {
+      toast({ variant: "error", title: refusal });
+      return;
+    }
+    const shortened = shortName(name);
+    const confirmed = await requestConfirmation({ title: `Make ${shortened} inactive?`, message: "It closes today and leaves the chart. Its entries stay in the books.", confirmLabel: "Make inactive" });
+    if (!confirmed) return;
+    try {
+      await ask(CloseAccountDocument.toString(), { name, date: todayIsoDate() });
+      toast({ variant: "success", title: `${shortened} is inactive` });
+      answer.retry();
+    } catch (error) {
+      toast({ variant: "error", title: describe(error) });
+    }
+  }
+
+  function rowActions(row: ChartRow): DropdownMenuItem[] {
+    const account = row.account;
+    if (!account) return [];
+    const details = accountDetails(account.metadata);
+    const items: Array<DropdownMenuItem | false> = [
+      allows("updateAccount") && { label: "Edit", onSelect: () => setPanel({ kind: "edit", account }) },
+      canOpen && { label: "Create subaccount", onSelect: () => setPanel({ kind: "new", parent: account.name, type: details.type, detailType: details.detailType }) },
+      allows("closeAccount") && { label: "Make inactive", onSelect: () => void makeInactive(account.name) }
+    ];
+    return items.filter((item): item is DropdownMenuItem => item !== false);
+  }
 
   return (
     <>
-      <PageHeader section="Accounting" title="Chart of accounts" topRight={<HeaderTools />} />
+      <PageHeader
+        section="Accounting"
+        title="Chart of accounts"
+        topRight={<HeaderTools />}
+        actions={
+          canOpen ? (
+            <Button variant="primary" onClick={() => setPanel({ kind: "new" })} disabled={answer.data === null}>
+              New account
+            </Button>
+          ) : null
+        }
+      />
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="relative w-[246px] max-w-full">
           <InputField aria-label="Filter by name" placeholder="Filter by name" value={filter} onChange={(event) => setFilter(event.target.value)} className="h-9 pl-10" />
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-icon-secondary)]" aria-hidden="true" />
         </div>
+        <FilterSelect label="Filter by account type" value={typeFilter} onChange={(value) => setTypeFilter(value as AccountTypeKey | "")} className="w-60">
+          <option value="">All</option>
+          {ACCOUNT_TYPE_GROUPS.flatMap((group) => group.types).map((type) => (
+            <option key={type.key} value={type.key}>
+              {type.label}
+            </option>
+          ))}
+        </FilterSelect>
       </div>
       {/* The whole chart is one page, as in the old app. */}
       <div className="mb-3 flex items-center justify-end gap-5 text-[15px] text-[var(--color-text-primary)]">
@@ -139,12 +232,14 @@ export function ChartOfAccountsScreen() {
       <div className="overflow-x-auto">
         <table className="w-full min-w-[1000px] table-fixed border-collapse text-sm">
           <colgroup>
-            <col style={{ width: "30%" }} />
-            <col style={{ width: "17%" }} />
+            {/* With the Action column, the name and the type give it room; Bank balance keeps its width. */}
+            <col style={{ width: hasActions ? "25%" : "30%" }} />
+            <col style={{ width: hasActions ? "16%" : "17%" }} />
             <col style={{ width: "15%" }} />
-            <col style={{ width: "10%" }} />
-            <col style={{ width: "15%" }} />
+            <col style={{ width: hasActions ? "9%" : "10%" }} />
+            <col style={{ width: hasActions ? "14%" : "15%" }} />
             <col style={{ width: "13%" }} />
+            {hasActions ? <col style={{ width: "8%" }} /> : null}
           </colgroup>
           <thead className="text-left text-[var(--color-text-global)]">
             <tr className="border-b border-[var(--color-table-divider-strong)]">
@@ -154,6 +249,7 @@ export function ChartOfAccountsScreen() {
               <th className={HEADER_CELL}>Currency</th>
               <th className={`${HEADER_CELL} text-right`}>Balance</th>
               <th className={`${HEADER_CELL} truncate text-right`}>Bank balance</th>
+              {hasActions ? <th className={`${HEADER_CELL} text-right`}>Action</th> : null}
             </tr>
           </thead>
           <tbody>
@@ -171,11 +267,32 @@ export function ChartOfAccountsScreen() {
                 <span role="status">Loading…</span>
               </BodyMessage>
             ) : (
-              shown.map((row) => <ChartRowView key={row.name} row={row} collapsed={collapsed.names.has(row.name)} onToggle={() => collapsed.toggle(row.name)} />)
+              shown.map((row) => (
+                <ChartRowView key={row.name} row={row} collapsed={collapsed.names.has(row.name)} onToggle={() => collapsed.toggle(row.name)} actions={hasActions ? rowActions(row) : null} />
+              ))
             )}
           </tbody>
         </table>
       </div>
+
+      {panel && answer.data ? (
+        <AccountPanel
+          key={JSON.stringify(panel.kind === "edit" ? panel.account.name : panel)}
+          mode={panel}
+          accounts={answer.data.accounts}
+          ask={ask}
+          describe={describe}
+          onClose={() => {
+            setPanel(null);
+            answer.retry();
+          }}
+          onSaved={(fullName, created) => {
+            setPanel(null);
+            toast({ variant: "success", title: savedMessage(fullName, created) });
+            answer.retry();
+          }}
+        />
+      ) : null}
     </>
   );
 }
