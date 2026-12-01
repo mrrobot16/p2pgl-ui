@@ -61,6 +61,8 @@ async function rowTexts(table: Locator): Promise<string[][]> {
 
 async function waitForRows(page: Page): Promise<Locator> {
   const table = page.getByRole("table");
+  // A row first (the loading ones count), then no loading row: before the table draws, there is none either.
+  await expect(table.locator("tbody tr").first()).toBeVisible();
   await expect(table.getByRole("status", { name: "Loading the register" })).toHaveCount(0);
   return table;
 }

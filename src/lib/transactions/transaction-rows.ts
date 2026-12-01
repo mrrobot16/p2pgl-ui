@@ -2,6 +2,7 @@ import Big from "big.js";
 
 import type { TransactionEntryFragment } from "@/graphql/generated/ledger";
 import { addAmounts, type Amounts } from "@/lib/money/amounts";
+import { entryReference } from "@/lib/transactions/entry-metadata";
 
 export type TransactionEntry = TransactionEntryFragment;
 
@@ -34,11 +35,11 @@ export function entryAmount(entry: TransactionEntry): Amounts {
   return addAmounts(entry.postings.filter((posting) => new Big(posting.amount.number).gt(0)).map((posting) => ({ number: posting.amount.number, currency: posting.amount.currency })));
 }
 
-/** The entries whose payee, description or an account holds `text`, any case; all for no text. */
+/** The entries whose number, payee, description or an account holds `text`, any case; all for no text. */
 export function filterEntries(entries: readonly TransactionEntry[], text: string): TransactionEntry[] {
   const wanted = text.trim().toLowerCase();
   if (wanted === "") return [...entries];
-  return entries.filter((entry) => [entry.payee ?? "", entry.narration ?? "", ...entry.postings.map((posting) => posting.account)].some((value) => value.toLowerCase().includes(wanted)));
+  return entries.filter((entry) => [entryReference(entry.metadata), entry.payee ?? "", entry.narration ?? "", ...entry.postings.map((posting) => posting.account)].some((value) => value.toLowerCase().includes(wanted)));
 }
 
 /** A page of rows (counted from 0) and the pager's words: `1 - 100 of 2,345`. */

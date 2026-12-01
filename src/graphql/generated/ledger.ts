@@ -244,7 +244,7 @@ export type SetFiscalYearStartMutationVariables = Exact<{
 
 export type SetFiscalYearStartMutation = { setFiscalYearStart: string };
 
-export type JournalEntryFragment = { txid: string, date: string, payee: string | null, narration: string | null, postings: Array<{ account: string, amount: { number: string, currency: string } }> };
+export type JournalEntryFragment = { txid: string, date: string, payee: string | null, narration: string | null, metadata: Array<{ key: string, value: string }>, postings: Array<{ account: string, amount: { number: string, currency: string } }> };
 
 export type GrantAccessMutationVariables = Exact<{
   name: string;
@@ -327,21 +327,21 @@ export type RegisterQueryVariables = Exact<{
 }>;
 
 
-export type RegisterQuery = { register: Array<{ id: string, txid: string, date: string, flag: string, payee: string | null, narration: string | null, exact: boolean, otherAccounts: Array<string>, amount: { number: string, currency: string }, balance: Array<{ number: string, currency: string }> }>, latest: Array<{ exact: boolean, balance: Array<{ number: string, currency: string }> }>, accounts: Array<{ name: string, closedOn: string | null, metadata: Array<{ key: string, value: string }> }> };
+export type RegisterQuery = { register: Array<{ id: string, txid: string, date: string, flag: string, payee: string | null, narration: string | null, exact: boolean, otherAccounts: Array<string>, amount: { number: string, currency: string }, balance: Array<{ number: string, currency: string }>, entryMetadata: Array<{ key: string, value: string }> }>, latest: Array<{ exact: boolean, balance: Array<{ number: string, currency: string }> }>, accounts: Array<{ name: string, closedOn: string | null, metadata: Array<{ key: string, value: string }> }> };
 
 export type RegisterAccountsQueryVariables = Exact<{ [key: string]: never; }>;
 
 
 export type RegisterAccountsQuery = { accounts: Array<{ name: string, closedOn: string | null, metadata: Array<{ key: string, value: string }> }> };
 
-export type TransactionEntryFragment = { txid: string, date: string, flag: string, payee: string | null, narration: string | null, tags: Array<string>, links: Array<string>, enteredBy: string | null, postings: Array<{ account: string, amount: { number: string, currency: string }, cost: { number: string, currency: string } | null, price: { number: string, currency: string } | null }> };
+export type TransactionEntryFragment = { txid: string, date: string, flag: string, payee: string | null, narration: string | null, tags: Array<string>, links: Array<string>, enteredBy: string | null, metadata: Array<{ key: string, value: string }>, postings: Array<{ account: string, amount: { number: string, currency: string }, cost: { number: string, currency: string } | null, price: { number: string, currency: string } | null }> };
 
 export type TransactionQueryVariables = Exact<{
   txid: string;
 }>;
 
 
-export type TransactionQuery = { transaction: { txid: string, date: string, flag: string, payee: string | null, narration: string | null, tags: Array<string>, links: Array<string>, enteredBy: string | null, postings: Array<{ account: string, amount: { number: string, currency: string }, cost: { number: string, currency: string } | null, price: { number: string, currency: string } | null }> } | null };
+export type TransactionQuery = { transaction: { txid: string, date: string, flag: string, payee: string | null, narration: string | null, tags: Array<string>, links: Array<string>, enteredBy: string | null, metadata: Array<{ key: string, value: string }>, postings: Array<{ account: string, amount: { number: string, currency: string }, cost: { number: string, currency: string } | null, price: { number: string, currency: string } | null }> } | null };
 
 export type TrialBalanceQueryVariables = Exact<{
   at: string;
@@ -485,6 +485,10 @@ export const JournalEntryFragmentDoc = new TypedDocumentString(`
   date
   payee
   narration
+  metadata {
+    key
+    value
+  }
   postings {
     account
     amount {
@@ -529,6 +533,10 @@ export const TransactionEntryFragmentDoc = new TypedDocumentString(`
   tags
   links
   enteredBy
+  metadata {
+    key
+    value
+  }
   postings {
     account
     amount {
@@ -971,6 +979,10 @@ export const RegisterDocument = new TypedDocumentString(`
     }
     exact
     otherAccounts
+    entryMetadata {
+      key
+      value
+    }
   }
   latest: register(account: $account, limit: 1) {
     balance {
@@ -1016,6 +1028,10 @@ export const TransactionDocument = new TypedDocumentString(`
   tags
   links
   enteredBy
+  metadata {
+    key
+    value
+  }
   postings {
     account
     amount {

@@ -18,6 +18,7 @@ import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { sendLedgerRequests, useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
 import { todayIsoDate } from "@/lib/reports/dates";
+import { attemptFor, nextReference, withEntryId, type EntryAttempt } from "@/lib/transactions/entry-metadata";
 import { STARTING_LINE_COUNT, blankLine, checkEntry, currencyChoices, defaultReversalDate, linesAsCsv, linesFromPaste, openAccounts, reversalOf, startingLines, withoutZeroValueLines, type JournalLine } from "@/lib/transactions/journal-entry";
 import { accountTitle } from "@/lib/transactions/transaction-rows";
 
@@ -54,7 +55,8 @@ function downloadCsv(text: string) {
 /**
  * The Journal Entry form (docs/parity/transactions.md, 6b): one balanced
  * entry written with `appendTransaction`. The ledger is append-only, so
- * the form only ever adds entries.
+ * the form only ever adds entries. Each carries its own `ui-id`, its type
+ * and its *Journal no.* (docs/parity/entry-metadata.md).
  */
 export function JournalEntryForm() {
   const router = useRouter();
@@ -65,6 +67,7 @@ export function JournalEntryForm() {
   const currencies = currencyChoices(accounts);
 
   const [date, setDate] = useState(todayIsoDate);
+  const [reference, setReference] = useState("");
   const [chosenCurrency, setChosenCurrency] = useState("");
   const currency = chosenCurrency || currencies[0] || "";
   // The company gate renders this only in the browser, after storage is read, so the copied lines can be read here.
@@ -76,6 +79,9 @@ export function JournalEntryForm() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reversalDate, setReversalDate] = useState<string | null>(null);
+  // The last entry and reversal sent without an answer that they were written: saved again unchanged, they keep their ui-id.
+  const lastEntryAttempt = useRef<EntryAttempt | null>(null);
+  const lastReversalAttempt = useRef<EntryAttempt | null>(null);
   // Saving is in the footer and the message under the memo: bring it into view.
   const errorReference = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -88,10 +94,17 @@ export function JournalEntryForm() {
     else router.push(LIST_PATH);
   }
 
-  function clearForm() {
+  function clearForm(nextNumber = "") {
+    setReference(nextNumber);
     setLines(startingLines());
     setMemo("");
     setError(null);
+  }
+
+  /** Sends `input` with its ui-id: the last attempt's when it's the same entry again, else a new one. */
+  async function writeOnce(input: TransactionInput, last: { current: EntryAttempt | null }): Promise<AppendJournalEntryMutation["appendTransaction"]> {
+    last.current = attemptFor(input, last.current, () => crypto.randomUUID());
+    return write(withEntryId(input, last.current.id));
   }
 
   async function write(input: TransactionInput): Promise<AppendJournalEntryMutation["appendTransaction"]> {
@@ -101,7 +114,7 @@ export function JournalEntryForm() {
   }
 
   async function save(after: "new" | "close", reverseOn: string | null = null) {
-    const checked = checkEntry({ date, currency, memo, lines }, accounts);
+    const checked = checkEntry({ date, reference, currency, memo, lines }, accounts);
     if (!checked.ok) {
       setError(checked.error);
       return;
@@ -111,26 +124,27 @@ export function JournalEntryForm() {
     try {
       let written: AppendJournalEntryMutation["appendTransaction"];
       try {
-        written = await write(checked.input);
+        written = await writeOnce(checked.input, lastEntryAttempt);
       } catch (cause) {
         setError(connectionErrorMessage(cause, active?.nodeUrl ?? ""));
         return;
       }
       if (reverseOn) {
         try {
-          await write(reversalOf(checked.input, reverseOn));
+          await writeOnce(reversalOf(checked.input, reverseOn), lastReversalAttempt);
         } catch (cause) {
           setError(`The entry was saved, but its reversal wasn't: ${connectionErrorMessage(cause, active?.nodeUrl ?? "")}`);
           return;
         }
       }
-      if (written.alreadyExisted) {
-        toast({ variant: "info", title: "This journal entry is already in the books", description: "The books keep one copy of an entry with the same content. Change the memo to record another." });
-      } else {
-        toast({ variant: "success", title: reverseOn ? "Journal entry saved and reversed" : "Journal entry saved" });
-      }
+      lastEntryAttempt.current = null;
+      lastReversalAttempt.current = null;
+      if (reverseOn) toast({ variant: "success", title: "Journal entry saved and reversed" });
+      // Only a retry carries a ui-id gl-node has seen: the first try got through and its answer was lost.
+      else if (written.alreadyExisted) toast({ variant: "success", title: "Journal entry saved", description: "It had reached the books before the connection dropped; it's there once." });
+      else toast({ variant: "success", title: "Journal entry saved" });
       if (after === "close") leave();
-      else clearForm();
+      else clearForm(nextReference(reference));
     } finally {
       setSaving(false);
     }
@@ -176,7 +190,7 @@ export function JournalEntryForm() {
         <Button variant="secondary" onClick={leave}>
           Cancel
         </Button>
-        <Button variant="secondary" onClick={clearForm}>
+        <Button variant="secondary" onClick={() => clearForm()}>
           Clear
         </Button>
       </div>
@@ -201,11 +215,14 @@ export function JournalEntryForm() {
   );
 
   return (
-    <FullScreenForm title="Journal Entry" onClose={leave} toolbar={toolbar} footer={footer}>
+    <FullScreenForm title={reference.trim() === "" ? "Journal Entry" : `Journal Entry #${reference.trim()}`} onClose={leave} toolbar={toolbar} footer={footer}>
       <div className="px-6 pb-8 pt-5">
         <div className="flex flex-wrap items-end gap-4 pb-6">
           <div className="w-[200px]">
             <InputField label="Journal date" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+          </div>
+          <div className="w-[260px]">
+            <InputField label="Journal no." value={reference} onChange={(event) => setReference(event.target.value)} />
           </div>
           <div className="w-[160px]">
             <Select label="Currency" value={currency} onChange={setChosenCurrency} options={currencies.map((code) => ({ value: code, label: code }))} placeholder="" allowCustomValue emptyMessage={null} />

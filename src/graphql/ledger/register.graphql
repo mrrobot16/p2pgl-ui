@@ -21,6 +21,10 @@ query Register($account: String!, $from: Date, $to: Date, $limit: Int!, $offset:
     }
     exact
     otherAccounts
+    entryMetadata {
+      key
+      value
+    }
   }
   latest: register(account: $account, limit: 1) {
     balance {

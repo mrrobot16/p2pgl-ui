@@ -10,6 +10,7 @@ import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
 import { formatAmount } from "@/lib/money/format-amount";
 import { formatShortDate } from "@/lib/reports/dates";
+import { entryReference } from "@/lib/transactions/entry-metadata";
 import { accountTitle, needsReview, type TransactionEntry } from "@/lib/transactions/transaction-rows";
 
 const CELL = "px-3 py-1.5 text-[var(--color-text-primary)]";
@@ -44,6 +45,7 @@ function EntryDetails({ entry }: { entry: TransactionEntry }) {
       ) : null}
       <dl className="mb-4">
         <Detail label="Date">{formatShortDate(entry.date)}</Detail>
+        {entryReference(entry.metadata) !== "" ? <Detail label="No.">{entryReference(entry.metadata)}</Detail> : null}
         <Detail label="Payee">{entry.payee || "—"}</Detail>
         <Detail label="Description">{entry.narration || "—"}</Detail>
         {entry.tags.length > 0 ? <Detail label="Tags">{entry.tags.map((tag) => `#${tag}`).join(" ")}</Detail> : null}

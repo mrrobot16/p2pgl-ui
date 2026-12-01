@@ -12,15 +12,19 @@ function line(accountName: string, debit = "", credit = ""): JournalLine {
   return { ...blankLine(), account: accountName, debit, credit };
 }
 
-const form = (lines: JournalLine[], extra: Partial<{ date: string; currency: string; memo: string }> = {}) => ({ date: "2026-03-31", currency: "USD", memo: "March rent", lines: [...lines, blankLine(), blankLine()], ...extra });
+const form = (lines: JournalLine[], extra: Partial<{ date: string; reference: string; currency: string; memo: string }> = {}) => ({ date: "2026-03-31", reference: "", currency: "USD", memo: "March rent", lines: [...lines, blankLine(), blankLine()], ...extra });
 
 describe("checkEntry", () => {
-  test("a balanced entry: a posting per used line, debits positive, credits negative, the memo as narration", () => {
-    expect(checkEntry(form([line("Expenses:Office:Rent", "500"), line("Assets:Bank:Checking", "", "$500.00")]), ACCOUNTS)).toEqual({
+  test("a balanced entry: a posting per used line, debits positive, credits negative, the memo as narration, its type and number", () => {
+    expect(checkEntry(form([line("Expenses:Office:Rent", "500"), line("Assets:Bank:Checking", "", "$500.00")], { reference: " 7 " }), ACCOUNTS)).toEqual({
       ok: true,
       input: {
         date: "2026-03-31",
         narration: "March rent",
+        metadata: [
+          { key: "ui-type", value: "journal" },
+          { key: "ui-ref", value: "7" }
+        ],
         postings: [
           { account: "Expenses:Office:Rent", amount: { number: "500", currency: "USD" } },
           { account: "Assets:Bank:Checking", amount: { number: "-500.00", currency: "USD" } }
@@ -45,6 +49,8 @@ describe("checkEntry", () => {
     expect(checkEntry(form([line("Expenses:Office:Rent", "five"), line("Assets:Bank:Checking", "", "5")]), ACCOUNTS)).toEqual({ ok: false, error: "Amounts are numbers, like 1250.50." });
     expect(checkEntry(form([line("Expenses:Office:Rent", "5"), line("Assets:Bank:Checking", "", "5")], { currency: " " }), ACCOUNTS)).toEqual({ ok: false, error: "Choose the currency." });
     expect(checkEntry(form([line("Expenses:Office:Rent", "5"), line("Assets:Euro", "", "5")]), ACCOUNTS)).toEqual({ ok: false, error: "Assets:Euro doesn't take USD." });
+    expect(checkEntry(form([line("Expenses:Office:Rent", "5"), line("Assets:Bank:Checking", "", "5")], { reference: "7".repeat(1001) }), ACCOUNTS)).toEqual({ ok: false, error: "Journal no. can be at most 1,000 characters." });
+    expect(checkEntry(form([line("Expenses:Office:Rent", "5"), line("Assets:Bank:Checking", "", "5")], { reference: "7".repeat(1000) }), ACCOUNTS).ok).toBe(true);
     // An account that takes any currency takes this one.
     expect(checkEntry(form([line("Expenses:Office:Rent", "5"), line("Equity:Opening-Balances", "", "5")]), ACCOUNTS).ok).toBe(true);
   });
@@ -65,12 +71,16 @@ describe("the rest of the form", () => {
     expect(currencyChoices(ACCOUNTS)).toEqual(["USD", "EUR"]);
   });
 
-  test("the reversal swaps every debit and credit, on its own date", () => {
-    const checked = checkEntry(form([line("Expenses:Office:Rent", "500"), line("Assets:Bank:Checking", "", "500")]), ACCOUNTS);
+  test("the reversal swaps every debit and credit, on its own date, numbered <no.>-R", () => {
+    const checked = checkEntry(form([line("Expenses:Office:Rent", "500"), line("Assets:Bank:Checking", "", "500")], { reference: "7" }), ACCOUNTS);
     if (!checked.ok) throw new Error(checked.error);
     expect(reversalOf(checked.input, "2026-04-01")).toEqual({
       date: "2026-04-01",
       narration: 'Reversal of "March rent" of 2026-03-31',
+      metadata: [
+        { key: "ui-type", value: "journal" },
+        { key: "ui-ref", value: "7-R" }
+      ],
       postings: [
         { account: "Expenses:Office:Rent", amount: { number: "-500", currency: "USD" } },
         { account: "Assets:Bank:Checking", amount: { number: "500", currency: "USD" } }

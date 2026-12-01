@@ -30,6 +30,7 @@ import {
   registerTitle,
   shownBalance
 } from "@/lib/register/register";
+import { entryReference } from "@/lib/transactions/entry-metadata";
 import { accountTitle } from "@/lib/transactions/transaction-rows";
 
 const PATH = "/app/register";
@@ -115,8 +116,13 @@ function RowView({ row, accountName, onOpen }: { row: RegisterRow; accountName: 
           </Badge>
         ) : null}
       </td>
-      {/* Ref No. waits for entries to carry one (step 17); Account sits under it, as QuickBooks. */}
+      {/* Ref No. (the entry's ui-ref), and Account under it, as QuickBooks. */}
       <td className={`${CELL} text-[var(--color-text-primary)]`}>
+        {entryReference(row.entryMetadata) !== "" ? (
+          <span className="block truncate text-[var(--color-text-global)]" title={entryReference(row.entryMetadata)}>
+            {entryReference(row.entryMetadata)}
+          </span>
+        ) : null}
         <span className="block truncate" title={row.otherAccounts.map(accountTitle).join(", ")}>
           {otherAccountCell(row.otherAccounts)}
         </span>

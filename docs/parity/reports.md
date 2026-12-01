@@ -266,13 +266,15 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       account)
 - [x] Section total at the bottom (*Total <section>*), left out when the
       report isn't exact
-- [x] Rows from `journal(account, from, to)`. **changed:** pages of 5,000,
+- [x] Rows from `journal(account, from, to)`. **changed:** pages of 3,900
+      (5,000 until the rows carried their entry's metadata, step 17),
       up to seven accounts to a request: a page that size costs gl-node no
       more than one of 100 (its 512 floor), so a section usually opens in
       one request; an account with a full page is asked again from where it
       ended. Description is the narration, else the payee
-- [ ] *Ref #*: **waiting:** entry metadata (011 unit 4); shows *—* until
-      then, as the old app does for an entry with none
+- [x] *Ref #*: the entry's number (`ui-ref`, step 17,
+      `docs/parity/entry-metadata.md`); *—* for an entry without one, as
+      the old app
 
 ## Proof
 

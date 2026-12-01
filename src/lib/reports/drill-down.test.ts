@@ -25,15 +25,15 @@ describe("drillAccounts", () => {
 
 describe("drillEntries", () => {
   const entries = [
-    { txid: "first", date: "2026-02-03", payee: "Customer", narration: "Sale", postings: [{ account: "Assets:Bank", amount: usd("250.50") }, { account: "Income:Sales", amount: usd("-250.50") }] },
-    { txid: "second", date: "2026-03-01", payee: "Shop", narration: null, postings: [{ account: "Income:Sales", amount: usd("-10.00") }, { account: "Income:Sales", amount: usd("-5.00") }, { account: "Assets:Bank", amount: usd("15.00") }] }
+    { txid: "first", date: "2026-02-03", payee: "Customer", narration: "Sale", metadata: [{ key: "ui-ref", value: "7" }], postings: [{ account: "Assets:Bank", amount: usd("250.50") }, { account: "Income:Sales", amount: usd("-250.50") }] },
+    { txid: "second", date: "2026-03-01", payee: "Shop", narration: null, metadata: [], postings: [{ account: "Income:Sales", amount: usd("-10.00") }, { account: "Income:Sales", amount: usd("-5.00") }, { account: "Assets:Bank", amount: usd("15.00") }] }
   ];
 
-  test("the account's postings, newest first, one line each, the narration else the payee", () => {
+  test("the account's postings, newest first, one line each, the narration else the payee, the entry's number", () => {
     expect(drillEntries("Income:Sales", entries)).toEqual([
-      { key: "second:0", date: "2026-03-01", description: "Shop", amount: usd("-10.00") },
-      { key: "second:1", date: "2026-03-01", description: "Shop", amount: usd("-5.00") },
-      { key: "first:1", date: "2026-02-03", description: "Sale", amount: usd("-250.50") }
+      { key: "second:0", date: "2026-03-01", description: "Shop", reference: "", amount: usd("-10.00") },
+      { key: "second:1", date: "2026-03-01", description: "Shop", reference: "", amount: usd("-5.00") },
+      { key: "first:1", date: "2026-02-03", description: "Sale", reference: "7", amount: usd("-250.50") }
     ]);
   });
 

@@ -7,6 +7,10 @@ fragment JournalEntry on Transaction {
   date
   payee
   narration
+  metadata {
+    key
+    value
+  }
   postings {
     account
     amount {

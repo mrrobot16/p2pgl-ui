@@ -35,6 +35,15 @@ async function entries(company: TestCompany): Promise<[string, string | null, [s
   ]);
 }
 
+/** Each entry's keys the UI wrote, oldest first: its `ui-ref` ("" without), and whether it has a `ui-id` and `ui-type` `journal`. */
+async function entryKeys(company: TestCompany): Promise<{ reference: string; hasId: boolean; type: string }[]> {
+  const data = await ask(company, "{ journal(limit: 100) { metadata { key value } } }");
+  return (data.journal as { metadata: { key: string; value: string }[] }[]).map(({ metadata }) => {
+    const value = (key: string) => metadata.find((entry) => entry.key === key)?.value ?? "";
+    return { reference: value("ui-ref"), hasId: /^[0-9a-f-]{36}$/.test(value("ui-id")), type: value("ui-type") };
+  });
+}
+
 async function openForm(page: Page, company: TestCompany): Promise<void> {
   await seedCompanies(page, [company]);
   await page.goto("/app/journal");
@@ -90,20 +99,33 @@ test("the old app's checks stop an entry before anything is written", async ({ p
   expect(await entries(company)).toEqual([]);
 });
 
-test("Save and new empties the form; the same entry again is already in the books", async ({ page }) => {
+test("Save and new empties the form and offers the next number; the same entry again is a second entry", async ({ page }) => {
   const company = await writableCompany();
   await openForm(page, company);
-  for (const attempt of [1, 2]) {
+  await expect(page.getByLabel("Journal no.")).toHaveValue("");
+  await page.getByLabel("Journal no.").fill("7");
+  await expect(page.getByRole("dialog", { name: "Journal Entry #7" })).toBeVisible();
+  for (const number of ["7", "8"]) {
+    await expect(page.getByLabel("Journal no.")).toHaveValue(number);
     await page.getByLabel("Journal date").fill("2026-02-04");
     await fillLine(page, 1, "Expenses:Office:Supplies", "debit", "40.25");
     await fillLine(page, 2, "Assets:Bank:Checking", "credit", "40.25");
     await page.getByLabel("Memo").fill("Paper");
     await page.getByRole("button", { name: "Save and new" }).click();
-    await expect(page.getByText(attempt === 1 ? "Journal entry saved" : "This journal entry is already in the books")).toBeVisible();
+    await expect(page.getByText("Journal entry saved").last()).toBeVisible();
     await expect(page.getByLabel("Line 1 debit")).toHaveValue("");
     await expect(page.getByLabel("Memo")).toHaveValue("");
   }
-  expect(await entries(company)).toHaveLength(1);
+  await expect(page.getByLabel("Journal no.")).toHaveValue("9");
+  // The same date, lines and memo twice: two entries, as QuickBooks keeps them, each with its own ui-id.
+  expect(await entries(company)).toHaveLength(2);
+  expect(await entryKeys(company)).toEqual([
+    { reference: "7", hasId: true, type: "journal" },
+    { reference: "8", hasId: true, type: "journal" }
+  ]);
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
+  await expect(page.getByLabel("Journal no.")).toHaveValue("");
+  await expect(page.getByRole("dialog", { name: "Journal Entry", exact: true })).toBeVisible();
 });
 
 test("Save and Reverse writes the entry and its reversal on the date asked", async ({ page }) => {
@@ -113,6 +135,7 @@ test("Save and Reverse writes the entry and its reversal on the date asked", asy
   await fillLine(page, 1, "Expenses:Office:Rent", "debit", "500");
   await fillLine(page, 2, "Assets:Bank:Checking", "credit", "500");
   await page.getByLabel("Memo").fill("Accrued rent");
+  await page.getByLabel("Journal no.").fill("7");
   await page.getByRole("button", { name: "Save and Reverse" }).click();
   const dialog = page.getByRole("dialog", { name: "Save and Reverse" });
   await expect(dialog.getByLabel("Reversal date")).toHaveValue("2026-04-01");
@@ -121,6 +144,10 @@ test("Save and Reverse writes the entry and its reversal on the date asked", asy
   expect(await entries(company)).toEqual([
     ["2026-03-31", "Accrued rent", [["Expenses:Office:Rent", "500"], ["Assets:Bank:Checking", "-500"]]],
     ["2026-04-01", 'Reversal of "Accrued rent" of 2026-03-31', [["Expenses:Office:Rent", "-500"], ["Assets:Bank:Checking", "500"]]]
+  ]);
+  expect(await entryKeys(company)).toEqual([
+    { reference: "7", hasId: true, type: "journal" },
+    { reference: "7-R", hasId: true, type: "journal" }
   ]);
 });
 

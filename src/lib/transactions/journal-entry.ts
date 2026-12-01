@@ -1,6 +1,7 @@
 import Big from "big.js";
 
 import type { JournalEntryAccountsQuery, TransactionInput } from "@/graphql/generated/ledger";
+import { entryReference, journalEntryMetadata, REFERENCE_MAXIMUM_LENGTH, reversalReference } from "@/lib/transactions/entry-metadata";
 import { formatAmount } from "@/lib/money/format-amount";
 import { isIsoDate, isoDateOf, type IsoDate } from "@/lib/reports/dates";
 
@@ -68,10 +69,12 @@ export type EntryCheck = { ok: true; input: TransactionInput } | { ok: false; er
  * The entry gl-node is sent, or why it can't be (the old app's words where
  * it had them): a posting per used line, debits positive and credits
  * negative, each amount as typed, all in the form's currency; the memo is
- * the narration.
+ * the narration; the entry's type and *Journal no.* as its metadata (its
+ * `ui-id` is added when it's sent).
  */
-export function checkEntry(form: { date: string; currency: string; memo: string; lines: readonly JournalLine[] }, accounts: readonly FormAccount[]): EntryCheck {
+export function checkEntry(form: { date: string; reference: string; currency: string; memo: string; lines: readonly JournalLine[] }, accounts: readonly FormAccount[]): EntryCheck {
   if (!isIsoDate(form.date)) return { ok: false, error: "Enter the journal date." };
+  if (form.reference.trim().length > REFERENCE_MAXIMUM_LENGTH) return { ok: false, error: "Journal no. can be at most 1,000 characters." };
   const currency = form.currency.trim();
   if (currency === "") return { ok: false, error: "Choose the currency." };
   const used = form.lines.filter(isUsed);
@@ -102,17 +105,19 @@ export function checkEntry(form: { date: string; currency: string; memo: string;
     input: {
       date: form.date,
       narration: memo === "" ? null : memo,
+      metadata: journalEntryMetadata(form.reference),
       postings: amounts.map(({ line, debit }) => ({ account: line.account, amount: { number: debit.gt(0) ? typedNumber(line.debit) : `-${typedNumber(line.credit)}`, currency } }))
     }
   };
 }
 
-/** The entry that undoes `input` on `date`: every debit and credit swapped. */
+/** The entry that undoes `input` on `date`: every debit and credit swapped; its number the entry's with `-R`. */
 export function reversalOf(input: TransactionInput, date: IsoDate): TransactionInput {
   const what = input.narration ? `"${input.narration}"` : "the journal entry";
   return {
     date,
     narration: `Reversal of ${what} of ${input.date}`,
+    metadata: journalEntryMetadata(reversalReference(entryReference(input.metadata))),
     postings: input.postings.map((posting) => ({ account: posting.account, amount: posting.amount ? { number: new Big(posting.amount.number).times(-1).toFixed(), currency: posting.amount.currency } : null }))
   };
 }

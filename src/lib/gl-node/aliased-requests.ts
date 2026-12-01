@@ -2,7 +2,8 @@ import type { TypedDocumentString } from "@/graphql/generated/ledger";
 import type { LedgerRequest } from "@/lib/gl-node/use-ledger-query";
 
 /**
- * gl-node prices a report, or a journal page of up to about 5,000 rows,
+ * gl-node prices a report, or a journal page of up to a few thousand rows
+ * (`JOURNAL_PAGE_SIZE`, src/lib/reports/drill-down.ts),
  * at 512 of a request's 4096 (its query cost, `HEAVY_RESOLVER_COMPLEXITY`
  * and `journal_complexity`), its fields on top: seven fit in a request,
  * eight don't (docs/api-gaps.md item 7). A field left out with

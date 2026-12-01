@@ -6,7 +6,7 @@ import type { IsoDate } from "@/lib/reports/dates";
 /**
  * Entries asked for per page: gl-node's most (`MAXIMUM_JOURNAL_LIMIT`). With
  * every field the list and its dialog show, a page costs `rows / 100 × (1 +
- * the fields' 19)` = 2,000 of a request's 4,096 (`journal_complexity`), so a
+ * the fields' 22)` = 2,300 of a request's 4,096 (`journal_complexity`), so a
  * request asks for one page, and most ranges are one request.
  */
 export const LIST_PAGE_SIZE = 10_000;

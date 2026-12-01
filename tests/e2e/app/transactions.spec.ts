@@ -33,13 +33,13 @@ test("Transactions is in the sub menu, and starts on the last 12 months", async 
 
 test("every entry in the range, newest first, with its accounts and amount", async ({ page }) => {
   const table = await openList(page, YEAR_2026);
-  expect(await table.getByRole("columnheader").allInnerTexts()).toEqual(["Date", "Payee", "Description", "Accounts", "Amount"]);
+  expect(await table.getByRole("columnheader").allInnerTexts()).toEqual(["Date", "No.", "Payee", "Description", "Accounts", "Amount"]);
   expect(await rowTexts(table)).toEqual([
-    ["03/31/2026", "Landlord", "March rent", "Expenses › Office › Rent\nAssets › Bank › Checking", "$500.00"],
-    ["03/10/2026", "Client", "Advice", "Assets › Bank › Checking\nIncome › Services › Consulting", "$300.00"],
-    ["02/04/2026", "Shop", "Paper", "Expenses › Office › Supplies\nLiabilities › Card", "$40.25"],
-    ["02/03/2026", "Customer", "Sale", "Assets › Bank\nIncome › Sales", "$250.50"],
-    ["01/02/2026", "Owner", "Opening balance", "Assets › Bank › Checking\nEquity › Opening-Balances", "$1,000.00"]
+    ["03/31/2026", "", "Landlord", "March rent", "Expenses › Office › Rent\nAssets › Bank › Checking", "$500.00"],
+    ["03/10/2026", "", "Client", "Advice", "Assets › Bank › Checking\nIncome › Services › Consulting", "$300.00"],
+    ["02/04/2026", "", "Shop", "Paper", "Expenses › Office › Supplies\nLiabilities › Card", "$40.25"],
+    ["02/03/2026", "", "Customer", "Sale", "Assets › Bank\nIncome › Sales", "$250.50"],
+    ["01/02/2026", "", "Owner", "Opening balance", "Assets › Bank › Checking\nEquity › Opening-Balances", "$1,000.00"]
   ]);
   await expect(page.getByRole("navigation", { name: "Pages" })).toContainText("1 - 5 of 5");
 });
@@ -47,13 +47,13 @@ test("every entry in the range, newest first, with its accounts and amount", asy
 test("All dates takes in 2099; the text filter looks in payees, descriptions and accounts", async ({ page }) => {
   const table = await openList(page, "?reportPeriod=all_dates");
   await expect(table.locator("tbody tr")).toHaveCount(6);
-  expect((await rowTexts(table))[0].slice(0, 3)).toEqual(["01/15/2099", "Shop", "Toner"]);
+  expect((await rowTexts(table))[0].slice(0, 4)).toEqual(["01/15/2099", "", "Shop", "Toner"]);
 
-  await page.getByLabel("Filter by payee, description or account").fill("shop");
+  await page.getByLabel("Filter by number, payee, description or account").fill("shop");
   await expect(table.locator("tbody tr")).toHaveCount(2);
-  await page.getByLabel("Filter by payee, description or account").fill("consulting");
+  await page.getByLabel("Filter by number, payee, description or account").fill("consulting");
   await expect(table.locator("tbody tr")).toHaveCount(1);
-  await page.getByLabel("Filter by payee, description or account").fill("nothing like it");
+  await page.getByLabel("Filter by number, payee, description or account").fill("nothing like it");
   await expect(table.getByText("No transactions in this period.")).toBeVisible();
 });
 

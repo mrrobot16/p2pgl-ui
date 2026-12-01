@@ -14,12 +14,13 @@ function entry(txid: string, date: string, postings: [string, string, string?][]
     tags: [],
     links: [],
     enteredBy: null,
+    metadata: [],
     postings: postings.map(([account, number, currency]) => ({ account, amount: amount(number, currency), cost: null, price: null })),
     ...extra
   };
 }
 
-const rent = entry("rent", "2026-03-31", [["Expenses:Office:Rent", "500.00"], ["Assets:Bank:Checking", "-500.00"]], { payee: "Landlord", narration: "March rent" });
+const rent = entry("rent", "2026-03-31", [["Expenses:Office:Rent", "500.00"], ["Assets:Bank:Checking", "-500.00"]], { payee: "Landlord", narration: "March rent", metadata: [{ key: "ui-ref", value: "JE-7" }] });
 const split = entry("split", "2026-04-01", [["Expenses:Travel", "100.00"], ["Expenses:Meals", "20.50"], ["Expenses:Fees", "1.00", "EUR"], ["Assets:Bank", "-120.50"], ["Assets:Euro", "-1.00", "EUR"]]);
 
 describe("the list's rows", () => {
@@ -32,7 +33,8 @@ describe("the list's rows", () => {
     expect(entryAmount(split)).toEqual([amount("120.5"), amount("1", "EUR")]);
   });
 
-  test("the text filter looks in the payee, the description and the accounts, any case", () => {
+  test("the text filter looks in the number, the payee, the description and the accounts, any case", () => {
+    expect(filterEntries([rent, split], "je-7").map((row) => row.txid)).toEqual(["rent"]);
     expect(filterEntries([rent, split], "LANDLORD").map((row) => row.txid)).toEqual(["rent"]);
     expect(filterEntries([rent, split], "march").map((row) => row.txid)).toEqual(["rent"]);
     expect(filterEntries([rent, split], "meals").map((row) => row.txid)).toEqual(["split"]);

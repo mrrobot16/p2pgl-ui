@@ -70,8 +70,9 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       when it has several, as QuickBooks
 - [x] An entry flagged `!` (needs review) shows the Transactions list's
       marker beside its date
-- [x] *Ref No.*: blank until entries carry one (**later:** step 17, entry
-      metadata); *Type*: **left out** (a Beancount entry has no type); *✓*
+- [x] *Ref No.*: the entry's number (`ui-ref`, step 17,
+      `docs/parity/entry-metadata.md`), above *Account*; blank without one;
+      *Type*: **left out** (a Beancount entry has no type); *✓*
       (cleared, reconciled): **waiting:** a decision on cleared and
       reconciled flags (`docs/api-gaps.md`, *Needs a decision*)
 - [x] A row opens the entry in the Transactions screen's dialog (read

@@ -1,21 +1,23 @@
 import type { JournalEntryFragment } from "@/graphql/generated/ledger";
 import { amountsAreZero, type Amount, type Amounts } from "@/lib/money/amounts";
 import type { AccountTreeNode } from "@/lib/reports/account-tree";
+import { entryReference } from "@/lib/transactions/entry-metadata";
 
 /**
  * Entries asked for per account and request. A journal page costs what a
- * report costs (512) up to about 5,000 rows with the drill's fields
- * (`journal_complexity`: rows / 100 × (1 + the fields' 9)), so a page this
- * size is the most one costs nothing extra; an account with more is asked
- * again from where its page ended.
+ * report costs (512) up to 3,900 rows with the drill's fields
+ * (`journal_complexity`: rows / 100 × (1 + the fields' 12) = 507), so a
+ * page this size is the most one costs nothing extra, and seven fit in a
+ * request's 4,096; an account with more is asked again from where its page
+ * ended.
  */
-export const JOURNAL_PAGE_SIZE = 5000;
+export const JOURNAL_PAGE_SIZE = 3900;
 
 /** An account in a drill-down: its full name, how it's titled, and the report's own figure for it. */
 export type DrillAccount = { name: string; title: string; total: Amounts };
 
-/** One posting to the account: the line the drill-down lists. */
-export type DrillEntry = { key: string; date: string; description: string; amount: Amount };
+/** One posting to the account: the line the drill-down lists, with its entry's *Ref #* ("" without one). */
+export type DrillEntry = { key: string; date: string; description: string; reference: string; amount: Amount };
 
 /**
  * The accounts behind a section's figures in one column, in the table's
@@ -41,7 +43,7 @@ export function drillEntries(account: string, entries: readonly JournalEntryFrag
   return [...entries].reverse().flatMap((entry) =>
     entry.postings.flatMap((posting, index) =>
       posting.account === account
-        ? [{ key: `${entry.txid}:${index}`, date: entry.date, description: entry.narration || entry.payee || "", amount: { number: posting.amount.number, currency: posting.amount.currency } }]
+        ? [{ key: `${entry.txid}:${index}`, date: entry.date, description: entry.narration || entry.payee || "", reference: entryReference(entry.metadata), amount: { number: posting.amount.number, currency: posting.amount.currency } }]
         : []
     )
   );

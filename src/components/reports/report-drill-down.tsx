@@ -67,7 +67,7 @@ function AccountBlock({ account, entries, sign }: AccountBlockProperties) {
               <tr key={entry.key} className="border-b border-[var(--color-container-background-secondary)]">
                 <td className={`${CELL_CLASSES} whitespace-nowrap`}>{formatShortDate(entry.date)}</td>
                 <td className={CELL_CLASSES}>{entry.description || "—"}</td>
-                <td className="px-3 py-1 text-[var(--color-text-disabled)]">—</td>
+                {entry.reference === "" ? <td className="px-3 py-1 text-[var(--color-text-disabled)]">—</td> : <td className={CELL_CLASSES}>{entry.reference}</td>}
                 <td className={`${CELL_CLASSES} whitespace-nowrap text-right tabular-nums`}>{shownAmount(entry.amount, sign)}</td>
               </tr>
             ))}

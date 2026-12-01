@@ -11,6 +11,10 @@ fragment TransactionEntry on Transaction {
   tags
   links
   enteredBy
+  metadata {
+    key
+    value
+  }
   postings {
     account
     amount {

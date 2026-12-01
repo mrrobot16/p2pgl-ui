@@ -20,6 +20,7 @@ import { formatShortDate } from "@/lib/reports/dates";
 import { useAllows } from "@/lib/companies/use-key-holder";
 import { joinQuery } from "@/lib/reports/report-columns";
 import { EARLIEST_DATE, LATEST_DATE, TRANSACTION_PERIOD_CHOICES, periodQuery, readPeriodFilter } from "@/lib/reports/report-period";
+import { entryReference } from "@/lib/transactions/entry-metadata";
 import { loadJournalRange, type JournalRange } from "@/lib/transactions/journal-range";
 import { accountTitle, entryAmount, filterEntries, needsReview, newestFirst, pageOf, type TransactionEntry } from "@/lib/transactions/transaction-rows";
 
@@ -34,6 +35,7 @@ const loadRange: LedgerLoad<TransactionEntry[]> = (send, asked) => loadJournalRa
 function EntryRow({ entry, onOpen }: { entry: TransactionEntry; onOpen: () => void }) {
   const accounts = entry.postings.map((posting) => accountTitle(posting.account));
   const date = formatShortDate(entry.date);
+  const reference = entryReference(entry.metadata);
   return (
     <tr onClick={onOpen} className="cursor-pointer border-t border-[var(--color-table-divider)] hover:bg-[var(--color-table-row-hover)]">
       <td className={`${CELL} whitespace-nowrap`}>
@@ -48,6 +50,9 @@ function EntryRow({ entry, onOpen }: { entry: TransactionEntry; onOpen: () => vo
         >
           {date}
         </button>
+      </td>
+      <td className={`${CELL} truncate text-[var(--color-text-global)]`} title={reference || undefined}>
+        {reference}
       </td>
       <td className={`${CELL} text-[var(--color-text-global)]`}>{entry.payee}</td>
       <td className={`${CELL} text-[var(--color-text-primary)]`}>
@@ -152,8 +157,8 @@ function TransactionsContent() {
 
       <div className="mb-4 flex flex-wrap items-end gap-5">
         <PeriodFilters filter={filter} choices={TRANSACTION_PERIOD_CHOICES} label="Dates" onChange={(next) => replaceReportQuery(PATH, periodQuery(next, TRANSACTION_PERIOD_CHOICES))} />
-        <div className="relative w-[300px] max-w-full">
-          <InputField aria-label="Filter by payee, description or account" placeholder="Filter by payee, description or account" value={text} onChange={(event) => setText(event.target.value)} size="sm" className="pl-9" />
+        <div className="relative w-[390px] max-w-full">
+          <InputField aria-label="Filter by number, payee, description or account" placeholder="Filter by number, payee, description or account" value={text} onChange={(event) => setText(event.target.value)} size="sm" className="pl-9" />
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-icon-secondary)]" aria-hidden="true" />
         </div>
       </div>
@@ -161,15 +166,17 @@ function TransactionsContent() {
       <div className={`overflow-x-auto transition-opacity motion-reduce:transition-none ${loaded.loading && loaded.data !== null ? "opacity-60" : ""}`} aria-busy={loaded.loading}>
         <table className="w-full min-w-[900px] table-fixed border-collapse">
           <colgroup>
-            <col style={{ width: "11%" }} />
-            <col style={{ width: "18%" }} />
-            <col style={{ width: "27%" }} />
-            <col style={{ width: "30%" }} />
-            <col style={{ width: "14%" }} />
+            <col style={{ width: "10%" }} />
+            <col style={{ width: "7%" }} />
+            <col style={{ width: "17%" }} />
+            <col style={{ width: "25%" }} />
+            <col style={{ width: "28%" }} />
+            <col style={{ width: "13%" }} />
           </colgroup>
           <thead className="text-[var(--color-text-global)]">
             <tr className="border-b border-[var(--color-table-divider-strong)]">
               <th className={HEADER_CELL}>Date</th>
+              <th className={HEADER_CELL}>No.</th>
               <th className={HEADER_CELL}>Payee</th>
               <th className={HEADER_CELL}>Description</th>
               <th className={HEADER_CELL}>Accounts</th>
@@ -179,7 +186,7 @@ function TransactionsContent() {
           <tbody>
             {loaded.error !== null ? (
               <tr>
-                <td colSpan={5} className="px-3 py-6 text-center">
+                <td colSpan={6} className="px-3 py-6 text-center">
                   <span role="alert" className="flex flex-col items-center gap-3 text-sm text-[var(--color-negative)]">
                     {connectionErrorMessage(loaded.error, active?.nodeUrl ?? "")}
                     <Button size="sm" onClick={loaded.retry}>
@@ -191,7 +198,7 @@ function TransactionsContent() {
             ) : loaded.data === null ? (
               Array.from({ length: SKELETON_ROWS }, (unused, index) => (
                 <tr key={index} className="border-t border-[var(--color-table-divider)]" role={index === 0 ? "status" : undefined} aria-label={index === 0 ? "Loading the transactions" : undefined}>
-                  {Array.from({ length: 5 }, (unusedCell, cell) => (
+                  {Array.from({ length: 6 }, (unusedCell, cell) => (
                     <td key={cell} className={CELL}>
                       <Skeleton className="h-3.5 w-3/4 rounded" />
                     </td>
@@ -200,7 +207,7 @@ function TransactionsContent() {
               ))
             ) : page.rows.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-3 py-6 text-center text-sm text-[var(--color-text-primary)]">
+                <td colSpan={6} className="px-3 py-6 text-center text-sm text-[var(--color-text-primary)]">
                   No transactions in this period.
                 </td>
               </tr>

@@ -44,22 +44,23 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       to a request, and most ranges are one request), then shows newest first (gl-node lists oldest first with no
       count: `docs/api-gaps.md` item 13). A range open at an end asks from
       `0001-01-01` or to `9999-12-31`
-- [x] *Filter by payee, description or account* (text, any case) over the
-      loaded range, in the page only
+- [x] *Filter by number, payee, description or account* (text, any case)
+      over the loaded range, in the page only (the number since step 17)
 - [x] QuickBooks' *All transactions* type select: **left out** (no types);
       its *Filter* panel (type, status, payee, category): **later**, an
       account filter first (`journal(account:)`)
 
 ## Table (6a)
 
-- [x] Columns: *Date* (`03/31/2026`), *Payee*, *Description* (the
+- [x] Columns: *Date* (`03/31/2026`), *No.* (the entry's `ui-ref`, step
+      17, `docs/parity/entry-metadata.md`), *Payee*, *Description* (the
       narration; a *Needs review* badge when the flag is `!`), *Accounts*
       (each posting's account, ` › ` between parts, one per line; *+N more*
       past three), *Amount* (the entry's debits added up, per currency: one
       entry's postings from one answer)
-- [x] QuickBooks' *Type*, *No.*, *Contact* links, *Due date*, *Balance*,
+- [x] QuickBooks' *Type*, *Contact* links, *Due date*, *Balance*,
       *Sales tax*: **left out** (gl-node has no types, contacts, bills or
-      taxes); *No.* **waiting:** entry metadata (011 unit 4)
+      taxes); *No.* built in step 17
 - [x] QuickBooks' bottom *Total* row: **left out**: the entries come in
       pages from several requests, and totals across pages are gl-node's to
       give (CLAUDE.md)
@@ -105,8 +106,8 @@ Old app: `journal-form-page.tsx` in the full-screen shell
       (disabled), *Feedback*, *Choose what you use* and *Help* (toasts in
       the old app): **left out**
 - [x] *Journal date* (today by default)
-- [ ] *Journal no.* and the title's *#1*: **waiting:** entry metadata (011
-      unit 4)
+- [x] *Journal no.* and the title's *#7*: built in step 17
+      (`docs/parity/entry-metadata.md`)
 - [x] **changed:** *Currency*, for the whole entry (QuickBooks shows one in
       a company with several): the currencies the open accounts take, the
       most used first chosen; any other may be typed. The old app was USD
@@ -145,9 +146,12 @@ Old app: `journal-form-page.tsx` in the full-screen shell
 - [x] Saving: `appendTransaction` with the date, the memo as narration, a
       posting per line (debits positive, credits negative, each amount as
       typed, without `$` and commas); toast *Journal entry saved*; an error
-      under the memo is scrolled into view. **changed:** gl-node keeps one copy of an entry with the
-      same content, so writing one again says *This journal entry is
-      already in the books* (`alreadyExisted`); gl-node's own refusals
+      under the memo is scrolled into view. **changed:** each entry carries
+      its own `ui-id` since step 17, so the same entry saved twice is two
+      entries, as in QuickBooks; only a retry after a lost answer comes
+      back `alreadyExisted` (`docs/parity/entry-metadata.md`). Until step
+      17 gl-node kept one copy, and the form said *This journal entry is
+      already in the books*; gl-node's own refusals
       (an account not open on that date, a key that can't write) show
       under the form in its words
 - [x] The *Privacy* link to Intuit: **left out**
