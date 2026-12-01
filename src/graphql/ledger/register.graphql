@@ -1,0 +1,52 @@
+# The register (docs/parity/register.md): one account's lines, newest
+# first, each with the account's balance after it; one more row than a
+# page, to know a next page exists (0.6.0 gives no count). `latest` is the
+# account's newest line, whatever the dates, for Ending Balance; the
+# accounts, for the selector and the title.
+query Register($account: String!, $from: Date, $to: Date, $limit: Int!, $offset: Int!) {
+  register(account: $account, from: $from, to: $to, limit: $limit, offset: $offset) {
+    id
+    txid
+    date
+    flag
+    payee
+    narration
+    amount {
+      number
+      currency
+    }
+    balance {
+      number
+      currency
+    }
+    exact
+    otherAccounts
+  }
+  latest: register(account: $account, limit: 1) {
+    balance {
+      number
+      currency
+    }
+    exact
+  }
+  accounts {
+    name
+    closedOn
+    metadata {
+      key
+      value
+    }
+  }
+}
+
+# The selector's accounts, for an address naming none.
+query RegisterAccounts {
+  accounts {
+    name
+    closedOn
+    metadata {
+      key
+      value
+    }
+  }
+}

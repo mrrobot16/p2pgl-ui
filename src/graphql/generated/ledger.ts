@@ -318,6 +318,22 @@ export type RevokePersonAccessMutation = { revokeAccess: boolean };
 
 export type IncomeStatementFiguresFragment = { from: string, to: string, exact: boolean, income: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, expenses: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, net: Array<{ number: string, currency: string }> };
 
+export type RegisterQueryVariables = Exact<{
+  account: string;
+  from?: string | null | undefined;
+  to?: string | null | undefined;
+  limit: number;
+  offset: number;
+}>;
+
+
+export type RegisterQuery = { register: Array<{ id: string, txid: string, date: string, flag: string, payee: string | null, narration: string | null, exact: boolean, otherAccounts: Array<string>, amount: { number: string, currency: string }, balance: Array<{ number: string, currency: string }> }>, latest: Array<{ exact: boolean, balance: Array<{ number: string, currency: string }> }>, accounts: Array<{ name: string, closedOn: string | null, metadata: Array<{ key: string, value: string }> }> };
+
+export type RegisterAccountsQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type RegisterAccountsQuery = { accounts: Array<{ name: string, closedOn: string | null, metadata: Array<{ key: string, value: string }> }> };
+
 export type TransactionEntryFragment = { txid: string, date: string, flag: string, payee: string | null, narration: string | null, tags: Array<string>, links: Array<string>, enteredBy: string | null, postings: Array<{ account: string, amount: { number: string, currency: string }, cost: { number: string, currency: string } | null, price: { number: string, currency: string } | null }> };
 
 export type TransactionQueryVariables = Exact<{
@@ -930,6 +946,61 @@ export const RevokePersonAccessDocument = new TypedDocumentString(`
   revokeAccess(userId: $userId)
 }
     `) as unknown as TypedDocumentString<RevokePersonAccessMutation, RevokePersonAccessMutationVariables>;
+export const RegisterDocument = new TypedDocumentString(`
+    query Register($account: String!, $from: Date, $to: Date, $limit: Int!, $offset: Int!) {
+  register(
+    account: $account
+    from: $from
+    to: $to
+    limit: $limit
+    offset: $offset
+  ) {
+    id
+    txid
+    date
+    flag
+    payee
+    narration
+    amount {
+      number
+      currency
+    }
+    balance {
+      number
+      currency
+    }
+    exact
+    otherAccounts
+  }
+  latest: register(account: $account, limit: 1) {
+    balance {
+      number
+      currency
+    }
+    exact
+  }
+  accounts {
+    name
+    closedOn
+    metadata {
+      key
+      value
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<RegisterQuery, RegisterQueryVariables>;
+export const RegisterAccountsDocument = new TypedDocumentString(`
+    query RegisterAccounts {
+  accounts {
+    name
+    closedOn
+    metadata {
+      key
+      value
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<RegisterAccountsQuery, RegisterAccountsQueryVariables>;
 export const TransactionDocument = new TypedDocumentString(`
     query Transaction($txid: TxId!) {
   transaction(txid: $txid) {

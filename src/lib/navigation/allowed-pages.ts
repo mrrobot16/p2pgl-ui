@@ -13,6 +13,7 @@ const PAGE_FIELDS: ReadonlyArray<{ path: string; anyOf: readonly string[]; refus
   { path: "/app/banking", anyOf: ["connectedBanks"], refusal: "Bank connections aren't set up on this node." },
   { path: "/app/chart-of-accounts", anyOf: ["accounts"] },
   { path: "/app/transactions", anyOf: ["journal"] },
+  { path: "/app/register", anyOf: ["register"] },
   { path: "/app/journal", anyOf: ["appendTransaction"] },
   { path: "/settings/users", anyOf: ["accessList"] },
   { path: "/settings/node", anyOf: ["health"] }

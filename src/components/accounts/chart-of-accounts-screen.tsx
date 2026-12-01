@@ -2,6 +2,7 @@
 
 import { ChevronDown, ChevronLeft, ChevronRight, Maximize, Search, SquareArrowOutUpRight } from "lucide-react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 
 import type { AccountPanelMode } from "@/components/accounts/account-panel";
@@ -52,7 +53,7 @@ function Balance({ row }: { row: ChartRow }) {
   );
 }
 
-function ChartRowView({ row, collapsed, onToggle, actions }: { row: ChartRow; collapsed: boolean; onToggle: () => void; actions: DropdownMenuItem[] | null }) {
+function ChartRowView({ row, collapsed, onToggle, actions }: { row: ChartRow; collapsed: boolean; onToggle: () => void; actions: DropdownMenuItem[] }) {
   const { account } = row;
   const details = accountDetails(account?.metadata);
   return (
@@ -74,8 +75,14 @@ function ChartRowView({ row, collapsed, onToggle, actions }: { row: ChartRow; co
         <Balance row={row} />
       </td>
       <td className={`${CELL} text-right text-[var(--color-text-disabled)]`}>{account ? "--" : ""}</td>
-      {actions === null ? null : (
-        <td className={`${CELL} text-right`}>
+      <td className={`${CELL} text-right`}>
+        <span className="flex items-center justify-end gap-2">
+          {/* QuickBooks: View register for balance sheet accounts; income and expenses get Run report (step 16). */}
+          {account && ["Assets", "Liabilities", "Equity"].includes(row.name.split(":")[0]) ? (
+            <Link href={`/app/register?account=${encodeURIComponent(row.name)}`} aria-label={`View register, ${row.label}`} className="whitespace-nowrap text-sm font-medium text-[var(--color-link-text)] hover:underline">
+              View register
+            </Link>
+          ) : null}
           {account && actions.length > 0 ? (
             <DropdownMenu
               align="right"
@@ -87,8 +94,8 @@ function ChartRowView({ row, collapsed, onToggle, actions }: { row: ChartRow; co
               )}
             />
           ) : null}
-        </td>
-      )}
+        </span>
+      </td>
     </tr>
   );
 }
@@ -146,7 +153,6 @@ export function ChartOfAccountsScreen() {
   const shown = visibleRows(filterRows(rows, filter, typeFilter === "" ? null : typeFilter), collapsed.names);
   const accountCount = shown.filter((row) => row.account !== null).length;
   const canOpen = allows("openAccount");
-  const hasActions = canOpen || allows("updateAccount") || allows("closeAccount");
 
   const ask: LedgerAsk = async (operation, variables) => {
     if (!active) throw new Error("No company is open.");
@@ -232,14 +238,14 @@ export function ChartOfAccountsScreen() {
       <div className="overflow-x-auto">
         <table className="w-full min-w-[1000px] table-fixed border-collapse text-sm">
           <colgroup>
-            {/* With the Action column, the name and the type give it room; Bank balance keeps its width. */}
-            <col style={{ width: hasActions ? "25%" : "30%" }} />
-            <col style={{ width: hasActions ? "16%" : "17%" }} />
+            {/* Every key gets the Action column: View register needs no write key. */}
+            <col style={{ width: "23%" }} />
             <col style={{ width: "15%" }} />
-            <col style={{ width: hasActions ? "9%" : "10%" }} />
-            <col style={{ width: hasActions ? "14%" : "15%" }} />
+            <col style={{ width: "14%" }} />
+            <col style={{ width: "9%" }} />
             <col style={{ width: "13%" }} />
-            {hasActions ? <col style={{ width: "8%" }} /> : null}
+            <col style={{ width: "12%" }} />
+            <col style={{ width: "14%" }} />
           </colgroup>
           <thead className="text-left text-[var(--color-text-global)]">
             <tr className="border-b border-[var(--color-table-divider-strong)]">
@@ -249,7 +255,7 @@ export function ChartOfAccountsScreen() {
               <th className={HEADER_CELL}>Currency</th>
               <th className={`${HEADER_CELL} text-right`}>Balance</th>
               <th className={`${HEADER_CELL} truncate text-right`}>Bank balance</th>
-              {hasActions ? <th className={`${HEADER_CELL} text-right`}>Action</th> : null}
+              <th className={`${HEADER_CELL} text-right`}>Action</th>
             </tr>
           </thead>
           <tbody>
@@ -268,7 +274,7 @@ export function ChartOfAccountsScreen() {
               </BodyMessage>
             ) : (
               shown.map((row) => (
-                <ChartRowView key={row.name} row={row} collapsed={collapsed.names.has(row.name)} onToggle={() => collapsed.toggle(row.name)} actions={hasActions ? rowActions(row) : null} />
+                <ChartRowView key={row.name} row={row} collapsed={collapsed.names.has(row.name)} onToggle={() => collapsed.toggle(row.name)} actions={rowActions(row)} />
               ))
             )}
           </tbody>

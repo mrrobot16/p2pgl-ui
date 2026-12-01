@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { useState } from "react";
 
@@ -137,13 +138,19 @@ export function BankInbox({ inbox, card, categories, onChanged }: BankInboxPrope
 
   return (
     <section aria-label="Bank inbox" className="pb-24">
-      <div role="tablist" aria-label="Bank transactions" className="mb-5 inline-flex overflow-hidden rounded border border-[var(--color-text-primary)]">
-        <button type="button" role="tab" aria-selected={tab === "pending"} onClick={() => setTab("pending")} className={tabClass(tab === "pending")}>
-          {`Pending (${waiting.length})`}
-        </button>
-        <button type="button" role="tab" aria-selected={tab === "posted"} onClick={() => setTab("posted")} className={`border-l border-[var(--color-text-primary)] ${tabClass(tab === "posted")}`}>
-          Posted
-        </button>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div role="tablist" aria-label="Bank transactions" className="inline-flex overflow-hidden rounded border border-[var(--color-text-primary)]">
+          <button type="button" role="tab" aria-selected={tab === "pending"} onClick={() => setTab("pending")} className={tabClass(tab === "pending")}>
+            {`Pending (${waiting.length})`}
+          </button>
+          <button type="button" role="tab" aria-selected={tab === "posted"} onClick={() => setTab("posted")} className={`border-l border-[var(--color-text-primary)] ${tabClass(tab === "posted")}`}>
+            Posted
+          </button>
+        </div>
+        {/* QuickBooks' link beside the tabs: the selected account's register (docs/parity/register.md). */}
+        <Link href={`/app/register?account=${encodeURIComponent(card.ledgerAccount)}`} className="text-sm font-medium text-[var(--color-link-text)] hover:underline">
+          Go to bank register
+        </Link>
       </div>
 
       <div className="rounded border border-[var(--color-divider-tertiary)] p-4">

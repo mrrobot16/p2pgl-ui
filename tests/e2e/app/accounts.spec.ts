@@ -191,12 +191,14 @@ test("Create subaccount, and Make inactive: refused while it holds money or has 
   await expect(sub.getByText("There's already an account named Assets:Main:Petty-Cash.")).toBeVisible();
 });
 
-test("a read key sees the chart with its types, but no New account and no Action column", async ({ page }) => {
+test("a read key sees the chart with its types and View register, but no New account and no row menu", async ({ page }) => {
   const company = await createCompanyOnNode();
   await ask(company, 'mutation { openAccount(name: "Assets:Cash", date: "2026-01-01", currencies: ["USD"], metadata: [{ key: "ui-type", value: "bank" }]) }');
   const table = await openChart(page, await grantKey(company, "READ", "Rae Reader"));
   await expect(row(table, "Cash")).toBeVisible();
   await expect(page.getByRole("button", { name: "New account" })).toHaveCount(0);
-  await expect(table.getByRole("columnheader", { name: "Action" })).toHaveCount(0);
+  // Reading a register needs no write key; changing an account does.
+  await expect(table.getByRole("link", { name: "View register, Cash" })).toBeVisible();
+  await expect(table.getByRole("button", { name: "Actions, Cash" })).toHaveCount(0);
   expect((await row(table, "Cash").getByRole("cell").allInnerTexts())[1].trim()).toBe("Bank");
 });

@@ -152,6 +152,12 @@ test("a key that can write but isn't an admin's sees the cards, without what onl
     await expect(tab.getByRole("button", { name: "More link account options" })).toHaveCount(0);
     await tab.close();
   }
+
+  // Go to bank register (docs/parity/register.md): the selected card's account.
+  await openBanking(page, company.reader);
+  await page.getByRole("link", { name: "Go to bank register" }).click();
+  await expect(page).toHaveURL(/\/app\/register\?account=Assets%3ABank%3AChecking$/);
+  await expect(page.getByRole("combobox", { name: "Account" })).toHaveValue("Assets › Bank › Checking");
 });
 
 test("a bank that needs a new login says so on its cards, and Log in again opens Plaid Link", async ({ page }) => {

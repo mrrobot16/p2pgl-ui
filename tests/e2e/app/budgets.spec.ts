@@ -77,7 +77,16 @@ const SCREENS: Screen[] = [
     path: "/app/chart-of-accounts",
     signedIn: true,
     largeBooks: true,
-    ready: (page) => page.getByRole("cell", { name: "Checking" }),
+    ready: (page) => page.getByRole("cell", { name: "Checking", exact: true }),
+    maximumGlNodeRequests: 1
+  },
+  {
+    // The page and the latest line (Ending Balance) in one request, on the 10,000-entry company.
+    name: "the register",
+    path: "/app/register?account=Assets%3ABank%3AChecking",
+    signedIn: true,
+    largeBooks: true,
+    ready: (page) => page.getByRole("button", { name: /: open this transaction$/ }).first(),
     maximumGlNodeRequests: 1
   },
   {

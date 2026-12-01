@@ -108,7 +108,7 @@ read-only stage.
 
 ## Row actions
 
-- [ ] *View register*: **waiting:** `register` (011 unit 6)
+- [x] *View register*: built in step 15 (`docs/parity/register.md`)
 - [ ] *Run report* for income and expense accounts (P&L Detail for that
       account): **waiting:** P&L Detail (011 unit 7)
 - [ ] ▾ menu: *Link account* (disabled in the old app): **left out**;

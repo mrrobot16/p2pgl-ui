@@ -53,7 +53,7 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 - [x] *Add transaction* and its inline form: **left out** (local-only rows
       in the old app; a hand entry belongs to the entry forms or drafts)
 - [x] *Load sample transactions*: **left out** (dev-only local data)
-- [ ] *Go to bank register*: **waiting:** `register`
+- [x] *Go to bank register*: built in step 15 (`docs/parity/register.md`)
 - [x] **new:** *Update* (plan question 5, answered): calls
       `fetchBankTransactions` for every connected bank, then reloads the
       inbox; a toast says what came in (*N new transactions*, or *You're up

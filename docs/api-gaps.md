@@ -106,6 +106,16 @@ keeps its number, so earlier notes still point at it.
   shortcut seems not to pass it. Wanted: `connectSandboxBank` giving the
   bank the ledger's webhook URL. Plaid's sandbox does accept an address
   nobody serves, so the UI's tests can set one.
+- **18. One heavy request holds up every other.** Seen in the UI's tests
+  (2026-12-01, on a 0.6.0 debug build, node log kept): a `journal` of a
+  year on the 10,000-entry test company took 8,208 ms, and a small request
+  to *another* company, sent 0.1 s after it started, was only handled when
+  it ended (then 13 ms). While one company's large report or list runs,
+  the node answers nothing else, for anyone. A release build is faster,
+  but the queueing stays. Wanted: heavy reads not holding the node (off
+  the async runtime, or handled concurrently), so one person's report
+  doesn't stall every company on the server. Until then the UI's tests
+  that wait 5 seconds can fail when a 10,000-entry test runs beside them.
 - **15. Where each peer is.** `Peer { id }` only, so Node status can't say
   which server a peer is (asked by the maintainer, 2026-11-29). Wanted:
   the web address of its API when it serves one (a node could advertise
