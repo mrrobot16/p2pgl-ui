@@ -1,6 +1,6 @@
 # What the UI needs and gl-node lacks
 
-Status: 2026-11-30, after gl-node 0.6.0 (first written 2026-11-24). For the
+Status: 2026-12-01, after gl-node 0.6.0 (first written 2026-11-24). For the
 session that builds gl-node's API (openledger-v2 entry 011 and after). Each
 line names the screen that waits for it; the screen shows nothing in its
 place until it exists.
@@ -30,44 +30,9 @@ decision on how it works on an append-only ledger.
 
 ## Blocked: needs an endpoint
 
-In the order the UI would like them (2026-11-30, after 0.6.0). Each item
+In the order the UI would like them (2026-12-01, after 0.6.0). Each item
 keeps its number, so earlier notes still point at it.
 
-- **13. A newest-first journal, and its count.** `journal` still lists
-  oldest first and says nothing of how many entries match, so the
-  Transactions list (newest first, as QuickBooks) loads its whole date
-  range in pages before it shows the first row, and can't say *1 - 100 of
-  N*. 0.6.0's `register` is newest first, but for one account, and has no
-  count either. Wanted: `journal(…, newestFirst: true)`, and a count for
-  the same filters on `journal` and `register` (or a page type carrying
-  `total`). Until then the list's default range is the last 12 months.
-- **14. Compressed answers.** gl-node sends GraphQL answers as plain JSON
-  (no `CompressionLayer` in `gl-node`'s tower stack). The Transactions
-  list's default range on the 10,000-entry test company is 1.27 MB; gzip
-  or brotli, which every browser asks for, makes it about ten times
-  smaller. 0.6.0's register and the P&L detail built from it (one
-  `register` per account) add more answers of that size. Wanted:
-  compression of GraphQL answers above a size.
-- **1. Ignored bank transactions, listed and restored.** The Excluded tab
-  lists what was excluded and *Undo* puts one back in the inbox. There is
-  `ignoreBankTransactions` but no query for ignored items and no way back.
-  Wanted: `ignoredBankTransactions(itemId, first, offset)` and
-  `restoreBankTransactions(transactionIds)`. Until then the tab is left
-  out.
-- **5. The bank feed's entries of an account.** The Posted tab lists what
-  was booked from the feed for one account. `journal(link:)` (0.6.0)
-  matches one link exactly, and each booked bank transaction has its own
-  `^plaid-…` link, so the tab still pages `journal(account)` oldest first
-  and picks the rows by link in the browser. Wanted: either `register`'s
-  `where` matching the bank feed's entries (a metadata key the feed
-  writes on what it books, such as the Plaid transaction id), or
-  `journal(linkPrefix: "plaid-")`; with `register`, the tab would also be
-  newest first.
-- **2. The inbox by bank account.** The account cards and picker show each
-  account's waiting count, and the table one account's transactions.
-  `bankInbox` filters by bank (`itemId`), not by account. Wanted: an
-  `accountId` argument, and the count per account (or `total` per account
-  in one call).
 - **3. The bank's own balance.** Each account card shows *Bank: $x* beside
   *Posted: $y*. Plaid returns balances; gl-node doesn't pass them on.
   Wanted: `BankAccount.currentBalance` (and when it was read).
@@ -115,7 +80,23 @@ keeps its number, so earlier notes still point at it.
   but the queueing stays. Wanted: heavy reads not holding the node (off
   the async runtime, or handled concurrently), so one person's report
   doesn't stall every company on the server. Until then the UI's tests
-  that wait 5 seconds can fail when a 10,000-entry test runs beside them.
+  that wait 5 seconds can fail when a 10,000-entry test runs beside them,
+  so those run on their own, after the others (`large-books`,
+  `playwright.config.ts`). *Planned (gl-node session, 2026-12-01):* the
+  next unit: first a test that reproduces it (one company's long read,
+  another company's small request alongside), then heavy reads off the
+  async workers.
+- **19. P&L Detail in one request.** P&L Detail (step 16) lists every
+  line of the income and expense accounts. `register` takes one exact
+  account and is weighed like `journal`, so one aliased `register` per
+  account doesn't fit one request past a handful of accounts. *Planned
+  (gl-node session, 2026-12-01), after item 18:* `register(account:
+  "Income", subaccounts: true)`, and `registerPage` alike: every line on
+  the account and the accounts under it, each row with its account and a
+  running balance within that account, sorted by account and then in the
+  shared order, with `total`; two aliased calls, Income and Expenses,
+  cover the report. Step 16's checklist is written for that shape and
+  built once it ships.
 - **15. Where each peer is.** `Peer { id }` only, so Node status can't say
   which server a peer is (asked by the maintainer, 2026-11-29). Wanted:
   the web address of its API when it serves one (a node could advertise
@@ -130,14 +111,75 @@ Later units, already in gl-node's plan:
 | Store: vendors, customers, products, attachments | Bank transactions' From/To picker, Product/Service, attachments; the More apps flyout | 015 |
 | Bank rules and suggestions | Bank transactions' Create rule and category suggestions | 011 bank feed |
 
+## Done after 0.6.0, for the next release
+
+Built in gl-node after `dee54ce` (0.6.0), so not in 0.6.0 (gl-node
+session, 2026-12-01; the schema is `docs/api/schema.graphql` on
+openledger-v2's main). The UI builds on them once the next release ships;
+until then each part stays as it is.
+
+- **13. A newest-first journal, and its count.** `journal` still lists
+  oldest first and says nothing of how many entries match, so the
+  Transactions list (newest first, as QuickBooks) loads its whole date
+  range in pages before it shows the first row, and can't say *1 - 100 of
+  N*. 0.6.0's `register` is newest first, but for one account, and has no
+  count either. Wanted: `journal(…, newestFirst: true)`, and a count for
+  the same filters on `journal` and `register` (or a page type carrying
+  `total`). Until then the list's default range is the last 12 months.
+  *Done (`55f2cc1`):* `journal(newestFirst: true)`, and `journalPage`
+  and `registerPage`, answering `{ entries total }` and `{ rows total }`
+  from one read; `journal` now lists in the shared order (check the
+  Transactions list's order against it when the release lands).
+- **14. Compressed answers.** gl-node sends GraphQL answers as plain JSON
+  (no `CompressionLayer` in `gl-node`'s tower stack). The Transactions
+  list's default range on the 10,000-entry test company is 1.27 MB; gzip
+  or brotli, which every browser asks for, makes it about ten times
+  smaller. 0.6.0's register and the P&L detail built from it (one
+  `register` per account) add more answers of that size. Wanted:
+  compression of GraphQL answers above a size.
+  *Done (`9b6a6b3`):* answers of 1 KiB or more come gzip- or
+  brotli-compressed to a client that asks.
+- **1. Ignored bank transactions, listed and restored.** The Excluded tab
+  lists what was excluded and *Undo* puts one back in the inbox. There is
+  `ignoreBankTransactions` but no query for ignored items and no way back.
+  Wanted: `ignoredBankTransactions(itemId, first, offset)` and
+  `restoreBankTransactions(transactionIds)`. Until then the tab is left
+  out.
+  *Done (`6ea3feb`):* `ignoredBankTransactions(itemId, accountId,
+  first, offset)` and `restoreBankTransactions(transactionIds)`; *Undo*
+  hidden or disabled where the transaction is null (`NO_DETAILS`) or the
+  bank is disconnected (`BANK_NOT_CONNECTED`).
+- **5. The bank feed's entries of an account.** The Posted tab lists what
+  was booked from the feed for one account. `journal(link:)` (0.6.0)
+  matches one link exactly, and each booked bank transaction has its own
+  `^plaid-…` link, so the tab still pages `journal(account)` oldest first
+  and picks the rows by link in the browser. Wanted: either `register`'s
+  `where` matching the bank feed's entries (a metadata key the feed
+  writes on what it books, such as the Plaid transaction id), or
+  `journal(linkPrefix: "plaid-")`; with `register`, the tab would also be
+  newest first.
+  *Done (`eb674e5`):* `journalPage(account: <mapped account>,
+  linkPrefix: "plaid-", newestFirst: true)`; imports carry flag `!`,
+  bookings flag `*`.
+- **2. The inbox by bank account.** The account cards and picker show each
+  account's waiting count, and the table one account's transactions.
+  `bankInbox` filters by bank (`itemId`), not by account. Wanted: an
+  `accountId` argument, and the count per account (or `total` per account
+  in one call).
+  *Done (the commit after `eb674e5`):* `bankInbox(accountId:)` for
+  one account's table, and `waitingByAccount { itemId accountId waiting }`
+  for the cards in the same answer; an account missing from the counts has
+  0 waiting.
+
 ## Shipped in 0.6.0
 
 On ledger-node-a, -b and -rogueone (node session, 2026-11-30); built on
-from step 12 (`docs/plan.md`, *Order of work*). Not tagged yet: the
-maintainer tags v0.6.0 once the installer's Caddyfile fix and item 16 are
-in; the release builds `target/release/gl-node` in openledger-v2, and the
-speed budgets are measured on that build from then on (until then, on the
-debug build).
+from step 12 (`docs/plan.md`, *Order of work*). 0.6.0 is commit
+`dee54ce` (gl-node session, 2026-12-01), not tagged yet: the UI checks its
+operations against that commit's schema and runs its tests on a build of
+it until the maintainer tags v0.6.0. The release builds
+`target/release/gl-node` in openledger-v2, and the speed budgets are
+measured on that build from then on (until then, on the debug build).
 
 - `me` and the company label (unit 2): `me` (`ledger`, `label`,
   `fiscalYearStart`, `role`, `userId`, `name`, `expires`,
@@ -160,7 +202,8 @@ debug build).
   limit, offset)`, newest first, each row with the account's balance per
   currency; row id `<ui-id or txid>:<line>`.
 - P&L Detail (unit 7): no endpoint of its own; `incomeStatement` plus one
-  `register(account, from, to)` per income and expense account.
+  `register(account, from, to)` per income and expense account. Too many
+  for one request past a handful of accounts: item 19.
 - (10) The fiscal year: `setFiscalYearStart("MM-DD")` (admin); with a start
   set, `balanceSheet.equity` shows `Equity:Retained-Earnings` and
   `Equity:Net-Income` for this year. Built on in step 13.

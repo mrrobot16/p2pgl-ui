@@ -90,7 +90,7 @@ test("an entry named in the address outside the range comes from gl-node; an unk
   await expect(page.getByRole("dialog", { name: "Transaction" })).toContainText("This transaction isn't in these books.");
 });
 
-test("on 10,000 entries: a year in one request, 100 rows a page, the oldest last", async ({ page }) => {
+test("on 10,000 entries: a year in one request, 100 rows a page, the oldest last", { tag: "@large-books" }, async ({ page }) => {
   await seedCompanies(page, [seededCompany("large")]);
   const requests: string[] = [];
   page.on("request", (request) => {

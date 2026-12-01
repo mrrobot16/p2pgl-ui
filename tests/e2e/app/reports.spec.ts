@@ -458,7 +458,7 @@ test("a drill-down from a column covers that column's dates only", async ({ page
   await expect(page.getByRole("region", { name: "Income › Services › Consulting" })).toHaveCount(0);
 });
 
-test("on 10,000 entries, a section's drill-down asks for its accounts' pages together, seven at most to a request", async ({ page }) => {
+test("on 10,000 entries, a section's drill-down asks for its accounts' pages together, seven at most to a request", { tag: "@large-books" }, async ({ page }) => {
   await seedCompanies(page, [seededCompany("large")]);
   await page.goto("/reports/profit-loss?reportPeriod=all_dates");
   const table = page.getByRole("table");

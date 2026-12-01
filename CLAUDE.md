@@ -144,7 +144,7 @@ decisions behind it are in openledger-v2's
   needs openledger-v2; never edit them by hand.
 - `bun run lint`, `bun run typecheck`, `bun run test` (unit tests under
   `src/`, with `bun test`).
-- `bun run test:e2e` — Playwright, three projects (`budgets` below), started
+- `bun run test:e2e` — Playwright, four projects (`budgets` below), started
   through `scripts/e2e.ts` so the environment Bun gives scripts (Plaid's
   sandbox credentials for the bank tests) reaches it; arguments pass on. `app`: the exported app
   (run `bun run build` first, with `APP_ENV=development`: the node chooser
@@ -156,8 +156,11 @@ decisions behind it are in openledger-v2's
   `.bean` before the tests start (`tests/e2e/seeded-books.ts`):
   `seeded-small` with known figures and `seeded-large` for the budgets. `kit`: the development-only UI kit page
   (`/dev/ui-kit`, every component in every theme) under `next dev` on port
-  3101, for shell parts no built screen shows yet. Stop any dev server on
-  3000 or 3101 first.
+  3101, for shell parts no built screen shows yet. `large-books`: the `app`
+  tests tagged `@large-books` (any that open `seeded-large`), after `app`
+  and `kit` and one at a time, since gl-node answers nothing else while one
+  heavy read runs (`docs/api-gaps.md` item 18); tag every new test on
+  `seeded-large`. Stop any dev server on 3000 or 3101 first.
 - `DESIGN.md` and `PRODUCT.md` are the old app's, carried over for the
   impeccable skill (PRODUCT.md with gl-node's facts); the old app stays the
   reference.

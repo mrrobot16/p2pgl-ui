@@ -121,7 +121,7 @@ test("a credit card's register: Charge and Payment, what's owed shown positive; 
   await expect(table.getByText("No transactions in these dates.")).toBeVisible();
 });
 
-test("100 rows a page, newest first; Next and Previous without a total", async ({ page }) => {
+test("100 rows a page, newest first; Next and Previous without a total", { tag: "@large-books" }, async ({ page }) => {
   await seedCompanies(page, [seededCompany("large")]);
   await page.goto("/app/register?account=Assets%3ABank%3AChecking");
   const table = await waitForRows(page);
