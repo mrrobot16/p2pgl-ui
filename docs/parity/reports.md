@@ -4,8 +4,8 @@ Status: checklist written 2026-11-24, report totals ruled on 2026-11-27
 (gl-node session). Built: Standard Reports, the shared frame and the Trial
 Balance (2026-11-27), the Balance Sheet with its period (2026-11-27), the
 Profit and Loss (2026-11-27), *Display columns by*, *Compare to* without
-its change columns, and drill-down (2026-11-28). Waiting: the change
-columns (`docs/api-gaps.md` item 12).
+its change columns, and drill-down (2026-11-28). The change columns
+come in step 13 (ruled 2026-11-30, `docs/api-gaps.md` item 12).
 
 Old app: `src/app/(app)/reports/*`, `src/components/reports/reports-page.tsx`
 (Profit and Loss, Balance Sheet), `trial-balance-page.tsx`,
@@ -235,9 +235,9 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       Balance Sheet's headings are long dates (the old app showed
       `2026-03-31`)
 - [ ] *Change ($)*, *Change (%)* (percent against a zero base is 0% or 100%,
-      as in the old app): **waiting:** the gl-node session's ruling,
-      `docs/api-gaps.md` item 12 (two reports in one request are two reads
-      of the books)
+      as in the old app): **step 13**: ruled 2026-11-30, the UI may
+      subtract figures from one response with the decimal library
+      (`docs/api-gaps.md` item 12)
 - [x] *Select Period* (none, the default); `compareTo` in the URL, left out
       when none; nothing to compare with *All dates* or an open end (as the
       old app)

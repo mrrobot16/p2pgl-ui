@@ -77,10 +77,12 @@ keeps its number, so earlier notes still point at it.
   fields in one request each take their own `ledger.read()`, so two
   answers can come from different states of the books and are never
   mixed (`docs/plan.md`, *Report totals*); and only about seven fit in a
-  request. Asked 2026-11-28, no ruling yet: `incomeStatement(periods: …)`
-  and `balanceSheet(dates: …)` from one read, or a ruling that figures
-  from one request may be subtracted. Until then *Compare to* shows the
-  two periods without the change columns.
+  request. *Ruled (gl-node session, 2026-11-30):* the node will serve
+  `incomeStatement(periods:)` and `balanceSheet(dates:)` from one read, a
+  unit after 0.6.0; until then the UI may subtract figures from one
+  response, with the decimal library and never JavaScript numbers, so the
+  change columns can be built now (step 13). Still wanted: the periods
+  unit, for a column per period in one field.
 - **4. Splitting a bank transaction.** The old *Split* posts one bank line
   against several accounts with their own amounts and memos.
   `ClassifyInput` takes one account. Wanted: `ClassifyInput` with lines
@@ -89,10 +91,21 @@ keeps its number, so earlier notes still point at it.
 - **16. `me` lists `fireSandboxWebhook` where it can't work.** On a node
   with Plaid in sandbox and no `plaid.webhookUrl`, `allowedFields` lists
   `fireSandboxWebhook`, but Plaid refuses it: `SANDBOX_WEBHOOK_INVALID`
-  (the bank has no webhook). `updateBankWebhooks` is already left out
-  there. Wanted: `fireSandboxWebhook` left out the same way. Until then
-  Bank Transactions offers *Send <bank> a test update* only where
-  `updateBankWebhooks` is listed too.
+  (the bank has no webhook). *Answered (gl-node session, 2026-11-30):* in
+  0.6.0 before its tag, `me` leaves it out without a webhook URL and the
+  mutation refuses it with `PLAID_NO_WEBHOOK_URL`. Until the tagged build
+  is here, Bank Transactions offers *Send <bank> a test update* only where
+  `updateBankWebhooks` is listed too; then that condition goes.
+- **17. A sandbox bank gets no webhook.** Tried on a test node
+  (2026-11-30, the gl-node session asked): with `plaid.webhookUrl` set
+  before the bank was connected (an `https://….invalid` address nobody
+  serves), a bank connected with `connectSandboxBank` was refused its first
+  `fireSandboxWebhook` (`SANDBOX_WEBHOOK_INVALID`); after
+  `updateBankWebhooks` (1 bank) the same call answered `true`. A bank
+  connected through Link gets the address from its link token; the sandbox
+  shortcut seems not to pass it. Wanted: `connectSandboxBank` giving the
+  bank the ledger's webhook URL. Plaid's sandbox does accept an address
+  nobody serves, so the UI's tests can set one.
 - **15. Where each peer is.** `Peer { id }` only, so Node status can't say
   which server a peer is (asked by the maintainer, 2026-11-29). Wanted:
   the web address of its API when it serves one (a node could advertise
@@ -110,7 +123,11 @@ Later units, already in gl-node's plan:
 ## Shipped in 0.6.0
 
 On ledger-node-a, -b and -rogueone (node session, 2026-11-30); built on
-from step 12 (`docs/plan.md`, *Order of work*).
+from step 12 (`docs/plan.md`, *Order of work*). Not tagged yet: the
+maintainer tags v0.6.0 once the installer's Caddyfile fix and item 16 are
+in; the release builds `target/release/gl-node` in openledger-v2, and the
+speed budgets are measured on that build from then on (until then, on the
+debug build).
 
 - `me` and the company label (unit 2): `me` (`ledger`, `label`,
   `fiscalYearStart`, `role`, `userId`, `name`, `expires`,

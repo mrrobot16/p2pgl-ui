@@ -77,7 +77,10 @@ never edits openledger-v2.
     be off.
   - Every total comes from a single answer; figures from two requests are
     never mixed, since the books may change between them. A report column
-    is one answer, so its totals come from that column's report.
+    is one answer, so its totals come from that column's report. Figures
+    from one response may be subtracted (*Compare to*'s change columns),
+    with the decimal library, never JavaScript numbers (gl-node session,
+    2026-11-30), until the node serves several periods from one read.
 - **Accounts get their categories later.** The old screens group accounts by
   13 QuickBooks-style categories. gl-node will carry them as account
   metadata (011 unit 3). Until then, an account's section comes from its
@@ -283,7 +286,9 @@ On gl-node 0.6.0 (on ledger-node-a, -b and -rogueone, 2026-11-30):
 13. **Reports on 0.6.0** (`docs/parity/reports.md`). The trial balance per
     currency (`debits`, `credits`, `totalDebits`, `totalCredits`); the
     fiscal year start (`setFiscalYearStart`, admin) and the Balance
-    Sheet's Retained Earnings beside Net Income.
+    Sheet's Retained Earnings beside Net Income; *Compare to*'s *Change
+    ($)* and *Change (%)*, from the two answers of one response (ruled
+    2026-11-30).
 14. **Accounts** (`docs/parity/chart-of-accounts.md`, write). New account
     with its type and detail type as `ui-` metadata (`openAccount`, the
     account's UUID in `ui-id`), editing them (`updateAccount`), closing
