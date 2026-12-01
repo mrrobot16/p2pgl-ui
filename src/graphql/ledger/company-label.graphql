@@ -3,3 +3,9 @@
 mutation SetCompanyLabel($label: String!) {
   setLabel(label: $label)
 }
+
+# Settings › Company's fiscal year start (docs/parity/reports.md, step 13):
+# where the Balance Sheet splits Retained Earnings from Net Income.
+mutation SetFiscalYearStart($start: String!) {
+  setFiscalYearStart(start: $start)
+}

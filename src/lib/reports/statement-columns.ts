@@ -15,8 +15,12 @@ export function statementQuery(filters: StatementFilters): string {
   return joinQuery(periodQuery(filters.period), columnsByQuery(filters.columnsBy), compareToQuery(filters.compareTo));
 }
 
-/** What a statement asks gl-node for, one report per column, and how its card heads them. */
-export type StatementColumns<Column> = { columns: Column[]; labels: string[]; dateLine: string };
+/**
+ * What a statement asks gl-node for, one report per column, and how its
+ * card heads them. `compared`: the two columns are a comparison, which the
+ * screen follows with *Change ($)* and *Change (%)*.
+ */
+export type StatementColumns<Column> = { columns: Column[]; labels: string[]; dateLine: string; compared?: boolean };
 
 /**
  * The Profit and Loss's columns. By periods: one per period, then *Total*,
@@ -35,7 +39,7 @@ export function profitAndLossColumns({ period, columnsBy, compareTo }: Statement
     return { columns: [...periods.map((column) => ({ from: column.from, to: column.to })), whole], labels: [...periods.map((column) => column.label), "Total"], dateLine };
   }
   const compared = compareRange(period.range, compareTo);
-  if (compared) return { columns: [whole, { from: compared.from, to: compared.to }], labels: [dateLine, compared.label], dateLine };
+  if (compared) return { columns: [whole, { from: compared.from, to: compared.to }], labels: [dateLine, compared.label], dateLine, compared: true };
   return { columns: [whole], labels: ["Total"], dateLine };
 }
 
@@ -54,7 +58,7 @@ export function balanceSheetColumns({ period, columnsBy, compareTo }: StatementF
   const asOf = to ? `As of ${formatLongDate(to)}` : "All dates";
   const compared = compareRange(period.range, compareTo);
   if (compared && to) {
-    return { columns: [{ at: to }, { at: compared.to }], labels: [asOf, `As of ${formatLongDate(compared.to)}`], dateLine: asOf };
+    return { columns: [{ at: to }, { at: compared.to }], labels: [asOf, `As of ${formatLongDate(compared.to)}`], dateLine: asOf, compared: true };
   }
   return { columns: [{ at: to ?? LATEST_DATE }], labels: ["Total"], dateLine: asOf };
 }

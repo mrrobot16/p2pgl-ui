@@ -8,9 +8,9 @@ export const TRIAL_BALANCE_COLUMN_COUNT = 2;
 export type TrialBalanceReport = {
   at: string;
   sections: ReportSection[];
-  /** gl-node's own totals, always shown. */
-  totalDebit: Amount;
-  totalCredit: Amount;
+  /** gl-node's own totals, per currency, always shown. */
+  totalDebits: Amount[];
+  totalCredits: Amount[];
   /**
    * Whether the screen may show totals it adds up itself (sections and
    * parents). A report gl-node marks inexact shows its rows and its own
@@ -20,20 +20,20 @@ export type TrialBalanceReport = {
 };
 
 /**
- * gl-node's trial balance as the screen's sections. gl-node adds every
- * currency of an account into one debit or credit figure and names none
- * (docs/api-gaps.md, item 11), so the amounts carry no currency.
+ * gl-node's trial balance as the screen's sections: each account's
+ * debits and credits per currency (a currency in only one of them, the
+ * side its balance is on), and gl-node's totals per currency.
  */
 export function trialBalanceReport(answer: TrialBalanceQuery["trialBalance"]): TrialBalanceReport {
   const lines: ReportLine[] = answer.rows.map((row) => ({
     account: row.account,
-    columns: [[{ number: row.debit, currency: "" }], [{ number: row.credit, currency: "" }]]
+    columns: [[...row.debits], [...row.credits]]
   }));
   return {
     at: answer.at,
     sections: buildReportSections(lines, TRIAL_BALANCE_COLUMN_COUNT),
-    totalDebit: { number: answer.totalDebit, currency: "" },
-    totalCredit: { number: answer.totalCredit, currency: "" },
+    totalDebits: [...answer.totalDebits],
+    totalCredits: [...answer.totalCredits],
     showAddedTotals: answer.exact
   };
 }

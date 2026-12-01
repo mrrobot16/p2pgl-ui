@@ -43,8 +43,25 @@ export function formatDecimal(value: string): string {
   return `${negative && !isZero ? "-" : ""}${whole}.${fraction}`;
 }
 
-/** An amount with its currency: `$1,234.56`, `-€5.00`, `12.00 VACHR`, or the bare number when no currency is named. */
+/**
+ * A percentage as the reports' *Change (%)* keeps it, already rounded to
+ * one decimal: `1,234.5%`. A sign flipped for display can drop a `.0`, so
+ * the one decimal is written back.
+ */
+function formatPercent(value: string): string {
+  const [whole, fraction = ""] = value.trim().split(".");
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return `${grouped}.${fraction.padEnd(1, "0")}%`;
+}
+
+/**
+ * An amount with its currency: `$1,234.56`, `-€5.00`, `12.00 VACHR`, the
+ * bare number when no currency is named, or a percentage (`12.5%`) for a
+ * *Change (%)* figure, whose currency starts with `%`
+ * (src/lib/reports/change-columns.ts).
+ */
 export function formatAmount(amount: Amount): string {
+  if (amount.currency.startsWith("%")) return formatPercent(amount.number);
   const digits = formatDecimal(amount.number);
   if (amount.currency === "") return digits;
   const { prefix, sign } = currencySign(amount.currency);

@@ -103,10 +103,8 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       *Total for <section>* in both columns; a section with no rows is left
       out
 - [x] Bottom *Total* row (debit and credit totals from gl-node)
-- [x] **changed:** amounts without a currency sign. gl-node's trial
-      balance adds every currency of an account into one figure with no
-      currency named, so the UI can't say which it is (the old app showed
-      `$`). Per-currency rows: **waiting:** `docs/api-gaps.md` item 11
+- [x] Amounts with their currency (step 13, below; until then without a
+      sign, as gl-node 0.5.0 named none)
 - [x] The red notice when debits and credits differ: **left out.**
       gl-node refuses an unbalanced transaction, so the totals differ only
       through a conversion, a rounded figure or 28-digit dust, never an
@@ -146,10 +144,9 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       period's *From* date to *To*. Shown as the *Net Income* row (not as an
       account row), with gl-node's figure, so the sheet balances to the
       cent
-- [ ] *Retained Earnings* (income before this fiscal year) split from *Net
-      Income* (this fiscal year), as QuickBooks shows: **waiting:** a fiscal
-      year start and the split on `balanceSheet` (`docs/api-gaps.md` item
-      10); until then the one *Net Income* row above
+- [x] *Retained Earnings* (income before this fiscal year) split from *Net
+      Income* (this fiscal year), as QuickBooks shows, once a fiscal year
+      start is set (step 13, below)
 - [x] Drill-down from an amount (below)
 
 ## Profit and Loss (`/reports/profit-loss`)
@@ -234,10 +231,7 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       Year-to-Date*); Balance Sheet *As of <date>* for each. **changed:** the
       Balance Sheet's headings are long dates (the old app showed
       `2026-03-31`)
-- [ ] *Change ($)*, *Change (%)* (percent against a zero base is 0% or 100%,
-      as in the old app): **step 13**: ruled 2026-11-30, the UI may
-      subtract figures from one response with the decimal library
-      (`docs/api-gaps.md` item 12)
+- [x] *Change ($)*, *Change (%)*: built in step 13 (below)
 - [x] *Select Period* (none, the default); `compareTo` in the URL, left out
       when none; nothing to compare with *All dates* or an open end (as the
       old app)
@@ -349,3 +343,80 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       liabilities + equity (stored signs) is 0; the trial balance's sums
       match `totalDebit` and `totalCredit`; an `exact: false` answer shows
       no added-up totals
+
+## Step 13: reports on gl-node 0.6.0
+
+Checklist written 2026-11-30 with the maintainer's answers (2026-11-30:
+the fiscal year on Settings › Company's card; a month and a day; the
+wording below approved). gl-node 0.6.0: `trialBalance` rows' `debits` and `credits` and
+its `totalDebits` and `totalCredits`, per currency (`docs/api-gaps.md`
+item 11); `setFiscalYearStart("MM-DD")` (admin; once set it can be changed
+but not removed) and `me { fiscalYearStart }`; with a start set,
+`balanceSheet.equity` has `Equity:Retained-Earnings` (the years before the
+fiscal year holding the date) and `Equity:Net-Income` (that fiscal year to
+the date) (item 10); the ruling that the UI may subtract figures from one
+response with the decimal library (item 12).
+
+### Trial Balance per currency
+
+- [x] Each row's *Debit* and *Credit* from `debits` and `credits`, with
+      the currency's sign (*$1,590.75*), one line per currency when an
+      account holds more than one (the rule above for every report). An
+      account's other side is empty (gl-node lists a balance on its own
+      side only), as QuickBooks shows; it was *0.00*
+- [x] *Total for <section>* per currency, added up from the rows when the
+      answer is exact; the bottom *Total* from gl-node's `totalDebits` and
+      `totalCredits`
+- [x] The **changed** note (amounts without a currency sign) goes
+
+### The fiscal year and Retained Earnings
+
+- [x] Settings › Company's *Company info* card: a row *Fiscal year starts*
+      (*January 1*, or *None set* in grey) with *Edit* for admins
+      (`setFiscalYearStart` in `allowedFields`); every key sees the row
+- [x] *Edit*: the side panel *Fiscal year*, *Fiscal year starts* as a
+      *Month* and a *Day* (1 to the month's last day; February to 28, as
+      gl-node refuses 02-29), hint *The Balance Sheet splits income into
+      Retained Earnings and this year's Net Income from this day. Once set,
+      it can be changed but not removed.*; *Cancel* / *Save*; toast *Fiscal
+      year saved*; gl-node's refusal in its words
+- [x] Balance Sheet, with a start set: Equity shows *Retained Earnings*
+      and then *Net Income* (gl-node's figures, each column for its own
+      date's fiscal year), after Equity's accounts, as QuickBooks does;
+      drilled into, each is a line with its figure (no entries of its own)
+- [x] Without a start: the one *Net Income* row of every year, as now
+
+### Compare to's change columns
+
+- [x] Profit and Loss and Balance Sheet, compared: the two columns, then
+      *Change ($)* and *Change (%)*, as the old app, on every row and total
+- [x] *Change ($)*: the range's figure less the compared one, per
+      currency (a currency in one column only counts 0 in the other), with
+      the decimal library, never JavaScript numbers
+- [x] *Change (%)*: the change over the compared figure's size, to one
+      decimal (*12.5%*); against a zero base *0.0%* when both are zero,
+      else *100.0%*. **changed:** *-100.0%* when the figure fell from
+      nothing (a loss where there was none); the old app said *100.0%*
+      either way
+- [x] When either column's answer is rounded (`exact: false`), the change
+      columns stay empty, as totals do, under the note that figures were
+      rounded once
+- [x] Both answers come in one response (aliased fields), never two
+      requests
+
+### Proof
+
+- [x] bun test: the trial balance per currency, Retained Earnings out of
+      Equity's accounts and into its total, the change figures (decimal,
+      one decimal place, a zero base, a currency in one column only, a
+      rounded answer), the percent format, the fiscal year's day and month
+- [x] Playwright on a company of its own with entries in 2025 and 2026 and
+      a euro account: the trial balance per currency with totals; the
+      Balance Sheet's one Net Income, then the fiscal year set on Settings ›
+      Company (February offers 28 days) and Retained Earnings before Net
+      Income, a read key with no *Edit*; the Profit and Loss and Balance
+      Sheet compared, with the change columns from one request, and no
+      drill-down on them. The seeded reports' expectations: currency signs
+      and the change columns. Budgets: 246.7 KB (Balance Sheet) and 246.5
+      KB (Profit and Loss) first-load JavaScript, 0.5 KB more than before
+      this step

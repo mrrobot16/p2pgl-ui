@@ -1,16 +1,29 @@
-# The Trial Balance screen: every account with a balance on a date, as
-# debit or credit, and gl-node's two totals. `exact` decides whether the
-# screen may add rows up into section totals (docs/plan.md, Report totals).
+# The Trial Balance screen: every account with a balance on a date, its
+# debits and credits per currency, and gl-node's totals per currency.
+# `exact` decides whether the screen may add rows up into section totals
+# (docs/plan.md, Report totals).
 query TrialBalance($at: Date!) {
   trialBalance(at: $at) {
     at
-    totalDebit
-    totalCredit
     exact
+    totalDebits {
+      number
+      currency
+    }
+    totalCredits {
+      number
+      currency
+    }
     rows {
       account
-      debit
-      credit
+      debits {
+        number
+        currency
+      }
+      credits {
+        number
+        currency
+      }
     }
   }
 }

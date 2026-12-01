@@ -9,22 +9,34 @@ import { linesFromColumns, statementSection, type AccountFigures, type ReportSec
  */
 export const NET_INCOME_ACCOUNT = "Equity:Net-Income";
 
+/**
+ * With a fiscal year start set, gl-node puts the years before the fiscal
+ * year holding the date into this equity row, and only that year in
+ * `Equity:Net-Income`. Shown as the *Retained Earnings* row, before Net
+ * Income, as QuickBooks does.
+ */
+export const RETAINED_EARNINGS_ACCOUNT = "Equity:Retained-Earnings";
+
+const COMPUTED_EQUITY: ReadonlySet<string> = new Set([NET_INCOME_ACCOUNT, RETAINED_EARNINGS_ACCOUNT]);
+
 export type BalanceSheetReport = {
   assets: ReportSection;
   liabilities: ReportSection;
-  /** Equity's accounts, without the Net Income row. */
+  /** Equity's accounts, without the Retained Earnings and Net Income rows. */
   equity: ReportSection;
+  /** gl-node's `Equity:Retained-Earnings` figures, per column; empty without a fiscal year start or before a year closes. */
+  retainedEarnings: Amount[][];
   /** gl-node's `Equity:Net-Income` figures, per column; empty when the books have no income or expenses yet. */
   netIncome: Amount[][];
-  /** Equity's accounts and Net Income, per column, in stored signs. */
+  /** Equity's accounts, Retained Earnings and Net Income, per column, in stored signs. */
   totalEquity: Amount[][];
   totalLiabilitiesAndEquity: Amount[][];
   /** Whether the screen may show totals it adds up itself; false when gl-node rounded a figure in any column. */
   showAddedTotals: boolean;
 };
 
-function withoutNetIncome(figures: readonly AccountFigures[]): AccountFigures[] {
-  return figures.filter((entry) => entry.account !== NET_INCOME_ACCOUNT);
+function withoutComputedLines(figures: readonly AccountFigures[]): AccountFigures[] {
+  return figures.filter((entry) => !COMPUTED_EQUITY.has(entry.account));
 }
 
 /**
@@ -37,13 +49,16 @@ export function balanceSheetReport(columns: readonly BalanceSheetFiguresFragment
   const section = (root: string, pick: (column: BalanceSheetFiguresFragment) => readonly AccountFigures[]) =>
     statementSection(root, linesFromColumns(columns.map(pick)), columnCount);
   const liabilities = section("Liabilities", (column) => column.liabilities);
-  const equity = section("Equity", (column) => withoutNetIncome(column.equity));
-  const netIncome = columns.map((column) => column.equity.filter((entry) => entry.account === NET_INCOME_ACCOUNT).flatMap((entry) => entry.balances));
-  const totalEquity = netIncome.map((figures, index) => addAmounts(equity.total[index], figures));
+  const equity = section("Equity", (column) => withoutComputedLines(column.equity));
+  const computedLine = (account: string) => columns.map((column) => column.equity.filter((entry) => entry.account === account).flatMap((entry) => entry.balances));
+  const retainedEarnings = computedLine(RETAINED_EARNINGS_ACCOUNT);
+  const netIncome = computedLine(NET_INCOME_ACCOUNT);
+  const totalEquity = netIncome.map((figures, index) => addAmounts(equity.total[index], retainedEarnings[index], figures));
   return {
     assets: section("Assets", (column) => column.assets),
     liabilities,
     equity,
+    retainedEarnings,
     netIncome,
     totalEquity,
     totalLiabilitiesAndEquity: totalEquity.map((figures, index) => addAmounts(liabilities.total[index], figures)),

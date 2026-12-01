@@ -7,7 +7,7 @@ import { ReportBody } from "@/components/reports/report-body";
 import { ReportDrillDown } from "@/components/reports/report-drill-down";
 import { StatementFilterFields, replaceReportQuery } from "@/components/reports/report-filters";
 import { ReportFrame } from "@/components/reports/report-frame";
-import { ReportTable, blockKeys, findSectionBlock, type ReportBlock, type SectionBlock } from "@/components/reports/report-table";
+import { ReportTable, blocksWithChange, blockKeys, findSectionBlock, type ReportBlock, type SectionBlock } from "@/components/reports/report-table";
 import { BalanceSheetFiguresFragmentDoc, type BalanceSheetFiguresFragment } from "@/graphql/generated/ledger";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { aliasedAnswers, aliasedRequests, type AliasedField } from "@/lib/gl-node/aliased-requests";
@@ -15,6 +15,7 @@ import { useLedgerQueries } from "@/lib/gl-node/use-ledger-query";
 import { parentNames, type ReportSection } from "@/lib/reports/account-tree";
 import { balanceSheetReport, type BalanceSheetReport } from "@/lib/reports/balance-sheet";
 import { balanceSheetColumns, readStatementFilters, statementQuery } from "@/lib/reports/statement-columns";
+import { CHANGE_COLUMN_LABELS } from "@/lib/reports/change-columns";
 import { useCollapsedNames } from "@/lib/reports/use-collapsed-names";
 
 const PATH = "/reports/balance-sheet";
@@ -39,7 +40,11 @@ function sectionBlock(section: ReportSection, sign: 1 | -1, total = section.tota
 function balanceSheetBlocks(report: BalanceSheetReport): ReportBlock[] {
   const equity: SectionBlock = {
     ...sectionBlock(report.equity, -1, report.totalEquity),
-    extraRows: [{ key: "net-income", label: "Net Income", figures: report.netIncome }]
+    // Retained Earnings shows once a fiscal year start splits it out (and a year has closed).
+    extraRows: [
+      ...(report.retainedEarnings.some((figures) => figures.length > 0) ? [{ key: "retained-earnings", label: "Retained Earnings", figures: report.retainedEarnings }] : []),
+      { key: "net-income", label: "Net Income", figures: report.netIncome }
+    ]
   };
   return [
     sectionBlock(report.assets, 1),
@@ -60,10 +65,13 @@ function BalanceSheetContent() {
   const searchParameters = useSearchParams();
   const { active } = useCompanies();
   const filters = readStatementFilters(new URLSearchParams(searchParameters.toString()));
-  const { columns, labels: columnLabels, dateLine } = balanceSheetColumns(filters);
+  const { columns, labels: answerLabels, dateLine, compared } = balanceSheetColumns(filters);
+  // A comparison is followed by its change columns, from the two answers of one response.
+  const columnLabels = compared ? [...answerLabels, ...CHANGE_COLUMN_LABELS] : answerLabels;
   const answer = useLedgerQueries(aliasedRequests(BALANCE_SHEET, columns));
   const report = answer.data ? balanceSheetReport(aliasedAnswers<BalanceSheetFiguresFragment>(answer.data)) : null;
-  const blocks = report ? balanceSheetBlocks(report) : [];
+  const statementBlocks = report ? balanceSheetBlocks(report) : [];
+  const blocks = report && compared ? blocksWithChange(statementBlocks, report.showAddedTotals) : statementBlocks;
   const collapsed = useCollapsedNames();
   // The section drilled into, and the filters it was opened under: a new filter shows the summary again.
   const [drill, setDrill] = useState<{ query: string; sectionKey: string; columnIndex: number } | null>(null);
@@ -103,6 +111,7 @@ function BalanceSheetContent() {
             collapsedNames={collapsed.names}
             onToggle={collapsed.toggle}
             onDrill={(sectionKey, columnIndex) => setDrill({ query, sectionKey, columnIndex })}
+            drillableColumns={columns.length}
           />
         )}
       </ReportBody>

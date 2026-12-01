@@ -31,7 +31,8 @@ describe("profitAndLossColumns", () => {
         { from: "2025-01-01", to: "2025-03-31" }
       ],
       labels: ["January 1-March 31, 2026", "Previous Year"],
-      dateLine: "January 1-March 31, 2026"
+      dateLine: "January 1-March 31, 2026",
+      compared: true
     });
   });
 
@@ -51,7 +52,8 @@ describe("balanceSheetColumns", () => {
     expect(balanceSheetColumns(filters(`${FIRST_QUARTER}&compareTo=previous_period`))).toEqual({
       columns: [{ at: "2026-03-31" }, { at: "2025-12-31" }],
       labels: ["As of March 31, 2026", "As of December 31, 2025"],
-      dateLine: "As of March 31, 2026"
+      dateLine: "As of March 31, 2026",
+      compared: true
     });
   });
 

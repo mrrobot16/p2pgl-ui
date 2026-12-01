@@ -129,7 +129,8 @@ const SCREENS: Screen[] = [
     name: "company settings",
     path: "/settings/company",
     signedIn: true,
-    ready: (page) => page.getByText("None set"),
+    // The company name's row (the fiscal year's says None set too).
+    ready: (page) => page.getByText("None set").first(),
     maximumGlNodeRequests: 1
   },
   {

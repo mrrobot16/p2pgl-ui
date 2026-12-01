@@ -1,49 +1,52 @@
+import Big from "big.js";
 import { describe, expect, test } from "bun:test";
 
 import { addAmounts } from "@/lib/money/amounts";
 import { formatLongDate, isIsoDate, todayIsoDate } from "@/lib/reports/dates";
 import { trialBalanceReport } from "@/lib/reports/trial-balance";
 
-// gl-node's answer for a small company's books.
+// gl-node's answer for a small company's books, one account holding euros too.
+const usd = (number: string) => ({ number, currency: "USD" });
+const eur = (number: string) => ({ number, currency: "EUR" });
 const answer = {
   at: "2026-12-31",
-  totalDebit: "1290.75",
-  totalCredit: "1290.75",
   exact: true,
+  totalDebits: [eur("80"), usd("1290.75")],
+  totalCredits: [eur("80"), usd("1290.75")],
   rows: [
-    { account: "Assets:Bank", debit: "250.50", credit: "0" },
-    { account: "Assets:Bank:Checking", debit: "1000.00", credit: "0" },
-    { account: "Equity:Opening-Balances", debit: "0", credit: "1000.00" },
-    { account: "Expenses:Office:Supplies", debit: "40.25", credit: "0" },
-    { account: "Income:Sales", debit: "0", credit: "250.50" },
-    { account: "Liabilities:Card", debit: "0", credit: "40.25" }
+    { account: "Assets:Bank", debits: [usd("250.50")], credits: [] },
+    { account: "Assets:Bank:Checking", debits: [eur("80"), usd("1000.00")], credits: [] },
+    { account: "Equity:Opening-Balances", debits: [], credits: [eur("80"), usd("1000.00")] },
+    { account: "Expenses:Office:Supplies", debits: [usd("40.25")], credits: [] },
+    { account: "Income:Sales", debits: [], credits: [usd("250.50")] },
+    { account: "Liabilities:Card", debits: [], credits: [usd("40.25")] }
   ]
 };
 
-const bare = (number: string) => ({ number, currency: "" });
-
 describe("trialBalanceReport", () => {
-  test("sections in order, each with its debit and credit totals", () => {
+  test("sections in order, each with its debit and credit totals per currency", () => {
     const report = trialBalanceReport(answer);
     expect(report.sections.map((section) => [section.root, section.total])).toEqual([
-      ["Assets", [[bare("1250.5")], [bare("0")]]],
-      ["Liabilities", [[bare("0")], [bare("40.25")]]],
-      ["Equity", [[bare("0")], [bare("1000")]]],
-      ["Income", [[bare("0")], [bare("250.5")]]],
-      ["Expenses", [[bare("40.25")], [bare("0")]]]
+      ["Assets", [[usd("1250.5"), eur("80")], []]],
+      ["Liabilities", [[], [usd("40.25")]]],
+      ["Equity", [[], [eur("80"), usd("1000")]]],
+      ["Income", [[], [usd("250.5")]]],
+      ["Expenses", [[usd("40.25")], []]]
     ]);
   });
 
-  test("the sections add up to gl-node's own totals", () => {
+  test("the sections add up to gl-node's own totals, currency by currency", () => {
     const report = trialBalanceReport(answer);
-    expect(addAmounts(...report.sections.map((section) => section.total[0]))).toEqual([report.totalDebit]);
-    expect(addAmounts(...report.sections.map((section) => section.total[1]))).toEqual([report.totalCredit]);
+    // Exact decimals, written the same way (`1290.75` and `1290.750` alike).
+    const byCurrency = (amounts: { number: string; currency: string }[]) => Object.fromEntries(amounts.map((amount) => [amount.currency, new Big(amount.number).toFixed()]));
+    expect(byCurrency(addAmounts(...report.sections.map((section) => section.total[0])))).toEqual(byCurrency(report.totalDebits));
+    expect(byCurrency(addAmounts(...report.sections.map((section) => section.total[1])))).toEqual(byCurrency(report.totalCredits));
   });
 
-  test("names no currency, since gl-node adds an account's currencies together", () => {
+  test("names each figure's currency; an account's other side is empty", () => {
     const report = trialBalanceReport(answer);
-    expect(report.totalDebit).toEqual(bare("1290.75"));
-    expect(report.sections[0].nodes[0].own?.[0]).toEqual([bare("250.50")]);
+    expect(report.totalDebits).toEqual([eur("80"), usd("1290.75")]);
+    expect(report.sections[0].nodes[0].own).toEqual([[usd("250.50")], []]);
   });
 
   test("shows the totals it adds up only when gl-node says the report is exact", () => {

@@ -80,9 +80,9 @@ keeps its number, so earlier notes still point at it.
   request. *Ruled (gl-node session, 2026-11-30):* the node will serve
   `incomeStatement(periods:)` and `balanceSheet(dates:)` from one read, a
   unit after 0.6.0; until then the UI may subtract figures from one
-  response, with the decimal library and never JavaScript numbers, so the
-  change columns can be built now (step 13). Still wanted: the periods
-  unit, for a column per period in one field.
+  response, with the decimal library and never JavaScript numbers: the
+  change columns are built (step 13). Still wanted: the periods unit, for
+  a column per period in one field.
 - **4. Splitting a bank transaction.** The old *Split* posts one bank line
   against several accounts with their own amounts and memos.
   `ClassifyInput` takes one account. Wanted: `ClassifyInput` with lines
@@ -136,6 +136,7 @@ debug build).
   `updateBankWebhooks` where the server has no webhook URL.
 - (11) The trial balance per currency: `debits`, `credits`,
   `totalDebits`, `totalCredits`; the one-figure fields are deprecated.
+  Built on in step 13.
 - Account metadata (unit 3): `openAccount(…, metadata)`,
   `updateAccount(name, metadata)`, `accounts { metadata }`; `ui-` keys
   only, the account's UUID in `ui-id`.
@@ -152,7 +153,7 @@ debug build).
   `register(account, from, to)` per income and expense account.
 - (10) The fiscal year: `setFiscalYearStart("MM-DD")` (admin); with a start
   set, `balanceSheet.equity` shows `Equity:Retained-Earnings` and
-  `Equity:Net-Income` for this year.
+  `Equity:Net-Income` for this year. Built on in step 13.
 - (9) Rate limits: 120 a minute per key per company; 60 per address for
   requests without a valid key; past either, 429 `RATE_LIMITED`.
 - (8) CORS preflights kept two hours (`Access-Control-Max-Age`).

@@ -19,9 +19,15 @@ async function askNode<Answer>(company: TestCompany, query: string, variables: R
   return body.data;
 }
 
+/** gl-node's trial balance totals, one currency (USD). */
 async function askTrialBalanceTotals(company: TestCompany, at: string): Promise<{ totalDebit: string; totalCredit: string }> {
-  const answer = await askNode<{ trialBalance: { totalDebit: string; totalCredit: string } }>(company, "query($at: Date!) { trialBalance(at: $at) { totalDebit totalCredit } }", { at });
-  return answer.trialBalance;
+  const answer = await askNode<{ trialBalance: { totalDebits: { number: string; currency: string }[]; totalCredits: { number: string; currency: string }[] } }>(
+    company,
+    "query($at: Date!) { trialBalance(at: $at) { totalDebits { number currency } totalCredits { number currency } } }",
+    { at }
+  );
+  expect(answer.trialBalance.totalDebits.map((amount) => amount.currency)).toEqual(["USD"]);
+  return { totalDebit: answer.trialBalance.totalDebits[0].number, totalCredit: answer.trialBalance.totalCredits[0].number };
 }
 
 /** gl-node's `net` for a range, one currency (USD): the Net Income the screen must show. */
@@ -42,9 +48,9 @@ async function rowCells(table: Locator, label: string): Promise<string[]> {
   return (await row.getByRole("cell").allInnerTexts()).map((text) => text.trim());
 }
 
-/** Turns `1,590.75` back into a decimal for adding up in the test. */
+/** Turns `$1,590.75` back into a decimal for adding up in the test. */
 function decimalOf(text: string): Big {
-  return new Big(text.replaceAll(",", "") || "0");
+  return new Big(text.replace(/[^0-9.-]/g, "") || "0");
 }
 
 async function openTrialBalance(page: Page, query = ""): Promise<Locator> {
@@ -74,19 +80,18 @@ test("the trial balance shows each account, nested, with section and parent tota
 
   expect(await table.getByRole("columnheader").allInnerTexts()).toEqual(["Account", "Debit", "Credit"]);
   // Assets:Bank has a row of its own, shown on its heading, and Checking under it.
-  expect(await rowCells(table, "Bank")).toEqual(["Bank", "250.50", "0.00"]);
-  expect(await rowCells(table, "Checking")).toEqual(["Checking", "800.00", "0.00"]);
-  expect(await rowCells(table, "Total for Bank")).toEqual(["Total for Bank", "1,050.50", "0.00"]);
-  expect(await rowCells(table, "Total for Assets")).toEqual(["Total for Assets", "1,050.50", "0.00"]);
+  // Each figure with its currency (gl-node 0.6.0); an account's other side is empty.
+  expect(await rowCells(table, "Bank")).toEqual(["Bank", "$250.50", ""]);
+  expect(await rowCells(table, "Checking")).toEqual(["Checking", "$800.00", ""]);
+  expect(await rowCells(table, "Total for Bank")).toEqual(["Total for Bank", "$1,050.50", "0.00"]);
+  expect(await rowCells(table, "Total for Assets")).toEqual(["Total for Assets", "$1,050.50", "0.00"]);
   // Expenses:Office has no row: a heading with nothing on it, and its total.
   expect(await rowCells(table, "Office")).toEqual(["Office", "", ""]);
-  expect(await rowCells(table, "Total for Office")).toEqual(["Total for Office", "540.25", "0.00"]);
-  expect(await rowCells(table, "Total for Income")).toEqual(["Total for Income", "0.00", "550.50"]);
-  expect(await rowCells(table, "Total for Liabilities")).toEqual(["Total for Liabilities", "0.00", "40.25"]);
-  expect(await rowCells(table, "Total for Equity")).toEqual(["Total for Equity", "0.00", "1,000.00"]);
-  expect(await rowCells(table, "Total")).toEqual(["Total", "1,590.75", "1,590.75"]);
-  // gl-node names no currency for the trial balance, so no sign is shown.
-  await expect(table).not.toContainText("$");
+  expect(await rowCells(table, "Total for Office")).toEqual(["Total for Office", "$540.25", "0.00"]);
+  expect(await rowCells(table, "Total for Income")).toEqual(["Total for Income", "0.00", "$550.50"]);
+  expect(await rowCells(table, "Total for Liabilities")).toEqual(["Total for Liabilities", "0.00", "$40.25"]);
+  expect(await rowCells(table, "Total for Equity")).toEqual(["Total for Equity", "0.00", "$1,000.00"]);
+  expect(await rowCells(table, "Total")).toEqual(["Total", "$1,590.75", "$1,590.75"]);
   await expect(page.getByText(/^Accrual basis/)).toBeVisible();
 });
 
@@ -111,26 +116,26 @@ test("the date is in the address: a later date takes in a later entry, and survi
   const table = await openTrialBalance(page, "?asOf=2099-12-31");
   await expect(page.getByLabel("As of")).toHaveValue("2099-12-31");
   await expect(page.getByText("As of 2099-12-31", { exact: true })).toBeVisible();
-  expect(await rowCells(table, "Supplies")).toEqual(["Supplies", "60.00", "0.00"]);
-  expect(await rowCells(table, "Total")).toEqual(["Total", "1,610.50", "1,610.50"]);
+  expect(await rowCells(table, "Supplies")).toEqual(["Supplies", "$60.00", ""]);
+  expect(await rowCells(table, "Total")).toEqual(["Total", "$1,610.50", "$1,610.50"]);
 
   await page.getByLabel("As of").fill("2026-02-28");
   await expect(page).toHaveURL(/asOf=2026-02-28/);
-  await expect.poll(() => rowCells(table, "Total")).toEqual(["Total", "1,290.75", "1,290.75"]);
+  await expect.poll(() => rowCells(table, "Total")).toEqual(["Total", "$1,290.75", "$1,290.75"]);
   await page.reload();
   await expect(page.getByLabel("As of")).toHaveValue("2026-02-28");
-  await expect.poll(() => rowCells(table, "Total")).toEqual(["Total", "1,290.75", "1,290.75"]);
+  await expect.poll(() => rowCells(table, "Total")).toEqual(["Total", "$1,290.75", "$1,290.75"]);
 });
 
 test("a collapsed section shows its total on its heading; Collapse all and Expand all", async ({ page }) => {
   const table = await openTrialBalance(page);
   await table.getByRole("button", { name: "Income" }).click();
   await expect(table.getByRole("button", { name: "Income" })).toHaveAttribute("aria-expanded", "false");
-  expect(await rowCells(table, "Income")).toEqual(["Income", "0.00", "550.50"]);
+  expect(await rowCells(table, "Income")).toEqual(["Income", "0.00", "$550.50"]);
   await expect(table.getByRole("cell", { name: "Sales", exact: true })).toHaveCount(0);
 
   await table.getByRole("button", { name: "Office" }).click();
-  expect(await rowCells(table, "Office")).toEqual(["Office", "540.25", "0.00"]);
+  expect(await rowCells(table, "Office")).toEqual(["Office", "$540.25", ""]);
   await expect(table.getByRole("cell", { name: "Total for Office" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Expand all" }).click();
@@ -138,7 +143,7 @@ test("a collapsed section shows its total on its heading; Collapse all and Expan
   await page.getByRole("button", { name: "Collapse all" }).click();
   await expect(table.getByRole("button", { name: /^(Bank|Office|Services)$/ })).toHaveCount(0);
   await expect(table.getByRole("cell", { name: /^Total for/ })).toHaveCount(0);
-  expect(await rowCells(table, "Total")).toEqual(["Total", "1,590.75", "1,590.75"]);
+  expect(await rowCells(table, "Total")).toEqual(["Total", "$1,590.75", "$1,590.75"]);
 });
 
 test("a refused key says so, with Try again and Sign out", async ({ page }) => {
@@ -369,29 +374,30 @@ test("fourteen columns go to gl-node as two requests, seven reports each", async
 // answer. Change ($) and Change (%) wait for gl-node's ruling on taking one
 // report from another (docs/parity/reports.md).
 
-test("the profit and loss compared with the previous period: two columns, no change columns yet", async ({ page }) => {
+test("the profit and loss compared with the previous period: two columns, then the change", async ({ page }) => {
   const table = await openProfitAndLoss(page, "?reportPeriod=custom&from=2026-03-01&to=2026-03-31");
   await page.getByLabel("Compare to").selectOption("previous_period");
   await expect(page).toHaveURL(/compareTo=previous_period/);
-  await expect(table.getByRole("columnheader")).toHaveText(["Account", "March 1-March 31, 2026", "Previous Period"]);
+  await expect(table.getByRole("columnheader")).toHaveText(["Account", "March 1-March 31, 2026", "Previous Period", "Change ($)", "Change (%)"]);
   // March: the consulting and the rent; the 31 days before (January 29 to February 28): the sale and the paper.
-  expect(await rowCells(table, "Sales")).toEqual(["Sales", "", "$250.50"]);
-  expect(await rowCells(table, "Consulting")).toEqual(["Consulting", "$300.00", ""]);
-  expect(await rowCells(table, "Net Income")).toEqual(["Net Income", "-$200.00", "$210.25"]);
-  await expect(table.getByRole("columnheader", { name: /Change/ })).toHaveCount(0);
+  expect(await rowCells(table, "Sales")).toEqual(["Sales", "", "$250.50", "-$250.50", "-100.0%"]);
+  expect(await rowCells(table, "Consulting")).toEqual(["Consulting", "$300.00", "", "$300.00", "100.0%"]);
+  // -$200.00 against $210.25: -$410.25, -195.1%.
+  expect(await rowCells(table, "Net Income")).toEqual(["Net Income", "-$200.00", "$210.25", "-$410.25", "-195.1%"]);
 
   await page.reload();
   await expect(page.getByLabel("Compare to")).toHaveValue("previous_period");
-  await expect(table.getByRole("columnheader")).toHaveCount(3);
+  await expect(table.getByRole("columnheader")).toHaveCount(5);
 });
 
 test("the balance sheet compared with the previous year, and columns win over a comparison", async ({ page }) => {
   await seedCompanies(page, [seededCompany("small")]);
   await page.goto(`/reports/balance-sheet?${FIRST_QUARTER}&compareTo=previous_year`);
   const table = page.getByRole("table");
-  await expect(table.getByRole("columnheader")).toHaveText(["Account", "As of March 31, 2026", "As of March 31, 2025"]);
-  expect(await rowCells(table, "Total for Assets")).toEqual(["Total for Assets", "$1,050.50", "0.00"]);
-  expect(await rowCells(table, "Total for Liabilities and Equity")).toEqual(["Total for Liabilities and Equity", "$1,050.50", "0.00"]);
+  await expect(table.getByRole("columnheader")).toHaveText(["Account", "As of March 31, 2026", "As of March 31, 2025", "Change ($)", "Change (%)"]);
+  // Nothing a year before: the whole figure is the change, 100%.
+  expect(await rowCells(table, "Total for Assets")).toEqual(["Total for Assets", "$1,050.50", "0.00", "$1,050.50", "100.0%"]);
+  expect(await rowCells(table, "Total for Liabilities and Equity")).toEqual(["Total for Liabilities and Equity", "$1,050.50", "0.00", "$1,050.50", "100.0%"]);
 
   await page.getByLabel("Display columns by").selectOption("months");
   await expect(table.getByRole("columnheader")).toHaveText(["Account", "Jan 2026", "Feb 2026", "Mar 2026"]);

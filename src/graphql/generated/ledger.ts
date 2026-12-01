@@ -211,6 +211,13 @@ export type SetCompanyLabelMutationVariables = Exact<{
 
 export type SetCompanyLabelMutation = { setLabel: string };
 
+export type SetFiscalYearStartMutationVariables = Exact<{
+  start: string;
+}>;
+
+
+export type SetFiscalYearStartMutation = { setFiscalYearStart: string };
+
 export type JournalEntryFragment = { txid: string, date: string, payee: string | null, narration: string | null, postings: Array<{ account: string, amount: { number: string, currency: string } }> };
 
 export type GrantAccessMutationVariables = Exact<{
@@ -299,7 +306,7 @@ export type TrialBalanceQueryVariables = Exact<{
 }>;
 
 
-export type TrialBalanceQuery = { trialBalance: { at: string, totalDebit: string, totalCredit: string, exact: boolean, rows: Array<{ account: string, debit: string, credit: string }> } };
+export type TrialBalanceQuery = { trialBalance: { at: string, exact: boolean, totalDebits: Array<{ number: string, currency: string }>, totalCredits: Array<{ number: string, currency: string }>, rows: Array<{ account: string, debits: Array<{ number: string, currency: string }>, credits: Array<{ number: string, currency: string }> }> } };
 
 export class TypedDocumentString<TResult, TVariables>
   extends String
@@ -748,6 +755,11 @@ export const SetCompanyLabelDocument = new TypedDocumentString(`
   setLabel(label: $label)
 }
     `) as unknown as TypedDocumentString<SetCompanyLabelMutation, SetCompanyLabelMutationVariables>;
+export const SetFiscalYearStartDocument = new TypedDocumentString(`
+    mutation SetFiscalYearStart($start: String!) {
+  setFiscalYearStart(start: $start)
+}
+    `) as unknown as TypedDocumentString<SetFiscalYearStartMutation, SetFiscalYearStartMutationVariables>;
 export const GrantAccessDocument = new TypedDocumentString(`
     mutation GrantAccess($name: String!, $role: AccessRole!) {
   grantAccess(name: $name, role: $role) {
@@ -903,13 +915,25 @@ export const TrialBalanceDocument = new TypedDocumentString(`
     query TrialBalance($at: Date!) {
   trialBalance(at: $at) {
     at
-    totalDebit
-    totalCredit
     exact
+    totalDebits {
+      number
+      currency
+    }
+    totalCredits {
+      number
+      currency
+    }
     rows {
       account
-      debit
-      credit
+      debits {
+        number
+        currency
+      }
+      credits {
+        number
+        currency
+      }
     }
   }
 }

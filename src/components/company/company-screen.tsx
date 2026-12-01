@@ -2,12 +2,14 @@
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 
+import { FiscalYearPanel } from "@/components/company/fiscal-year-panel";
 import { Button } from "@/components/ui/button";
 import { InputField } from "@/components/ui/input-field";
 import { SidePanel } from "@/components/ui/side-panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { MeDocument, SetCompanyLabelDocument, type SetCompanyLabelMutation } from "@/graphql/generated/ledger";
+import { fiscalYearStartText, readFiscalYearStart } from "@/lib/company/fiscal-year";
 import { labelProblem } from "@/lib/companies/company";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { rememberKeyHolder, useCompanies } from "@/lib/companies/use-companies";
@@ -93,8 +95,9 @@ export function CompanyScreen() {
   const allows = useAllows();
   const { toast } = useToast();
   const answer = useLedgerQuery(MeDocument, {});
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<"name" | "fiscal-year" | null>(null);
   const label = answer.data?.me.label ?? null;
+  const fiscalYearStart = readFiscalYearStart(answer.data?.me.fiscalYearStart);
 
   // The name as the node has it now becomes the one this tab shows.
   useEffect(() => {
@@ -108,7 +111,7 @@ export function CompanyScreen() {
   function saved(newLabel: string) {
     const keyHolder = active?.keyHolder;
     if (active && keyHolder) rememberKeyHolder(active.identifier, { ...keyHolder, label: newLabel });
-    setEditing(false);
+    setEditing(null);
     toast({ variant: "success", title: "Company name saved" });
     answer.retry();
   }
@@ -125,7 +128,7 @@ export function CompanyScreen() {
             label="Company name"
             action={
               allows("setLabel") && answer.data ? (
-                <button type="button" onClick={() => setEditing(true)} aria-label="Edit company name" className="text-sm font-semibold text-[var(--color-link-text)] hover:underline">
+                <button type="button" onClick={() => setEditing("name")} aria-label="Edit company name" className="text-sm font-semibold text-[var(--color-link-text)] hover:underline">
                   Edit
                 </button>
               ) : null
@@ -149,9 +152,38 @@ export function CompanyScreen() {
           <InfoRow label="Company ID">
             <span className="font-mono text-[13px]">{active?.ledgerName}</span>
           </InfoRow>
+          <InfoRow
+            label="Fiscal year starts"
+            action={
+              allows("setFiscalYearStart") && answer.data ? (
+                <button type="button" onClick={() => setEditing("fiscal-year")} aria-label="Edit fiscal year" className="text-sm font-semibold text-[var(--color-link-text)] hover:underline">
+                  Edit
+                </button>
+              ) : null
+            }
+          >
+            {answer.data === null ? (
+              answer.error === null ? <Skeleton className="h-4 w-32 rounded" /> : null
+            ) : fiscalYearStart ? (
+              fiscalYearStartText(fiscalYearStart)
+            ) : (
+              <span className="text-[var(--color-text-disabled)]">None set</span>
+            )}
+          </InfoRow>
         </dl>
       </section>
-      {editing ? <NamePanel current={label ?? ""} onClose={() => setEditing(false)} onSaved={saved} /> : null}
+      {editing === "name" ? <NamePanel current={label ?? ""} onClose={() => setEditing(null)} onSaved={saved} /> : null}
+      {editing === "fiscal-year" ? (
+        <FiscalYearPanel
+          current={fiscalYearStart}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            toast({ variant: "success", title: "Fiscal year saved" });
+            answer.retry();
+          }}
+        />
+      ) : null}
     </>
   );
 }

@@ -6,11 +6,10 @@ import { Suspense } from "react";
 import { ReportBody } from "@/components/reports/report-body";
 import { DateFilterField, replaceReportQuery } from "@/components/reports/report-filters";
 import { ReportFrame } from "@/components/reports/report-frame";
-import { ReportTable, blockKeys, type SectionBlock } from "@/components/reports/report-table";
+import { Figures, ReportTable, blockKeys, type SectionBlock } from "@/components/reports/report-table";
 import { TrialBalanceDocument } from "@/graphql/generated/ledger";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
-import { formatAmount } from "@/lib/money/format-amount";
 import { parentNames } from "@/lib/reports/account-tree";
 import { isIsoDate, todayIsoDate } from "@/lib/reports/dates";
 import { trialBalanceReport } from "@/lib/reports/trial-balance";
@@ -64,8 +63,12 @@ function TrialBalanceContent() {
             closingRows={
               <tr className="border-t-2 border-[var(--color-divider-tertiary)] bg-[var(--color-report-row-alt)]">
                 <td className="px-3 py-1 font-bold text-[var(--color-text-primary)]">Total</td>
-                <td className="px-3 py-1 text-right font-bold tabular-nums text-[var(--color-text-primary)]">{formatAmount(report.totalDebit)}</td>
-                <td className="px-3 py-1 text-right font-bold tabular-nums text-[var(--color-text-primary)]">{formatAmount(report.totalCredit)}</td>
+                <td className="px-3 py-1 text-right font-bold tabular-nums text-[var(--color-text-primary)]">
+                  <Figures amounts={report.totalDebits} sign={1} total />
+                </td>
+                <td className="px-3 py-1 text-right font-bold tabular-nums text-[var(--color-text-primary)]">
+                  <Figures amounts={report.totalCredits} sign={1} total />
+                </td>
               </tr>
             }
           />

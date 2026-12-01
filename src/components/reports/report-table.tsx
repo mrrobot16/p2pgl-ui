@@ -3,6 +3,7 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { figuresWithChange, nodesWithChange } from "@/lib/reports/change-columns";
 import { negateAmounts, type Amounts } from "@/lib/money/amounts";
 import { formatAmount } from "@/lib/money/format-amount";
 import { reportRows, type AccountTreeNode, type ReportRow } from "@/lib/reports/account-tree";
@@ -78,7 +79,7 @@ function columnIndexes(columnCount: number): number[] {
  * A cell's figures, one line per currency. Empty: nothing, or for a total
  * `0.00` (the books have no figure there yet, so no currency to name).
  */
-function Figures({ amounts, sign, total = false }: { amounts: Amounts | null | undefined; sign: DisplaySign; total?: boolean }) {
+export function Figures({ amounts, sign, total = false }: { amounts: Amounts | null | undefined; sign: DisplaySign; total?: boolean }) {
   if (!amounts || amounts.length === 0) return total ? <>0.00</> : null;
   const shown = sign === -1 ? negateAmounts(amounts) : amounts;
   return (
@@ -125,6 +126,8 @@ type AccountRowProperties = {
   onToggle: (name: string) => void;
   /** Opens the drill-down behind a figure of the row's own, in that column; none, the figures aren't links. */
   onDrill?: (columnIndex: number) => void;
+  /** The columns, from the first, that can be drilled into. */
+  drillableColumns: number;
 };
 
 /** A figure that opens the entries behind it; its name starts with what it shows. */
@@ -137,7 +140,7 @@ function DrillButton({ amounts, sign, label, onDrill }: { amounts: Amounts; sign
   );
 }
 
-function AccountRow({ row, columnLabels, sign, showTotals, onToggle, onDrill }: AccountRowProperties) {
+function AccountRow({ row, columnLabels, sign, showTotals, onToggle, onDrill, drillableColumns }: AccountRowProperties) {
   const columnCount = columnLabels.length;
   const { node } = row;
   const paddingLeft = `${INDENT_BASE_REM + node.depth * INDENT_STEP_REM}rem`;
@@ -158,7 +161,7 @@ function AccountRow({ row, columnLabels, sign, showTotals, onToggle, onDrill }: 
         const ownShown = !(row.kind === "parent" && row.collapsed) && figures !== null && figures.length > 0;
         return (
           <td key={index} className={AMOUNT_CLASSES}>
-            {onDrill && ownShown ? (
+            {onDrill && ownShown && index < drillableColumns ? (
               <DrillButton amounts={figures} sign={sign} label={columnCount > 1 ? `${node.label}, ${columnLabels[index]}` : node.label} onDrill={() => onDrill(index)} />
             ) : (
               <Figures amounts={figures} sign={sign} />
@@ -176,10 +179,11 @@ type BlockProperties = {
   collapsedNames: ReadonlySet<string>;
   onToggle: (name: string) => void;
   onDrill?: (sectionKey: string, columnIndex: number) => void;
+  drillableColumns: number;
 };
 
 /** A section's heading (its total on it when collapsed, as QuickBooks), its rows, then *Total for <section>*. */
-function SectionRows({ block, nested, columnLabels, showTotals, collapsedNames, onToggle, onDrill }: BlockProperties & { block: SectionBlock; nested: boolean }) {
+function SectionRows({ block, nested, columnLabels, showTotals, collapsedNames, onToggle, onDrill, drillableColumns }: BlockProperties & { block: SectionBlock; nested: boolean }) {
   const columnCount = columnLabels.length;
   const open = !collapsedNames.has(blockKey(block.key));
   return (
@@ -203,6 +207,7 @@ function SectionRows({ block, nested, columnLabels, showTotals, collapsedNames, 
               showTotals={showTotals}
               onToggle={onToggle}
               onDrill={onDrill ? (columnIndex) => onDrill(block.key, columnIndex) : undefined}
+              drillableColumns={drillableColumns}
             />)
         : null}
       {open
@@ -224,7 +229,7 @@ function SectionRows({ block, nested, columnLabels, showTotals, collapsedNames, 
   );
 }
 
-function GroupRows({ block, columnLabels, showTotals, collapsedNames, onToggle, onDrill }: BlockProperties & { block: GroupBlock }) {
+function GroupRows({ block, columnLabels, showTotals, collapsedNames, onToggle, onDrill, drillableColumns }: BlockProperties & { block: GroupBlock }) {
   const columnCount = columnLabels.length;
   const open = !collapsedNames.has(blockKey(block.key));
   return (
@@ -241,7 +246,7 @@ function GroupRows({ block, columnLabels, showTotals, collapsedNames, onToggle, 
       </tr>
       {open
         ? block.sections.map((section) => (
-            <SectionRows key={section.key} block={section} nested columnLabels={columnLabels} showTotals={showTotals} collapsedNames={collapsedNames} onToggle={onToggle} onDrill={onDrill} />
+            <SectionRows key={section.key} block={section} nested columnLabels={columnLabels} showTotals={showTotals} collapsedNames={collapsedNames} onToggle={onToggle} onDrill={onDrill} drillableColumns={drillableColumns} />
           ))
         : null}
       {open && showTotals ? <TotalRow label={`Total for ${block.label}`} figures={block.total} sign={block.sign} columnCount={columnCount} /> : null}
@@ -263,6 +268,25 @@ function LineRow({ block, columnCount, showTotals }: { block: LineBlock; columnC
   );
 }
 
+/**
+ * A comparison's blocks with *Change ($)* and *Change (%)* after its two
+ * columns, on every row and total (docs/parity/reports.md, Compare to);
+ * empty when the answers aren't exact.
+ */
+export function blocksWithChange(blocks: readonly ReportBlock[], include: boolean): ReportBlock[] {
+  const sectionWithChange = (block: SectionBlock): SectionBlock => ({
+    ...block,
+    nodes: nodesWithChange(block.nodes, include),
+    extraRows: block.extraRows?.map((extra) => ({ ...extra, figures: figuresWithChange(extra.figures, include) })),
+    total: figuresWithChange(block.total, include)
+  });
+  return blocks.map((block) => {
+    if (block.kind === "section") return sectionWithChange(block);
+    if (block.kind === "group") return { ...block, sections: block.sections.map(sectionWithChange), total: figuresWithChange(block.total, include) };
+    return { ...block, figures: figuresWithChange(block.figures, include) };
+  });
+}
+
 type ReportTableProperties = {
   /** The value columns' headings (`Debit`, `Credit`; or `Total`). */
   columnLabels: readonly string[];
@@ -275,6 +299,8 @@ type ReportTableProperties = {
   closingRows?: ReactNode;
   /** Makes each account's own figures open the drill-down for its section and column. */
   onDrill?: (sectionKey: string, columnIndex: number) => void;
+  /** How many columns, from the first, are gl-node's answers (drillable); the rest are the change columns. Default: all. */
+  drillableColumns?: number;
 };
 
 /**
@@ -282,9 +308,9 @@ type ReportTableProperties = {
  * of accounts nested by their parts, groups of sections, single lines) and
  * the totals the statement shows (docs/parity/reports.md).
  */
-export function ReportTable({ columnLabels, blocks, showTotals, collapsedNames, onToggle, closingRows, onDrill }: ReportTableProperties) {
+export function ReportTable({ columnLabels, blocks, showTotals, collapsedNames, onToggle, closingRows, onDrill, drillableColumns = columnLabels.length }: ReportTableProperties) {
   const columnCount = columnLabels.length;
-  const shared = { columnLabels, showTotals, collapsedNames, onToggle, onDrill };
+  const shared = { columnLabels, showTotals, collapsedNames, onToggle, onDrill, drillableColumns };
   return (
     // Many period columns scroll sideways inside the card.
     <div className="overflow-x-auto">
