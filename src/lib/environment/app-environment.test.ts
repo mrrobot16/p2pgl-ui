@@ -25,6 +25,10 @@ describe("the environments", () => {
     }
   });
 
+  test("the UI kit is served in development and preview, never in staging or production", () => {
+    expect(APP_ENVIRONMENTS.filter((environment) => ENVIRONMENT_SETTINGS[environment].showUiKit)).toEqual(["development", "preview"]);
+  });
+
   test("every known node has a name and an http(s) address, stored as the app stores addresses", () => {
     for (const node of ALL_DEFAULT_NODES) {
       expect(node.label.trim()).not.toBe("");

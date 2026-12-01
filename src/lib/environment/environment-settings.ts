@@ -4,6 +4,8 @@ import { ALL_DEFAULT_NODES, DEPLOYED_NODES, type DefaultNode } from "@/lib/envir
 export type EnvironmentSettings = {
   /** Offered first on sign-in and create company. Empty: the plain Node URL field. */
   defaultNodes: readonly DefaultNode[];
+  /** Whether /dev/ui-kit (every component in every theme) is served; not found when false. */
+  showUiKit: boolean;
 };
 
 /**
@@ -13,8 +15,9 @@ export type EnvironmentSettings = {
  */
 export const ENVIRONMENT_SETTINGS: Record<AppEnvironment, EnvironmentSettings> = {
   // This machine's node only makes sense in development.
-  development: { defaultNodes: ALL_DEFAULT_NODES },
-  preview: { defaultNodes: DEPLOYED_NODES },
-  staging: { defaultNodes: DEPLOYED_NODES },
-  production: { defaultNodes: DEPLOYED_NODES }
+  // The UI kit is for building and reviewing, never for customers.
+  development: { defaultNodes: ALL_DEFAULT_NODES, showUiKit: true },
+  preview: { defaultNodes: DEPLOYED_NODES, showUiKit: true },
+  staging: { defaultNodes: DEPLOYED_NODES, showUiKit: false },
+  production: { defaultNodes: DEPLOYED_NODES, showUiKit: false }
 };
