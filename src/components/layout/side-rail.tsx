@@ -7,17 +7,15 @@ import { forwardRef, useEffect, useRef, useState, type ComponentType, type React
 
 import { CategoryFlyout } from "@/components/layout/category-flyout";
 import {
-  APP_CATEGORIES,
   LOGO_HREF,
   RAIL_CATEGORY_IDENTIFIERS,
-  RAIL_LINKS,
-  SETTINGS_LINK,
   activeCategoryIdentifier,
   isRailLinkActive,
   visibleCategories,
   type AppCategory,
   type RailLink
 } from "@/lib/navigation/apps";
+import { useShownNavigation } from "@/lib/companies/use-key-holder";
 
 // Long enough that passing over an icon on the way elsewhere doesn't open its flyout.
 export const HOVER_OPEN_DELAY_MILLISECONDS = 350;
@@ -115,8 +113,16 @@ type SideRailProperties = {
   settingsLink?: RailLink | null;
 };
 
-/** The 73px rail on the left: logo, links, rail categories, Settings at the bottom. */
-export function SideRail({ links = RAIL_LINKS, categories = APP_CATEGORIES, settingsLink = SETTINGS_LINK }: SideRailProperties) {
+/**
+ * The 73px rail on the left: logo, links, rail categories, Settings at the
+ * bottom. Without lists given (the UI kit gives samples), the pages the
+ * open company's key may open.
+ */
+export function SideRail(properties: SideRailProperties) {
+  const shown = useShownNavigation();
+  const links = properties.links ?? shown.railLinks;
+  const categories = properties.categories ?? shown.categories;
+  const settingsLink = properties.settingsLink === undefined ? shown.settingsLink : properties.settingsLink;
   const pathname = usePathname() ?? "/";
   const shownCategories = visibleCategories(categories).filter((category) => RAIL_CATEGORY_IDENTIFIERS.includes(category.identifier));
   const activeCategory = activeCategoryIdentifier(pathname, categories);

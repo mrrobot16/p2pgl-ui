@@ -16,7 +16,7 @@ export type PanelMode =
   | { kind: "rename"; person: Person }
   | { kind: "role"; person: Person }
   /** `added`: a new person, said in a toast once the panel closes, so nothing covers the key while it's shown. */
-  | { kind: "key"; name: string; key: string; added: boolean };
+  | { kind: "key"; name: string; key: string; added: boolean; own?: boolean };
 
 /** What a form sends: the fields it has. */
 export type PanelChange = { name: string; role: AccessRole; expires: string | null };

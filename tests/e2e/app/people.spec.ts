@@ -50,7 +50,8 @@ test("Settings opens Manage users: everyone with access, by name", async ({ page
   const company = await createCompanyOnNode({ personName: "Owner" });
   await openUsers(page, company);
   expect(await page.getByRole("columnheader").allInnerTexts()).toEqual(["Name", "Role", "Key expires", "Status", "Action"]);
-  expect((await rowOf(page, "Owner").getByRole("cell").allInnerTexts()).slice(0, 4)).toEqual(["Owner", "Admin", "—", "Active"]);
+  // Your own row says so (`me`).
+  expect((await rowOf(page, "Owner (you)").getByRole("cell").allInnerTexts()).slice(0, 4)).toEqual(["Owner (you)", "Admin", "—", "Active"]);
   await expect(page.getByRole("link", { name: "Settings", exact: true })).toHaveAttribute("aria-current", "page");
 });
 
@@ -130,7 +131,12 @@ test("New key gives the same role a new key; a key that isn't an admin's is told
   expect(await roleOf(company, firstKey)).toBe("refused");
   expect(await roleOf(company, secondKey)).toBe("write");
 
+  // A write key: no Manage users in Settings, and its address says the key can't open it.
   const writer = await page.context().newPage();
-  await openUsers(writer, { ...company, key: secondKey });
-  await expect(writer.getByText("Managing users needs an admin key.")).toBeVisible();
+  await seedCompanies(writer, [{ ...company, key: secondKey }]);
+  await writer.goto("/settings");
+  await expect(writer).toHaveURL(/\/settings\/node$/);
+  await expect(writer.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Manage users" })).toHaveCount(0);
+  await writer.goto("/settings/users");
+  await expect(writer.getByText("Your key can't open this page.")).toBeVisible();
 });

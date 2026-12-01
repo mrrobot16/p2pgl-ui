@@ -144,16 +144,18 @@ One place turns gl-node's answers into what the screen shows:
 - **Other GraphQL errors:** shown with the error's message, as the old app
   shows its API's messages.
 
-## The key's role (gl-node 0.5.0, until `me`)
+## The key's role
 
-0.5.0 can't say which person or role a key has, and the role isn't worked
-out any other way (no probing with `accessList` or `bankInbox`). Every
-screen is shown; an action the key's role doesn't allow comes back
-`FORBIDDEN`, nothing runs, and the screen says "Your key can't do this"
-where it happened. When gl-node ships `me`, screens start hiding what a
-role can't do.
+Since step 12a, `me`'s `allowedFields` decides what shows: a page whose
+first request the key may not run is left out of the navigation, and its
+address says *Your key can't open this page.* (the bank page says *Bank
+connections aren't set up on this node.*, as only the node leaves those
+fields out); a button whose mutation isn't listed isn't shown. A refusal
+that still comes (a role changed since `me` was asked) says "Your key
+can't do this", or the screen's own words, where it happens. Before 0.6.0
+every screen showed and `FORBIDDEN` said so where it happened.
 
-## `me` (gl-node unit 2: decided, built once it ships)
+## `me` (gl-node unit 2, shipped in 0.6.0; built in step 12)
 
 `me: Me!` answers any key: `ledger`, `label`, `role` (`READ`, `WRITE`,
 `ADMIN`, `OPERATOR`), `userId` and `name` (none for the operator key),
@@ -265,6 +267,35 @@ end of each step, and commit only when the maintainer says so.
     menu, and where `/node/graphql` doesn't answer the page gives the
     server commands instead (the maintainer, 2026-11-29).
 
+On gl-node 0.6.0 (on ledger-node-a, -b and -rogueone, 2026-11-30):
+
+12. **`me` and the company label**, in two steps (the maintainer,
+    2026-11-30). 12a, **`me`** (`docs/parity/me.md`): sign-in and
+    switching ask `me` in place of `health`; the account menu's name,
+    initials and key expiry; what `allowedFields` leaves out is hidden
+    (navigation, buttons, the sandbox tools and webhooks on Banks); your
+    own row on Manage users. 12b, **the label**: the company picker and
+    report headers; Settings › Company, a *Company info* card with *Name*
+    and *Edit* (`setLabel`, as QuickBooks' Settings › Company); Create
+    company and Add company ask *Company name* (the label, free text) and
+    fill *Company ID* (the ledger name) from it, editable; the Companies
+    screen shows the label.
+13. **Reports on 0.6.0** (`docs/parity/reports.md`). The trial balance per
+    currency (`debits`, `credits`, `totalDebits`, `totalCredits`); the
+    fiscal year start (`setFiscalYearStart`, admin) and the Balance
+    Sheet's Retained Earnings beside Net Income.
+14. **Accounts** (`docs/parity/chart-of-accounts.md`, write). New account
+    with its type and detail type as `ui-` metadata (`openAccount`, the
+    account's UUID in `ui-id`), editing them (`updateAccount`), closing
+    (`closeAccount`); the Account type and Detail type columns and the
+    type filter; opening an account from the bank accounts panel.
+15. **The register** (`register`). Chart of accounts' *View register*,
+    Bank transactions' *Go to bank register*.
+16. **P&L Detail.** Chart of accounts' *Run report* for income and expense
+    accounts: `incomeStatement` plus one `register` per account.
+17. **Entry metadata.** A `ui-id` on every entry the UI writes (a retry is
+    `alreadyExisted`), and the drill-down's *Ref #*.
+
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in
 `docs/api-gaps.md` as **blocked: needs endpoint X**, or as **needs a
@@ -275,10 +306,9 @@ decision before anyone designs an endpoint. Before building a new unit,
 the node side writes down its exact GraphQL addition for us to comment on;
 the screen is built once that unit ships.
 
-Not in gl-node 0.5.0, so not built or faked: live updates
+Not in gl-node 0.6.0, so not built or faked: live updates
 (`transactionAppended` is in the schema, but no WebSocket serves it:
-refresh after an action, or poll slowly), `me` and a company display name
-(the next node release; until then the company's name as typed), editing,
+refresh after an action, or poll slowly), editing,
 voiding or deleting transactions, and the store areas (vendors,
 customers, invoices, bills, reconciliation, recurring, receipts, `.bean`
 upload and download). When a step is blocked by one of these, it goes in

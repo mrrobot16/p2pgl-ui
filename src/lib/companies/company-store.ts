@@ -1,4 +1,5 @@
 import type { Company } from "@/lib/companies/company";
+import { isKeyHolder } from "@/lib/companies/key-holder";
 
 /**
  * The companies of this browser tab and which one is active, in
@@ -19,10 +20,15 @@ const EMPTY_STATE: CompanyState = { companies: [], activeIdentifier: null };
 /** Where the state is kept: sessionStorage in the browser, a stand-in in tests. */
 export type StateStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
-function isCompany(value: unknown): value is Company {
+function isStoredCompany(value: unknown): value is Omit<Company, "keyHolder"> & { keyHolder?: unknown } {
   if (typeof value !== "object" || value === null) return false;
   const candidate = value as Record<string, unknown>;
   return ["identifier", "nodeUrl", "ledgerName", "apiKey", "label"].every((field) => typeof candidate[field] === "string");
+}
+
+/** A stored company; its key holder only when it reads back whole (an earlier version kept none). */
+function storedCompany(value: Omit<Company, "keyHolder"> & { keyHolder?: unknown }): Company {
+  return { ...value, keyHolder: isKeyHolder(value.keyHolder) ? value.keyHolder : null };
 }
 
 export function readCompanyState(storage: StateStorage): CompanyState {
@@ -35,7 +41,7 @@ export function readCompanyState(storage: StateStorage): CompanyState {
   if (!raw) return EMPTY_STATE;
   try {
     const parsed = JSON.parse(raw) as { companies?: unknown; activeIdentifier?: unknown };
-    const companies = Array.isArray(parsed.companies) ? parsed.companies.filter(isCompany) : [];
+    const companies = Array.isArray(parsed.companies) ? parsed.companies.filter(isStoredCompany).map(storedCompany) : [];
     const active = typeof parsed.activeIdentifier === "string" ? parsed.activeIdentifier : null;
     const activeIdentifier = companies.some((company) => company.identifier === active) ? active : (companies[0]?.identifier ?? null);
     return { companies, activeIdentifier };
@@ -70,6 +76,11 @@ export function withCompanyForgotten(state: CompanyState, identifier: string): C
 export function withActiveCompany(state: CompanyState, identifier: string): CompanyState {
   if (!state.companies.some((company) => company.identifier === identifier)) return state;
   return { ...state, activeIdentifier: identifier };
+}
+
+/** Keeps what `me` said of a company's key (or forgets it, with null, to ask again). */
+export function withKeyHolder(state: CompanyState, identifier: string, keyHolder: Company["keyHolder"]): CompanyState {
+  return { ...state, companies: state.companies.map((company) => (company.identifier === identifier ? { ...company, keyHolder } : company)) };
 }
 
 export function activeCompany(state: CompanyState): Company | null {

@@ -67,8 +67,8 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 - [x] Asks first: *Remove <Name>'s access?* / *Their key stops working on
       every server of this company. If it's your own key, you lose access
       too.*; `revokeAccess`; toast *<Name>'s access removed*
-- [ ] Marking your own row, or keeping you from removing yourself:
-      **waiting:** `me` (the screen can't tell which person is you)
+- [x] Your own row, and removing your own access: built in step 12a
+      (`docs/parity/me.md`)
 
 ## Proof
 

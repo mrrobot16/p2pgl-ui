@@ -1,7 +1,8 @@
-import { GrantAccessDocument } from "@/graphql/generated/ledger";
+import { GrantAccessDocument, MeDocument } from "@/graphql/generated/ledger";
 import { AddLedgerDocument } from "@/graphql/generated/node";
 import { companyInputProblems, hasProblems, makeCompany, type Company, type FieldErrors } from "@/lib/companies/company";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
+import { keyHolderFrom, type KeyHolder } from "@/lib/companies/key-holder";
 import { GlNodeError, ledgerEndpointUrl, nodeEndpointUrl, normalizeNodeUrl, requestGraphql } from "@/lib/gl-node/client";
 
 /**
@@ -26,6 +27,16 @@ export function createCompanyProblems(input: CreateCompanyInput): FieldErrors {
   const problems = companyInputProblems({ nodeUrl: input.nodeUrl, ledgerName: input.ledgerName, apiKey: input.operatorKey }, "node's operator key");
   if (input.personName.trim() === "") problems.personName = "Enter your name.";
   return problems;
+}
+
+/** Who the new key is; none when `me` can't be asked now (the app asks again when it opens the company). */
+async function askKeyHolder(company: Company, fetchImplementation: typeof fetch): Promise<KeyHolder | null> {
+  try {
+    const answer = await requestGraphql({ url: ledgerEndpointUrl(company.nodeUrl, company.ledgerName), apiKey: company.apiKey }, MeDocument, undefined, fetchImplementation);
+    return keyHolderFrom(answer.me);
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -66,7 +77,8 @@ export async function createCompany(input: CreateCompanyInput, fetchImplementati
       { name: input.personName.trim(), role: "ADMIN" },
       fetchImplementation
     );
-    return { ok: true, company: makeCompany({ nodeUrl, ledgerName, apiKey: granted.grantAccess.key }) };
+    const company = makeCompany({ nodeUrl, ledgerName, apiKey: granted.grantAccess.key });
+    return { ok: true, company: { ...company, keyHolder: await askKeyHolder(company, fetchImplementation) } };
   } catch (error) {
     // Never a silent half state: the ledger exists now, with no key for anyone.
     return {

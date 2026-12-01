@@ -150,10 +150,14 @@ test("Export CSV and Paste Excel carry the lines; Clear 0 Value Lines drops the 
   await expect(page.getByLabel("Line 2 account")).toHaveValue("Assets › Bank › Checking");
 });
 
-test("a key that can only read is told so, and nothing is written", async ({ page }) => {
-  await openForm(page, seededCompany("small"));
-  await fillLine(page, 1, "Expenses:Office:Rent", "debit", "1");
-  await fillLine(page, 2, "Assets:Bank:Checking", "credit", "1");
-  await page.getByRole("button", { name: "Save and new" }).click();
-  await expect(page.getByRole("dialog", { name: "Journal Entry" }).getByRole("alert")).toHaveText("Your key can't do this.");
+test("a key that can only read has no New transaction, and the form's address says it can't open it", async ({ page }) => {
+  await seedCompanies(page, [seededCompany("small")]);
+  await page.goto("/app/transactions");
+  await expect(page.getByRole("heading", { level: 1, name: "Transactions" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "New transaction" })).toHaveCount(0);
+
+  await page.goto("/app/journal");
+  await expect(page.getByText("Your key can't open this page.")).toBeVisible();
+  await page.getByRole("link", { name: "Go to Bank Transactions" }).or(page.getByRole("link", { name: "Go to Chart of Accounts" })).click();
+  await expect(page).toHaveURL(/\/app\/(banking|chart-of-accounts)$/);
 });

@@ -8,6 +8,7 @@ import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { AccountCards } from "@/components/banking/account-cards";
 import { useBankActions } from "@/components/banking/use-bank-actions";
 import { useInboxActions } from "@/components/banking/use-inbox-actions";
+import { useSandboxActions } from "@/components/banking/use-sandbox-actions";
 import { PageHeader } from "@/components/layout/page-header";
 import { replaceReportQuery } from "@/components/reports/report-filters";
 import { Button } from "@/components/ui/button";
@@ -18,13 +19,18 @@ import { waitingCounts } from "@/lib/banking/inbox";
 import { loadBanking, type BankingData } from "@/lib/banking/inbox-load";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
+import { useAllows } from "@/lib/companies/use-key-holder";
 import { GlNodeError } from "@/lib/gl-node/client";
 import { useLedgerLoad, type LedgerLoad } from "@/lib/gl-node/use-ledger-load";
 import { todayIsoDate } from "@/lib/reports/dates";
 
 const PATH = "/app/banking";
 
-const loadScreen: LedgerLoad<BankingData> = (send, asked) => loadBanking(send, asked);
+// The inbox comes with the screen's request only for a key `me` says may read it.
+const loadScreen: LedgerLoad<BankingData> = (send, asked) => {
+  const { at, withInbox } = JSON.parse(asked) as { at: string; withInbox: boolean };
+  return loadBanking(send, at, withInbox);
+};
 
 // The inbox draws only once the screen's answer is in, so its code comes
 // in its own file, asked for when the page opens, alongside that answer
@@ -49,42 +55,35 @@ function Notice({ children, action }: { children: ReactNode; action?: ReactNode 
 }
 
 type LinkAccountProperties = {
-  banks: readonly ConnectedBank[];
+  /** Whether *Link account* itself shows: the key may start Plaid Link. */
+  canLink: boolean;
+  /** The ▾'s items, each one the key may run. */
+  items: DropdownMenuItem[];
   busy: boolean;
   onLink: () => void;
-  onLogIn: (bank: ConnectedBank) => void;
-  onRefresh: (bank: ConnectedBank) => void;
-  onChoose: (bank: ConnectedBank) => void;
-  onDisconnect: (bank: ConnectedBank) => void;
 };
 
 /** QuickBooks' *Link account* split button: connects a bank; its ▾ lists what can be done with each one connected. */
-function LinkAccount({ banks, busy, onLink, onLogIn, onRefresh, onChoose, onDisconnect }: LinkAccountProperties) {
-  const items: DropdownMenuItem[] = banks.flatMap((bank) => {
-    const name = bankName(bank);
-    return [
-      { label: `Log in again to ${name}`, onSelect: () => onLogIn(bank) },
-      { label: `Refresh ${name}'s accounts`, onSelect: () => onRefresh(bank) },
-      { label: `Choose ${name}'s accounts`, onSelect: () => onChoose(bank) },
-      { label: `Disconnect ${name}`, onSelect: () => onDisconnect(bank) }
-    ];
-  });
+function LinkAccount({ canLink, items, busy, onLink }: LinkAccountProperties) {
+  const menu =
+    items.length > 0 ? (
+      <DropdownMenu
+        align="right"
+        items={items}
+        trigger={(attributes) => (
+          <Button {...attributes} variant="primary" aria-label="More link account options" disabled={busy} className={canLink ? "!min-w-0 !rounded-l-none border-l border-l-white/30 px-2" : "!min-w-0 px-2"}>
+            <ChevronDown className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        )}
+      />
+    ) : null;
+  if (!canLink) return menu;
   return (
     <div className="flex items-center">
-      <Button variant="primary" onClick={onLink} disabled={busy} className={banks.length > 0 ? "!rounded-r-none" : undefined}>
+      <Button variant="primary" onClick={onLink} disabled={busy} className={menu ? "!rounded-r-none" : undefined}>
         Link account
       </Button>
-      {banks.length > 0 ? (
-        <DropdownMenu
-          align="right"
-          items={items}
-          trigger={(attributes) => (
-            <Button {...attributes} variant="primary" aria-label="More link account options" disabled={busy} className="!min-w-0 !rounded-l-none border-l border-l-white/30 px-2">
-              <ChevronDown className="h-4 w-4" aria-hidden="true" />
-            </Button>
-          )}
-        />
-      ) : null}
+      {menu}
     </div>
   );
 }
@@ -108,9 +107,11 @@ export function BankingScreen() {
 function BankingContent() {
   const searchParameters = useSearchParams();
   const { active } = useCompanies();
-  const loaded = useLedgerLoad(loadScreen, todayIsoDate(), { keepPrevious: true });
+  const allows = useAllows();
+  const loaded = useLedgerLoad(loadScreen, JSON.stringify({ at: todayIsoDate(), withInbox: allows("bankInbox") }), { keepPrevious: true });
   const answer = { data: loaded.data?.figures ?? null, error: loaded.error, retry: loaded.retry };
   const actions = useBankActions(answer.retry);
+  const sandbox = useSandboxActions(answer.retry);
   const inboxActions = useInboxActions(answer.retry, () => undefined);
   const [busy, setBusy] = useState(false);
   const [panelItemId, setPanelItemId] = useState<string | null>(null);
@@ -153,6 +154,33 @@ function BankingContent() {
     });
   const bankOf = (card: BankCard) => banks.find((bank) => bank.itemId === card.itemId);
   const update = () => busyWhile(() => inboxActions.update(banks));
+  const connectTestBank = () =>
+    busyWhile(async () => {
+      const itemId = await sandbox.connectTestBank();
+      if (itemId) setPanelItemId(itemId);
+    });
+
+  // Only what `me` says the key may run here (docs/parity/me.md).
+  const canLink = allows("createPlaidLinkToken") && allows("connectBank");
+  const canChoose = allows("mapBankAccount");
+  const menuItems: DropdownMenuItem[] = [
+    ...(allows("connectSandboxBank") ? [{ label: "Connect a test bank", onSelect: () => void connectTestBank() }] : []),
+    ...banks.flatMap((bank) => {
+      const name = bankName(bank);
+      const items: Array<DropdownMenuItem | false> = [
+        canLink && { label: `Log in again to ${name}`, onSelect: () => void logIn(bank) },
+        allows("refreshBankAccounts") && { label: `Refresh ${name}'s accounts`, onSelect: () => void refresh(bank) },
+        canChoose && { label: `Choose ${name}'s accounts`, onSelect: () => setPanelItemId(bank.itemId) },
+        allows("disconnectBank") && { label: `Disconnect ${name}`, onSelect: () => void actions.disconnect(bank, name) },
+        // Plaid refuses a test update to a bank with no webhook URL (SANDBOX_WEBHOOK_INVALID), and `me` lists
+        // updateBankWebhooks only where the node has one (docs/api-gaps.md, me's fireSandboxWebhook).
+        allows("fireSandboxWebhook") && allows("updateBankWebhooks") && { label: `Send ${name} a test update`, onSelect: () => void sandbox.sendTestUpdate(bank) },
+        allows("resetSandboxLogin") && { label: `Make ${name} ask to log in again`, onSelect: () => void sandbox.askForLogin(bank) }
+      ];
+      return items.filter((item): item is DropdownMenuItem => item !== false);
+    }),
+    ...(allows("updateBankWebhooks") && banks.length > 0 ? [{ label: "Send bank updates to this server", onSelect: () => void sandbox.sendUpdatesHere() }] : [])
+  ];
 
   let body: ReactNode;
   if (plaidOff) {
@@ -178,9 +206,11 @@ function BankingContent() {
     body = (
       <Notice
         action={
-          <Button onClick={() => void connect()} disabled={busy}>
-            Link account
-          </Button>
+          canLink ? (
+            <Button onClick={() => void connect()} disabled={busy}>
+              Link account
+            </Button>
+          ) : undefined
         }
       >
         Connect your bank to bring in its transactions.
@@ -190,9 +220,11 @@ function BankingContent() {
     body = (
       <Notice
         action={
-          <Button onClick={() => setPanelItemId(banks[0].itemId)} disabled={busy}>
-            Choose accounts
-          </Button>
+          canChoose ? (
+            <Button onClick={() => setPanelItemId(banks[0].itemId)} disabled={busy}>
+              Choose accounts
+            </Button>
+          ) : undefined
         }
       >
         Choose which accounts to import
@@ -206,11 +238,15 @@ function BankingContent() {
         counts={counts}
         selected={selected}
         onSelect={(card) => replaceReportQuery(PATH, `account=${encodeURIComponent(card.ledgerAccount)}`)}
-        onEdit={(card) => setPanelItemId(card.itemId)}
-        onLogIn={(card) => {
-          const bank = bankOf(card);
-          if (bank) void logIn(bank);
-        }}
+        onEdit={canChoose ? (card) => setPanelItemId(card.itemId) : undefined}
+        onLogIn={
+          canLink
+            ? (card) => {
+                const bank = bankOf(card);
+                if (bank) void logIn(bank);
+              }
+            : undefined
+        }
       />
       <BankInbox key={`${selected.itemId}:${selected.accountId}`} inbox={inbox} card={selected} categories={categories} onChanged={answer.retry} />
       </>
@@ -225,21 +261,13 @@ function BankingContent() {
         actions={
           plaidOff ? null : (
             <div className="flex items-center gap-3">
-              {banks.length > 0 ? (
+              {banks.length > 0 && allows("fetchBankTransactions") ? (
                 <Button variant="secondary" onClick={() => void update()} disabled={busy}>
                   <RefreshCw className="h-4 w-4" aria-hidden="true" />
                   Update
                 </Button>
               ) : null}
-              <LinkAccount
-              banks={banks}
-              busy={busy}
-              onLink={() => void connect()}
-              onLogIn={(bank) => void logIn(bank)}
-              onRefresh={(bank) => void refresh(bank)}
-              onChoose={(bank) => setPanelItemId(bank.itemId)}
-              onDisconnect={(bank) => void actions.disconnect(bank, bankName(bank))}
-            />
+              <LinkAccount canLink={canLink} items={menuItems} busy={busy} onLink={() => void connect()} />
             </div>
           )
         }

@@ -46,12 +46,17 @@ const ACCOUNT_JOURNAL: AliasedField<TransactionEntryFragment> = {
 export type BankingData = { figures: BankingFiguresFragment; inbox: InboxEntry[] | null };
 
 /**
- * The screen's one request: the banks, accounts and balances with the
- * inbox's first page. A key that may not see the inbox (a read key) is
- * refused the whole of it, so the screen asks again without the inbox.
- * An inbox past one page brings its other pages, seven to a request.
+ * The screen's one request: the banks, accounts and balances, with the
+ * inbox's first page when `me` says the key may read it. A refusal that
+ * still comes (a role changed since) is the whole request's, so the screen
+ * asks again without the inbox. An inbox past one page brings its other
+ * pages, seven to a request.
  */
-export async function loadBanking(send: LedgerSend, at: IsoDate): Promise<BankingData> {
+export async function loadBanking(send: LedgerSend, at: IsoDate, withInbox = true): Promise<BankingData> {
+  if (!withInbox) {
+    const [withoutInbox] = (await send([{ operation: BankingDocument.toString(), variables: { at } }])) as [BankingQuery];
+    return { figures: withoutInbox, inbox: null };
+  }
   let answer: BankingWithInboxQuery;
   try {
     [answer] = (await send([{ operation: BankingWithInboxDocument.toString(), variables: { at } }])) as [BankingWithInboxQuery];

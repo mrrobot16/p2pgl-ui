@@ -6,7 +6,9 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { useStoredFlag } from "@/lib/browser/stored-flag";
-import { APP_CATEGORIES, activeCategoryIdentifier, isCurrentItem, visibleCategories, type AppCategory } from "@/lib/navigation/apps";
+import { activeCategoryIdentifier, isCurrentItem, visibleCategories, type AppCategory } from "@/lib/navigation/apps";
+import { PageGuard } from "@/components/companies/key-holder-gate";
+import { useShownNavigation } from "@/lib/companies/use-key-holder";
 
 /** Where the sub menu remembers being open. */
 export const SUBMENU_OPEN_STORAGE_KEY = "newgl:app-submenu-open";
@@ -27,7 +29,9 @@ function useMotionAfterFirstPaint(): boolean {
  * that slides in and out, remembered between visits (closed by default),
  * and the page beside it.
  */
-export function AppFrame({ children, categories = APP_CATEGORIES }: { children: ReactNode; categories?: AppCategory[] }) {
+export function AppFrame({ children, categories: givenCategories }: { children: ReactNode; categories?: AppCategory[] }) {
+  const shown = useShownNavigation();
+  const categories = givenCategories ?? shown.categories;
   const [submenuOpen, setSubmenuOpen] = useStoredFlag(SUBMENU_OPEN_STORAGE_KEY);
   const motionEnabled = useMotionAfterFirstPaint();
   const motion = motionEnabled ? "transition-all duration-300 ease-out motion-reduce:transition-none" : "";
@@ -52,7 +56,7 @@ export function AppFrame({ children, categories = APP_CATEGORIES }: { children: 
         >
           <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
         </button>
-        {children}
+        <PageGuard>{children}</PageGuard>
       </div>
     </div>
   );

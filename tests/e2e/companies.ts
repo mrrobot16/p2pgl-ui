@@ -44,15 +44,54 @@ export async function createCompanyOnNode(options: { ledgerName?: string; person
   return { nodeUrl: node.url, ledgerName, key };
 }
 
-/** The value the app keeps in sessionStorage for these companies, the first one active. */
-function storedState(companies: TestCompany[]) {
-  const stored = companies.map((company) => ({
-    identifier: `${company.nodeUrl}|${company.ledgerName}`,
-    nodeUrl: company.nodeUrl,
-    ledgerName: company.ledgerName,
-    apiKey: company.key,
-    label: company.ledgerName
-  }));
+type StoredKeyHolder = { role: string; userId: string | null; name: string | null; expires: string | null; allowedFields: string[]; label: string | null; fiscalYearStart: string | null };
+
+/** What `me` says of a company's key, as sign-in keeps it; none when it's refused (the app asks again, and says why). */
+export async function askKeyHolder(company: TestCompany): Promise<StoredKeyHolder | null> {
+  try {
+    const answer = await graphql(
+      `${company.nodeUrl}/ledgers/${company.ledgerName}/graphql`,
+      company.key,
+      "{ me { role userId name expires allowedFields label fiscalYearStart } }",
+      {}
+    );
+    const me = answer.me as Record<string, unknown>;
+    return {
+      role: me.role as string,
+      userId: (me.userId as string | null) ?? null,
+      name: (me.name as string | null) ?? null,
+      expires: (me.expires as string | null) ?? null,
+      allowedFields: me.allowedFields as string[],
+      label: (me.label as string | null) ?? null,
+      fiscalYearStart: (me.fiscalYearStart as string | null) ?? null
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Another person's key of a role on a company of the test node, granted with the operator key. */
+export async function grantKey(company: TestCompany, role: "READ" | "WRITE" | "ADMIN", personName = `E2E ${role}`): Promise<TestCompany> {
+  const node = runningGlNode();
+  const granted = await graphql(`${company.nodeUrl}/ledgers/${company.ledgerName}/graphql`, node.operatorKey, "mutation($name: String!, $role: AccessRole!) { grantAccess(name: $name, role: $role) { key } }", {
+    name: personName,
+    role
+  });
+  return { ...company, key: (granted.grantAccess as { key: string }).key };
+}
+
+/** The value the app keeps in sessionStorage for these companies, the first one active, each with what `me` said. */
+async function storedState(companies: TestCompany[]) {
+  const stored = await Promise.all(
+    companies.map(async (company) => ({
+      identifier: `${company.nodeUrl}|${company.ledgerName}`,
+      nodeUrl: company.nodeUrl,
+      ledgerName: company.ledgerName,
+      apiKey: company.key,
+      label: company.ledgerName,
+      keyHolder: await askKeyHolder(company)
+    }))
+  );
   return { companies: stored, activeIdentifier: stored[0]?.identifier ?? null };
 }
 
@@ -66,7 +105,7 @@ export async function seedCompanies(page: Page, companies: TestCompany[]): Promi
     if (window.sessionStorage.getItem("e2e:seeded")) return;
     window.sessionStorage.setItem("openledger:companies", JSON.stringify(state));
     window.sessionStorage.setItem("e2e:seeded", "1");
-  }, storedState(companies));
+  }, await storedState(companies));
 }
 
 /** The companies the app has in this tab's sessionStorage. */

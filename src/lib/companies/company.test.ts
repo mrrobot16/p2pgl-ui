@@ -10,7 +10,8 @@ describe("makeCompany", () => {
       nodeUrl: "https://ledger.example.com",
       ledgerName: "acme",
       apiKey: "secret-key",
-      label: "acme"
+      label: "acme",
+      keyHolder: null
     });
   });
 });

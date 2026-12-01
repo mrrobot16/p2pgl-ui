@@ -35,8 +35,10 @@ test("only backed areas are in the navigation: Reports, Accounting and Settings,
   await expect(page.getByRole("link", { name: "Go to home" })).toBeVisible();
   const main = page.getByRole("navigation", { name: "Main" });
   await expect(main.getByRole("link", { name: "Reports", exact: true })).toBeVisible();
-  await expect(main.getByRole("link", { name: "Accounting", exact: true })).toHaveAttribute("href", "/app/banking");
-  await expect(page.getByRole("link", { name: "Settings", exact: true })).toHaveAttribute("href", "/settings/users");
+  // The test node doesn't hold this company's banks, and its key can only read (`me`): Accounting opens
+  // the chart, and Settings its first page a read key may open.
+  await expect(main.getByRole("link", { name: "Accounting", exact: true })).toHaveAttribute("href", "/app/chart-of-accounts");
+  await expect(page.getByRole("link", { name: "Settings", exact: true })).toHaveAttribute("href", "/settings/node");
   for (const label of ["Home", "Expenses", "Sales", "More apps"]) {
     await expect(page.getByRole("link", { name: label, exact: true })).toHaveCount(0);
   }

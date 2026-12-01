@@ -1,3 +1,4 @@
+import type { KeyHolder } from "@/lib/companies/key-holder";
 import { normalizeNodeUrl } from "@/lib/gl-node/client";
 
 /**
@@ -12,6 +13,8 @@ export type Company = {
   apiKey: string;
   /** What the picker shows; the ledger name until gl-node's `me` gives a label. */
   label: string;
+  /** Who the key is, from `me`; none until it's asked (after switching, or kept by an earlier version). */
+  keyHolder: KeyHolder | null;
 };
 
 export type CompanyInput = {
@@ -32,7 +35,8 @@ export function makeCompany(input: CompanyInput): Company {
     nodeUrl,
     ledgerName,
     apiKey: input.apiKey.trim(),
-    label: ledgerName
+    label: ledgerName,
+    keyHolder: null
   };
 }
 

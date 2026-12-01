@@ -1,13 +1,14 @@
-import { LedgerHealthDocument } from "@/graphql/generated/ledger";
+import { MeDocument } from "@/graphql/generated/ledger";
 import { companyInputProblems, hasProblems, makeCompany, type Company, type CompanyInput, type FieldErrors } from "@/lib/companies/company";
 import { connectionErrorMessage, NO_SUCH_COMPANY_MESSAGE } from "@/lib/companies/connection-messages";
+import { keyHolderFrom } from "@/lib/companies/key-holder";
 import { GlNodeError, ledgerEndpointUrl, requestGraphql } from "@/lib/gl-node/client";
 
 export type SignInResult = { ok: true; company: Company } | { ok: false; fieldErrors: FieldErrors; message: string | null };
 
 /**
- * Checks a company's node, name and key by making the cheapest call the key
- * allows, and returns the company to remember. This is the one place
+ * Checks a company's node, name and key by asking `me` (any key may), and
+ * returns the company to remember with who the key is. This is the one place
  * sign-in happens: when gl-node gains email and password (entry 013), the
  * form changes and this function's body changes; the screens behind it
  * don't.
@@ -18,12 +19,8 @@ export async function signIn(input: CompanyInput, fetchImplementation: typeof fe
 
   const company = makeCompany(input);
   try {
-    await requestGraphql(
-      { url: ledgerEndpointUrl(company.nodeUrl, company.ledgerName), apiKey: company.apiKey },
-      LedgerHealthDocument,
-      undefined,
-      fetchImplementation
-    );
+    const answer = await requestGraphql({ url: ledgerEndpointUrl(company.nodeUrl, company.ledgerName), apiKey: company.apiKey }, MeDocument, undefined, fetchImplementation);
+    return { ok: true, company: { ...company, keyHolder: keyHolderFrom(answer.me) } };
   } catch (error) {
     // With the operator key, the node says when there's no such company; it
     // belongs under the company's name.
@@ -32,5 +29,4 @@ export async function signIn(input: CompanyInput, fetchImplementation: typeof fe
     }
     return { ok: false, fieldErrors: {}, message: connectionErrorMessage(error, company.nodeUrl) };
   }
-  return { ok: true, company };
 }

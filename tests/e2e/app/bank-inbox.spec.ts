@@ -150,11 +150,14 @@ test("Update brings in what the bank has newly; then it's up to date", async ({ 
     .toBe(true);
 });
 
-test("a write key can't Update; a read key sees the cards but not the inbox", async ({ page }) => {
+test("a write key posts but has no Update; a read key sees the cards but not the inbox", async ({ page }) => {
   const { company } = await filledCompany("inbox-roles");
-  await openInbox(page, company.writer);
-  await page.getByRole("button", { name: "Update", exact: true }).click();
-  await expect(page.getByText("Update needs an admin key.")).toBeVisible();
+  const writerInbox = await openInbox(page, company.writer);
+  await expect(writerInbox.getByRole("button", { name: /^Post/ }).first()).toBeVisible();
+  // `me` leaves out what an admin alone may run: Update, Link account and its menu, the cards' pencil.
+  await expect(page.getByRole("button", { name: "Update", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Link account" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Edit / })).toHaveCount(0);
 
   const reader = await page.context().newPage();
   const inbox = await openInbox(reader, company.reader);

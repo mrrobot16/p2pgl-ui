@@ -101,4 +101,15 @@ describe("loadBanking", () => {
     expect(await loadBanking(send, "2026-11-29")).toEqual({ figures, inbox: null });
     expect(sent).toHaveLength(2);
   });
+
+  test("a key me says may not read the inbox: one request, without it", async () => {
+    const sent: string[] = [];
+    const send = async (requests: LedgerRequest[]) => {
+      sent.push(requests[0].operation);
+      return [figures];
+    };
+    expect(await loadBanking(send, "2026-11-29", false)).toEqual({ figures, inbox: null });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).not.toContain("bankInbox");
+  });
 });

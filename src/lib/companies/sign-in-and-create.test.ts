@@ -26,14 +26,23 @@ function json(body: unknown, status = 200): Response {
 describe("signIn", () => {
   const input = { nodeUrl: "https://ledger.example.com/", ledgerName: "acme", apiKey: "person-key" };
 
-  test("checks the key on the company's ledger and returns the company", async () => {
-    const { fetchImplementation, requests } = scriptedFetch([json({ data: { health: { status: "ok", version: "0.5.0" } } })]);
+  test("asks me on the company's ledger and returns the company with who the key is", async () => {
+    const me = { ledger: "acme", label: null, fiscalYearStart: null, role: "WRITE", userId: "u_2", name: "Bea Bookkeeper", expires: "2026-12-31", allowedFields: ["journal"] };
+    const { fetchImplementation, requests } = scriptedFetch([json({ data: { me } })]);
     const result = await signIn(input, fetchImplementation);
     expect(result).toEqual({
       ok: true,
-      company: { identifier: "https://ledger.example.com|acme", nodeUrl: "https://ledger.example.com", ledgerName: "acme", apiKey: "person-key", label: "acme" }
+      company: {
+        identifier: "https://ledger.example.com|acme",
+        nodeUrl: "https://ledger.example.com",
+        ledgerName: "acme",
+        apiKey: "person-key",
+        label: "acme",
+        keyHolder: { role: "WRITE", userId: "u_2", name: "Bea Bookkeeper", expires: "2026-12-31", allowedFields: ["journal"], label: null, fiscalYearStart: null }
+      }
     });
     expect(requests).toHaveLength(1);
+    expect(requests[0].query).toContain("me {");
     expect(requests[0].url).toBe("https://ledger.example.com/ledgers/acme/graphql");
     expect(requests[0].apiKey).toBe("person-key");
   });
@@ -97,16 +106,35 @@ describe("createCompany", () => {
   test("adds the ledger in a mesh of its own, then grants its creator an admin key with the operator key", async () => {
     const { fetchImplementation, requests } = scriptedFetch([
       json({ data: { addLedger: { name: "acme", served: true, reason: null } } }),
-      json({ data: { grantAccess: { userId: "u_1", name: "Ana Ruiz", role: "ADMIN", key: "ana-key" } } })
+      json({ data: { grantAccess: { userId: "u_1", name: "Ana Ruiz", role: "ADMIN", key: "ana-key" } } }),
+      json({ data: { me: { ledger: "acme", label: null, fiscalYearStart: null, role: "ADMIN", userId: "u_1", name: "Ana Ruiz", expires: null, allowedFields: ["accessList"] } } })
     ]);
     const result = await createCompany(input, fetchImplementation);
 
     expect(result.ok).toBe(true);
-    if (result.ok) expect(result.company.apiKey).toBe("ana-key");
-    expect(requests.map((request) => request.url)).toEqual(["https://ledger.example.com/node/graphql", "https://ledger.example.com/ledgers/acme/graphql"]);
-    expect(requests.every((request) => request.apiKey === "operator-key")).toBe(true);
+    if (result.ok) {
+      expect(result.company.apiKey).toBe("ana-key");
+      expect(result.company.keyHolder?.name).toBe("Ana Ruiz");
+    }
+    expect(requests.map((request) => request.url)).toEqual([
+      "https://ledger.example.com/node/graphql",
+      "https://ledger.example.com/ledgers/acme/graphql",
+      "https://ledger.example.com/ledgers/acme/graphql"
+    ]);
+    expect(requests.map((request) => request.apiKey)).toEqual(["operator-key", "operator-key", "ana-key"]);
     expect(requests[0].variables).toEqual({ name: "acme", newMeshPorts: NEW_MESH_PORTS });
     expect(requests[1].variables).toEqual({ name: "Ana Ruiz", role: "ADMIN" });
+  });
+
+  test("a me that can't be asked leaves the key holder for the app to ask", async () => {
+    const { fetchImplementation } = scriptedFetch([
+      json({ data: { addLedger: { name: "acme", served: true, reason: null } } }),
+      json({ data: { grantAccess: { userId: "u_1", name: "Ana Ruiz", role: "ADMIN", key: "ana-key" } } }),
+      new TypeError("Failed to fetch")
+    ]);
+    const result = await createCompany(input, fetchImplementation);
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.company.keyHolder).toBeNull();
   });
 
   test("the operator key is never the company's key", async () => {

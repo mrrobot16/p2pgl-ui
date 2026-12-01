@@ -32,11 +32,15 @@ async function askBalance(company: TestCompany, name: string, at: string): Promi
   return body.data.account.balances;
 }
 
-test("the sub menu opens the chart inside the All apps frame", async ({ page }) => {
+test("/app opens the first page the key may: the chart, where the node doesn't hold the company's banks", async ({ page }) => {
   await seedCompanies(page, [seededCompany("small")]);
   await page.goto("/app");
-  // /app opens the first page listed, Bank Transactions; the chart is next.
-  await expect(page).toHaveURL(/\/app\/banking$/);
+  await expect(page).toHaveURL(/\/app\/chart-of-accounts$/);
+});
+
+test("the sub menu opens the chart inside the All apps frame", async ({ page }) => {
+  await seedCompanies(page, [seededCompany("small")]);
+  await page.goto("/app/transactions");
   await page.getByRole("button", { name: "Show sub menu" }).click();
   await page.getByRole("link", { name: "Chart of Accounts" }).click();
   await expect(page).toHaveURL(/\/app\/chart-of-accounts$/);

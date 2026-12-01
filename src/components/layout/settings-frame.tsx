@@ -4,20 +4,23 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { SETTINGS_GROUPS } from "@/lib/navigation/apps";
+import { PageGuard } from "@/components/companies/key-holder-gate";
+import { useShownNavigation } from "@/lib/companies/use-key-holder";
 
 /**
  * The frame of every settings page, as the old app's: a left menu headed
- * *Settings*, its pages in groups, and the page beside it.
+ * *Settings*, its pages in groups (those the key may open), and the page
+ * beside it.
  */
 export function SettingsFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const { settingsGroups } = useShownNavigation();
   return (
     <div className="flex h-full min-h-0">
       <aside className="flex h-full w-64 shrink-0 flex-col overflow-y-auto border-r border-[var(--color-divider-tertiary)] bg-[var(--color-container-background-primary)] px-4 py-8">
         <p className="mb-6 px-2 text-xl font-semibold text-[var(--color-text-global)]">Settings</p>
         <nav aria-label="Settings" className="flex flex-col gap-6">
-          {SETTINGS_GROUPS.map((group) => (
+          {settingsGroups.map((group) => (
             <div key={group.identifier}>
               <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--color-icon-secondary)]">{group.label}</p>
               <div className="flex flex-col gap-0.5">
@@ -45,7 +48,9 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
           ))}
         </nav>
       </aside>
-      <div className="min-w-0 flex-1 overflow-y-auto bg-[var(--color-container-background-primary)] p-5">{children}</div>
+      <div className="min-w-0 flex-1 overflow-y-auto bg-[var(--color-container-background-primary)] p-5">
+        <PageGuard>{children}</PageGuard>
+      </div>
     </div>
   );
 }

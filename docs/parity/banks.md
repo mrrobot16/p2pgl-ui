@@ -120,11 +120,11 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       **waiting:** `me`, to hide what the key can't do before it asks
 - [x] Plaid's own refusals (an institution down, a login error) in Plaid's
       words, from gl-node's message
-- [ ] The sandbox tools (`connectSandboxBank`, `fireSandboxWebhook`,
-      `resetSandboxLogin`): **waiting:** `me` (only its `allowedFields` can
-      say a node's Plaid is in sandbox); the tests use them directly
-- [ ] Webhooks (`updateBankWebhooks`): **waiting:** `me` (it is refused
-      without a node `plaid.webhookUrl`, which only `me` can tell)
+- [x] The sandbox tools (`connectSandboxBank`, `fireSandboxWebhook`,
+      `resetSandboxLogin`) and webhooks (`updateBankWebhooks`): built in
+      step 12a (`docs/parity/me.md`), where `me` lists them
+- [x] A key that isn't an admin's, since step 12a: what it may not change
+      isn't shown (`docs/parity/me.md`)
 
 ## Proof
 

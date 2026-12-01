@@ -9,6 +9,7 @@ import {
   withActiveCompany,
   withCompanyAdded,
   withCompanyForgotten,
+  withKeyHolder,
   writeCompanyState,
   type CompanyState
 } from "@/lib/companies/company-store";
@@ -54,6 +55,11 @@ export function keepCompany(company: Company): void {
   update((state) => ({ ...withCompanyAdded(state, company), activeIdentifier: state.activeIdentifier ?? company.identifier }));
 }
 
+/** Keeps what `me` said of a company's key; null forgets it, so it's asked again. */
+export function rememberKeyHolder(identifier: string, keyHolder: Company["keyHolder"]): void {
+  update((state) => withKeyHolder(state, identifier, keyHolder));
+}
+
 /** Forgets a company in this tab; the ledger on its node is untouched. */
 export function forgetCompany(identifier: string): void {
   update((state) => withCompanyForgotten(state, identifier));
@@ -65,7 +71,11 @@ export function forgetCompany(identifier: string): void {
  * company survives (the old app's approach).
  */
 export function switchCompany(identifier: string): void {
-  update((state) => withActiveCompany(state, identifier));
+  // `me` is asked again after the reload: a role, a name or the node's
+  // settings may have changed (the maintainer, 2026-11-30).
+  // Written without telling this page: it reloads, and only the new page
+  // shows (and asks `me` for) the other company.
+  writeCompanyState(window.sessionStorage, withKeyHolder(withActiveCompany(snapshot(), identifier), identifier, null));
   window.location.reload();
 }
 

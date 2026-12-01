@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-import { visibleCategories } from "@/lib/navigation/apps";
+import { useShownNavigation } from "@/lib/companies/use-key-holder";
 
 /** Goes on to `href` (a static export can't redirect on the server). */
 export function GoOnTo({ href }: { href: string }) {
@@ -14,7 +14,14 @@ export function GoOnTo({ href }: { href: string }) {
   return null;
 }
 
-/** Goes on to the first page the sub menu lists. */
+/** Goes on to the first page the key may open. */
 export function FirstAppPage() {
-  return <GoOnTo href={visibleCategories()[0]?.items[0]?.href ?? "/"} />;
+  const { firstPage } = useShownNavigation();
+  return firstPage ? <GoOnTo href={firstPage.href} /> : null;
+}
+
+/** Goes on to the first settings page the key may open. */
+export function FirstSettingsPage() {
+  const { settingsLink } = useShownNavigation();
+  return settingsLink ? <GoOnTo href={settingsLink.href} /> : null;
 }

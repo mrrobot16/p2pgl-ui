@@ -141,12 +141,14 @@ test("a collapsed section shows its total on its heading; Collapse all and Expan
   expect(await rowCells(table, "Total")).toEqual(["Total", "1,590.75", "1,590.75"]);
 });
 
-test("a refused key says so, with Try again", async ({ page }) => {
+test("a refused key says so, with Try again and Sign out", async ({ page }) => {
   const company = seededCompany("small");
   await seedCompanies(page, [{ ...company, key: "not-a-real-key" }]);
   await page.goto("/reports/trial-balance");
-  await expect(page.getByRole("region", { name: "Trial Balance" }).getByRole("alert")).toContainText("That key isn't accepted for this company.");
+  // `me` is refused before the report asks anything.
+  await expect(page.getByText("That key isn't accepted for this company.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 });
 
 test("printing shows the statement without the controls", async ({ page }) => {

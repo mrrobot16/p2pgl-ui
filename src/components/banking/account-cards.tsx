@@ -46,9 +46,11 @@ type AccountCardsProperties = {
   selected: BankCard;
   onSelect: (card: BankCard) => void;
   /** Opens the bank's accounts panel. */
-  onEdit: (card: BankCard) => void;
+  /** None for a key that may not choose accounts: no pencil. */
+  onEdit?: (card: BankCard) => void;
   /** Opens Plaid Link to log in to the card's bank again. */
-  onLogIn: (card: BankCard) => void;
+  /** None for a key that may not log in to a bank: the notice without its button. */
+  onLogIn?: (card: BankCard) => void;
 };
 
 /**
@@ -173,9 +175,11 @@ export function AccountCards({ cards, counts, selected, onSelect, onEdit, onLogI
                 </button>
                 <div className="flex items-center justify-between gap-3 px-4">
                   <p className="text-sm leading-[21px] text-[var(--color-text-primary)]">{`Posted: ${postedText(card)}`}</p>
-                  <button type="button" onClick={() => onEdit(card)} aria-label={`Edit ${shortName(card.ledgerAccount)}`} className="text-[var(--color-icon-secondary)] hover:text-[var(--color-text-global)]">
-                    <Pencil className="h-4 w-4" aria-hidden="true" />
-                  </button>
+                  {onEdit ? (
+                    <button type="button" onClick={() => onEdit(card)} aria-label={`Edit ${shortName(card.ledgerAccount)}`} className="text-[var(--color-icon-secondary)] hover:text-[var(--color-text-global)]">
+                      <Pencil className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  ) : null}
                 </div>
                 {synced ? (
                   <div className="flex items-center justify-end gap-1.5 px-4 pt-1 text-xs text-[var(--color-text-primary)]" title="Last synced">
@@ -187,9 +191,11 @@ export function AccountCards({ cards, counts, selected, onSelect, onEdit, onLogI
                 {card.needsLogin ? (
                   <div className="flex items-center justify-between gap-3 border-t border-[var(--color-divider-tertiary)] bg-[var(--color-warning-bg)] px-4 py-2 text-xs text-[var(--color-warning-text)]">
                     <span>{`${card.bankName} needs you to log in again`}</span>
-                    <button type="button" onClick={() => onLogIn(card)} className="shrink-0 font-semibold underline">
-                      Log in again
-                    </button>
+                    {onLogIn ? (
+                      <button type="button" onClick={() => onLogIn(card)} className="shrink-0 font-semibold underline">
+                        Log in again
+                      </button>
+                    ) : null}
                   </div>
                 ) : null}
               </li>

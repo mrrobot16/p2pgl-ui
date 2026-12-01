@@ -30,7 +30,8 @@ test.describe("sign-in", () => {
     await fillSignIn(page, company);
     await expect(page).toHaveURL(/\/$/);
     await expect(companyPickerButton(page)).toHaveText(company.ledgerName);
-    await expect(page.getByRole("button", { name: "Account" })).toContainText(company.ledgerName);
+    // `me` names the key's holder.
+    await expect(page.getByRole("button", { name: "Account" })).toContainText("E2E Person");
 
     const stored = await readStoredCompanies(page);
     expect(stored?.companies.map((entry) => entry.ledgerName)).toEqual([company.ledgerName]);

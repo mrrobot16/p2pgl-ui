@@ -71,8 +71,10 @@ decisions behind it are in openledger-v2's
   browser from postings.
 - **Only what gl-node serves:** a screen or action is built once the node
   has shipped what it needs. No mock data, stand-ins or workarounds (not
-  even to guess a key's role: every screen shows, and `FORBIDDEN` says
-  "Your key can't do this" where it happens). What's missing goes in
+  even to guess a key's role: what a key may do comes from `me`'s
+  `allowedFields` only, and what it may not is hidden; a refusal that
+  still comes says "Your key can't do this" where it happens). What's
+  missing goes in
   `docs/api-gaps.md` as *blocked: needs endpoint X*, or *needs a
   decision* for anything that changes existing rows. Choosing among the
   rows the node returns, or calling an endpoint several times, is fine;

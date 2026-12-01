@@ -55,8 +55,15 @@ async function chooseImport(page: Page, bankAccount: string, ledgerAccount: stri
   await page.getByRole("listbox").getByRole("option", { name: ledgerAccount }).click();
 }
 
-test("a node that doesn't hold the company's banks says so, with no Link account", async ({ page }) => {
-  await openBanking(page, seededCompany("small"));
+test("a node that doesn't hold the company's banks leaves Bank Transactions out, and its address says why", async ({ page }) => {
+  await seedCompanies(page, [seededCompany("small")]);
+  await page.goto("/app/chart-of-accounts");
+  await expect(page.getByRole("heading", { level: 1, name: "Chart of accounts" })).toBeVisible();
+  await page.getByRole("button", { name: "Show sub menu" }).click();
+  await expect(page.getByRole("link", { name: "Chart of Accounts" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Bank Transactions" })).toHaveCount(0);
+
+  await page.goto("/app/banking");
   await expect(page.getByText("Bank connections aren't set up on this node.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Link account" })).toHaveCount(0);
 });
@@ -132,18 +139,19 @@ test("Disconnect asks first, then the bank is gone", async ({ page }) => {
   expect(await banksOnNode(company.admin)).toEqual([]);
 });
 
-test("a key that can write but isn't an admin's sees the cards and is told it can't change them", async ({ page }) => {
+test("a key that can write but isn't an admin's sees the cards, without what only an admin may change", async ({ page }) => {
   const company = companyFor("bank-roles");
   const bank = await connectSandboxBank(company);
   await mapAccount(company, bank, "Plaid Checking", "Assets:Bank:Checking");
-  await openBanking(page, company.writer);
-  await expect(page.getByRole("listitem", { name: "Assets › Bank › Checking" })).toBeVisible();
-  await page.getByRole("button", { name: "Edit Checking" }).click();
-  await chooseImport(page, "Plaid Saving ••1111", "Assets › Bank › Savings");
-  const panel = page.getByRole("dialog", { name: `${SANDBOX_INSTITUTION_NAME} accounts` });
-  await panel.getByRole("button", { name: "Save" }).click();
-  await expect(panel.getByRole("alert")).toHaveText("Connecting and choosing bank accounts needs an admin key.");
-  expect((await banksOnNode(company.admin))[0].accounts.find((account) => account.name === "Plaid Saving")?.ledgerAccount).toBeNull();
+  for (const key of [company.writer, company.reader]) {
+    const tab = await page.context().newPage();
+    await openBanking(tab, key);
+    await expect(tab.getByRole("listitem", { name: "Assets › Bank › Checking" })).toBeVisible();
+    await expect(tab.getByRole("button", { name: "Edit Checking" })).toHaveCount(0);
+    await expect(tab.getByRole("button", { name: "Link account" })).toHaveCount(0);
+    await expect(tab.getByRole("button", { name: "More link account options" })).toHaveCount(0);
+    await tab.close();
+  }
 });
 
 test("a bank that needs a new login says so on its cards, and Log in again opens Plaid Link", async ({ page }) => {

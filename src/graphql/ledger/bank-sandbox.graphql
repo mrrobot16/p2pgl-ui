@@ -1,0 +1,21 @@
+# Bank Transactions' sandbox tools and webhooks (docs/parity/me.md): shown
+# only where `me`'s allowedFields lists them.
+
+mutation ConnectSandboxBank {
+  connectSandboxBank {
+    itemId
+    institutionName
+  }
+}
+
+mutation FireSandboxWebhook($itemId: String!) {
+  fireSandboxWebhook(itemId: $itemId)
+}
+
+mutation ResetSandboxLogin($itemId: String!) {
+  resetSandboxLogin(itemId: $itemId)
+}
+
+mutation UpdateBankWebhooks {
+  updateBankWebhooks
+}

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { KeyPanel, PersonPanel, type PanelChange, type PanelMode } from "@/components/people/person-panel";
 import { Button } from "@/components/ui/button";
 import { requestConfirmation } from "@/components/ui/confirm-dialog";
-import { DropdownMenu } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, type DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast/toast-context";
 import {
@@ -18,7 +18,8 @@ import {
   type GrantPersonAccessMutationVariables
 } from "@/graphql/generated/ledger";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
-import { useCompanies } from "@/lib/companies/use-companies";
+import { forgetCompany, rememberCompany, rememberKeyHolder, useCompanies } from "@/lib/companies/use-companies";
+import { useAllows } from "@/lib/companies/use-key-holder";
 import { GlNodeError } from "@/lib/gl-node/client";
 import { sendLedgerRequests, useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
 import { roleLabel, shownPeople, statusText, type Person } from "@/lib/people/people";
@@ -42,6 +43,9 @@ function isForbidden(error: unknown): boolean {
  */
 export function ManageUsersScreen() {
   const { active } = useCompanies();
+  const allows = useAllows();
+  const ownUserId = active?.keyHolder?.userId ?? null;
+  const isOwn = (person: Pick<Person, "userId">) => ownUserId !== null && person.userId === ownUserId;
   const { toast } = useToast();
   const answer = useLedgerQuery(AccessListDocument, {});
   const [search, setSearch] = useState("");
@@ -61,7 +65,10 @@ export function ManageUsersScreen() {
   async function grant(variables: GrantPersonAccessMutationVariables): Promise<string | null> {
     try {
       const { grantAccess } = await ask<GrantPersonAccessMutation>(GrantPersonAccessDocument.toString(), variables);
-      setPanel({ kind: "key", name: grantAccess.name, key: grantAccess.key, added: !variables.userId });
+      // Your own new key replaces the one this browser keeps (the old one stops working).
+      const own = variables.userId !== undefined && variables.userId !== null && isOwn({ userId: variables.userId });
+      if (own && active) rememberCompany({ ...active, apiKey: grantAccess.key });
+      setPanel({ kind: "key", name: grantAccess.name, key: grantAccess.key, added: !variables.userId, own });
       answer.retry();
       return null;
     } catch (error) {
@@ -97,14 +104,29 @@ export function ManageUsersScreen() {
   }
 
   async function remove(person: Person) {
-    const confirmed = await requestConfirmation({
-      title: `Remove ${person.name}'s access?`,
-      message: "Their key stops working on every server of this company. If it's your own key, you lose access too.",
-      confirmLabel: "Remove access"
-    });
+    const own = isOwn(person);
+    const confirmed = await requestConfirmation(
+      own
+        ? {
+            title: "Remove your own access?",
+            message: "Your key stops working on every server of this company, and this browser forgets the company.",
+            confirmLabel: "Remove my access"
+          }
+        : {
+            title: `Remove ${person.name}'s access?`,
+            message: "Their key stops working on every server of this company. If it's your own key, you lose access too.",
+            confirmLabel: "Remove access"
+          }
+    );
     if (!confirmed) return;
     try {
       await ask(RevokePersonAccessDocument.toString(), { userId: person.userId });
+      if (own && active) {
+        // The key is gone: forget the company here and open the next one, or sign-in.
+        forgetCompany(active.identifier);
+        window.location.assign("/app");
+        return;
+      }
       toast({ variant: "success", title: `${person.name}'s access removed` });
       answer.retry();
     } catch (error) {
@@ -113,6 +135,17 @@ export function ManageUsersScreen() {
   }
 
   const people = answer.data ? shownPeople(answer.data.accessList, search) : [];
+
+  /** A row's *Edit* ▾: only what `me` says the key may change here (docs/parity/me.md). */
+  function editItems(person: Person): DropdownMenuItem[] {
+    const items: Array<DropdownMenuItem | false> = [
+      allows("renameUser") && { label: "Rename", onSelect: () => setPanel({ kind: "rename", person }) },
+      allows("grantAccess") && { label: "Change role or expiry", onSelect: () => setPanel({ kind: "role", person }) },
+      allows("grantAccess") && { label: "New key", onSelect: () => void newKey(person) },
+      allows("revokeAccess") && { label: "Remove access", onSelect: () => void remove(person) }
+    ];
+    return items.filter((item): item is DropdownMenuItem => item !== false);
+  }
 
   let body;
   if (answer.error !== null) {
@@ -160,26 +193,23 @@ export function ManageUsersScreen() {
               ))
             : people.map((person) => (
                 <tr key={person.userId} className="border-t border-[var(--color-table-divider)] hover:bg-[var(--color-table-row-hover)]">
-                  <td className={`${CELL} truncate text-[var(--color-text-global)]`}>{person.name}</td>
+                  <td className={`${CELL} truncate text-[var(--color-text-global)]`}>{isOwn(person) ? `${person.name} (you)` : person.name}</td>
                   <td className={CELL}>{roleLabel(person.role)}</td>
                   <td className={CELL}>{person.expires ? formatShortDate(person.expires) : "—"}</td>
                   <td className={`${CELL} ${person.expired ? "text-[var(--color-negative)]" : ""}`}>{statusText(person)}</td>
                   <td className={`${CELL} text-right`}>
-                    <DropdownMenu
-                      align="right"
-                      items={[
-                        { label: "Rename", onSelect: () => setPanel({ kind: "rename", person }) },
-                        { label: "Change role or expiry", onSelect: () => setPanel({ kind: "role", person }) },
-                        { label: "New key", onSelect: () => void newKey(person) },
-                        { label: "Remove access", onSelect: () => void remove(person) }
-                      ]}
-                      trigger={(attributes) => (
-                        <Button {...attributes} variant="secondary" size="sm" aria-label={`Edit ${person.name}`}>
-                          Edit
-                          <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-                        </Button>
-                      )}
-                    />
+                    {editItems(person).length > 0 ? (
+                      <DropdownMenu
+                        align="right"
+                        items={editItems(person)}
+                        trigger={(attributes) => (
+                          <Button {...attributes} variant="secondary" size="sm" aria-label={`Edit ${person.name}`}>
+                            Edit
+                            <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                          </Button>
+                        )}
+                      />
+                    ) : null}
                   </td>
                 </tr>
               ))}
@@ -203,9 +233,11 @@ export function ManageUsersScreen() {
             className="h-9 w-full rounded border border-[var(--color-field-border)] bg-[var(--color-input-background)] pl-9 pr-3 text-sm text-[var(--color-input-text)] placeholder:text-[var(--color-text-disabled)]"
           />
         </div>
-        <Button variant="primary" onClick={() => setPanel({ kind: "add" })}>
-          Add user
-        </Button>
+        {allows("grantAccess") ? (
+          <Button variant="primary" onClick={() => setPanel({ kind: "add" })}>
+            Add user
+          </Button>
+        ) : null}
       </div>
       <div className="overflow-x-auto">{body}</div>
 
@@ -215,6 +247,8 @@ export function ManageUsersScreen() {
           personKey={panel.key}
           onClose={() => {
             if (panel.added) toast({ variant: "success", title: `${panel.name} added` });
+            // Your own role may have changed with your new key: `me` is asked again.
+            if (panel.own && active) rememberKeyHolder(active.identifier, null);
             setPanel(null);
           }}
         />

@@ -21,6 +21,7 @@ export const BANK_COMPANY_NAMES = [
   "bank-disconnect",
   "bank-roles",
   "bank-login",
+  "bank-sandbox",
   "inbox-post",
   "inbox-bulk",
   "inbox-update",

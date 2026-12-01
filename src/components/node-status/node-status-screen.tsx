@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { NodeStatusDocument, VerifyBooksDocument } from "@/graphql/generated/ledger";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
+import { useAllows } from "@/lib/companies/use-key-holder";
 import { useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
 import { formatAmount } from "@/lib/money/format-amount";
 import { formatShortDate } from "@/lib/reports/dates";
@@ -121,6 +122,7 @@ function BooksCheck() {
  */
 export function NodeStatusScreen() {
   const { active } = useCompanies();
+  const allows = useAllows();
   const answer = useLedgerQuery(NodeStatusDocument, {});
   const [checking, setChecking] = useState(false);
   const status = answer.data;
@@ -175,18 +177,20 @@ export function NodeStatusScreen() {
         )}
       </section>
 
-      <section aria-labelledby="the-books">
-        <h2 id="the-books" className={SECTION_HEADING}>
-          The books
-        </h2>
-        {checking ? (
-          <BooksCheck />
-        ) : (
-          <Button variant="primary" onClick={() => setChecking(true)}>
-            Check the books
-          </Button>
-        )}
-      </section>
+      {allows("verify") ? (
+        <section aria-labelledby="the-books">
+          <h2 id="the-books" className={SECTION_HEADING}>
+            The books
+          </h2>
+          {checking ? (
+            <BooksCheck />
+          ) : (
+            <Button variant="primary" onClick={() => setChecking(true)}>
+              Check the books
+            </Button>
+          )}
+        </section>
+      ) : null}
     </>
   );
 }

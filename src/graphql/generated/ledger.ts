@@ -18,6 +18,14 @@ export type AmountInput = {
   number: string;
 };
 
+/** What a key is on this company. */
+export type CallerRole =
+  | 'ADMIN'
+  /** The node's own key: everything, on every company of this node. */
+  | 'OPERATOR'
+  | 'READ'
+  | 'WRITE';
+
 /**
  * One transaction to book: the account it goes to (the other side of the
  * bank's), and the payee and narration when not Plaid's (an empty one
@@ -77,6 +85,30 @@ export type TransactionInput = {
 };
 
 export type BalanceSheetFiguresFragment = { at: string, exact: boolean, assets: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, liabilities: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, equity: Array<{ account: string, balances: Array<{ number: string, currency: string }> }> };
+
+export type ConnectSandboxBankMutationVariables = Exact<{ [key: string]: never; }>;
+
+
+export type ConnectSandboxBankMutation = { connectSandboxBank: { itemId: string, institutionName: string | null } };
+
+export type FireSandboxWebhookMutationVariables = Exact<{
+  itemId: string;
+}>;
+
+
+export type FireSandboxWebhookMutation = { fireSandboxWebhook: boolean };
+
+export type ResetSandboxLoginMutationVariables = Exact<{
+  itemId: string;
+}>;
+
+
+export type ResetSandboxLoginMutation = { resetSandboxLogin: boolean };
+
+export type UpdateBankWebhooksMutationVariables = Exact<{ [key: string]: never; }>;
+
+
+export type UpdateBankWebhooksMutation = { updateBankWebhooks: number };
 
 export type BankingFiguresFragment = { connectedBanks: Array<{ itemId: string, institutionName: string | null, connectedOn: string | null, lastSyncedAt: string | null, lastErrorCode: string | null, lastNotice: string | null, accounts: Array<{ accountId: string, name: string, mask: string | null, type: string, subtype: string | null, ledgerAccount: string | null, importFrom: string | null }> }>, accounts: Array<{ name: string, closedOn: string | null, currencies: Array<string> }>, balanceSheet: { exact: boolean, assets: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, liabilities: Array<{ account: string, balances: Array<{ number: string, currency: string }> }> } };
 
@@ -198,6 +230,11 @@ export type AppendJournalEntryMutationVariables = Exact<{
 
 
 export type AppendJournalEntryMutation = { appendTransaction: { txid: string, alreadyExisted: boolean } };
+
+export type MeQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type MeQuery = { me: { ledger: string, label: string | null, fiscalYearStart: string | null, role: CallerRole, userId: string | null, name: string | null, expires: string | null, allowedFields: Array<string> } };
 
 export type NodeStatusQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -453,6 +490,29 @@ export const TransactionEntryFragmentDoc = new TypedDocumentString(`
   }
 }
     `, {"fragmentName":"TransactionEntry"}) as unknown as TypedDocumentString<TransactionEntryFragment, unknown>;
+export const ConnectSandboxBankDocument = new TypedDocumentString(`
+    mutation ConnectSandboxBank {
+  connectSandboxBank {
+    itemId
+    institutionName
+  }
+}
+    `) as unknown as TypedDocumentString<ConnectSandboxBankMutation, ConnectSandboxBankMutationVariables>;
+export const FireSandboxWebhookDocument = new TypedDocumentString(`
+    mutation FireSandboxWebhook($itemId: String!) {
+  fireSandboxWebhook(itemId: $itemId)
+}
+    `) as unknown as TypedDocumentString<FireSandboxWebhookMutation, FireSandboxWebhookMutationVariables>;
+export const ResetSandboxLoginDocument = new TypedDocumentString(`
+    mutation ResetSandboxLogin($itemId: String!) {
+  resetSandboxLogin(itemId: $itemId)
+}
+    `) as unknown as TypedDocumentString<ResetSandboxLoginMutation, ResetSandboxLoginMutationVariables>;
+export const UpdateBankWebhooksDocument = new TypedDocumentString(`
+    mutation UpdateBankWebhooks {
+  updateBankWebhooks
+}
+    `) as unknown as TypedDocumentString<UpdateBankWebhooksMutation, UpdateBankWebhooksMutationVariables>;
 export const BankingWithInboxDocument = new TypedDocumentString(`
     query BankingWithInbox($at: Date!) {
   ...BankingFigures
@@ -712,6 +772,20 @@ export const AppendJournalEntryDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<AppendJournalEntryMutation, AppendJournalEntryMutationVariables>;
+export const MeDocument = new TypedDocumentString(`
+    query Me {
+  me {
+    ledger
+    label
+    fiscalYearStart
+    role
+    userId
+    name
+    expires
+    allowedFields
+  }
+}
+    `) as unknown as TypedDocumentString<MeQuery, MeQueryVariables>;
 export const NodeStatusDocument = new TypedDocumentString(`
     query NodeStatus {
   health {

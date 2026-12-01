@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { createCompanyOnNode, seedCompanies, type TestCompany } from "@tests/e2e/companies";
+import { bankCompany } from "@tests/e2e/bank-companies";
+import { createCompanyOnNode, grantKey, seedCompanies, type TestCompany } from "@tests/e2e/companies";
 import { seededCompany } from "@tests/e2e/seeded-books";
 import { runningGlNode } from "@tests/e2e/settings";
 
@@ -26,6 +27,10 @@ type Screen = {
   maximumGlNodeRequests: number;
   /** A data screen opens on the large seeded company (10,000 entries); others on an empty one. */
   largeBooks?: boolean;
+  /** The role of the large company's key the screen is opened with, when reading isn't enough (`me` hides the rest). */
+  role?: "WRITE" | "ADMIN";
+  /** A company of its own, or null to skip the screen (the bank screen needs Plaid's sandbox). */
+  company?: () => TestCompany | null;
 };
 
 const SCREENS: Screen[] = [
@@ -88,6 +93,7 @@ const SCREENS: Screen[] = [
     path: "/app/journal",
     signedIn: true,
     largeBooks: true,
+    role: "WRITE",
     ready: (page) => page.getByLabel("Line 1 account"),
     maximumGlNodeRequests: 1
   },
@@ -95,19 +101,19 @@ const SCREENS: Screen[] = [
     name: "bank transactions",
     path: "/app/banking",
     signedIn: true,
-    largeBooks: true,
-    ready: (page) => page.getByText("Bank connections aren't set up on this node."),
-    // The budget company's key can only read: the screen's request with the inbox is refused, and it asks
-    // again without it (until gl-node's `me` says the role first). A write key's is one request (bank-inbox.spec.ts).
-    maximumGlNodeRequests: 2
+    // A node without a company's bank feed leaves the screen out, so it's measured on a company with Plaid's
+    // sandbox, with a read key: `me` says it may not read the inbox, so the screen asks without it.
+    company: () => bankCompany("bank-roles")?.reader ?? null,
+    ready: (page) => page.getByRole("listitem").first().or(page.getByText("Connect your bank to bring in its transactions.")),
+    maximumGlNodeRequests: 1
   },
   {
     name: "manage users",
     path: "/settings/users",
     signedIn: true,
     largeBooks: true,
-    // The budget company's key can only read: it's told it needs an admin key, after one request.
-    ready: (page) => page.getByText("Managing users needs an admin key."),
+    role: "ADMIN",
+    ready: (page) => page.getByRole("cell", { name: "E2E ADMIN (you)", exact: true }),
     maximumGlNodeRequests: 1
   },
   {
@@ -156,13 +162,25 @@ async function observePaint(page: Page) {
 
 let company: TestCompany;
 
+// One key of each role on a company, granted once: the budgets measure the screens, not the grants.
+const roleKeys = new Map<string, Promise<TestCompany>>();
+function keyOf(of: TestCompany, role: "WRITE" | "ADMIN"): Promise<TestCompany> {
+  const known = `${of.ledgerName}|${role}`;
+  if (!roleKeys.has(known)) roleKeys.set(known, grantKey(of, role));
+  return roleKeys.get(known) as Promise<TestCompany>;
+}
+
 test.beforeAll(async () => {
   company = await createCompanyOnNode({ role: "READ" });
 });
 
 for (const screen of SCREENS) {
   test(`${screen.name} stays within its budgets`, async ({ page }, testInfo) => {
-    if (screen.signedIn) await seedCompanies(page, [screen.largeBooks ? seededCompany("large") : company]);
+    let opened: TestCompany | null = screen.largeBooks ? seededCompany("large") : company;
+    if (screen.company) opened = screen.company();
+    test.skip(opened === null, "needs Plaid's sandbox credentials (E2E_PLAID_CLIENT_ID, E2E_PLAID_SECRET)");
+    if (opened && screen.role) opened = await keyOf(opened, screen.role);
+    if (screen.signedIn && opened) await seedCompanies(page, [opened]);
     await observePaint(page);
 
     const node = runningGlNode();

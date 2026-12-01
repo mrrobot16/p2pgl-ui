@@ -1,0 +1,14 @@
+# Who the key is and what it may run on this node (docs/parity/me.md):
+# asked at sign-in, alone, and again after switching companies.
+query Me {
+  me {
+    ledger
+    label
+    fiscalYearStart
+    role
+    userId
+    name
+    expires
+    allowedFields
+  }
+}

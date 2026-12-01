@@ -5,12 +5,13 @@ import { useRef, useState } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDismiss } from "@/hooks/use-dismiss";
+import { expiryLine, holderName, holderRoleName, initials } from "@/lib/companies/key-holder";
 import { forgetAllCompanies, useCompanies } from "@/lib/companies/use-companies";
 
 /**
- * The avatar menu at the right of the top header, with *Sign out*. The old
- * one showed the person's email; gl-node has no `me` yet to name them
- * (docs/api-gaps.md), so it shows the active company's label until then.
+ * The avatar menu at the right of the top header (docs/parity/me.md): the
+ * key holder's initials and name, and in the menu their role, how long the
+ * key works, and *Sign out*. *Operator* for the node's own key.
  */
 export function AccountMenu() {
   const { ready, active } = useCompanies();
@@ -20,7 +21,8 @@ export function AccountMenu() {
   const triggerReference = useRef<HTMLButtonElement>(null);
   useDismiss(containerReference, open, () => setOpen(false), triggerReference);
 
-  if (!ready || !active) {
+  const keyHolder = active?.keyHolder ?? null;
+  if (!ready || !active || !keyHolder) {
     return (
       <div className="flex items-center gap-3 rounded-full py-1 pl-1 pr-2">
         <Skeleton className="h-8 w-8 shrink-0 rounded-full" />
@@ -36,7 +38,8 @@ export function AccountMenu() {
     window.location.assign("/sign-in");
   }
 
-  const initial = active.label.trim().charAt(0).toUpperCase() || "?";
+  const name = holderName(keyHolder);
+  const expiry = expiryLine(keyHolder.expires);
 
   return (
     <div className="relative" ref={containerReference}>
@@ -50,16 +53,21 @@ export function AccountMenu() {
         onClick={() => setOpen((current) => !current)}
       >
         <div aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-avatar-background)] text-xs font-semibold text-white">
-          {initial}
+          {initials(name)}
         </div>
-        <span className="text-sm font-medium text-[var(--color-text-global)]">{active.label}</span>
+        <span className="text-sm font-medium text-[var(--color-text-global)]">{name}</span>
       </button>
 
       {open ? (
         <div
           role="menu"
-          className="absolute right-0 top-full z-10 mt-2 w-48 overflow-hidden rounded-lg border border-[var(--color-divider-tertiary)] bg-[var(--color-container-background-primary)] py-1 shadow-lg"
+          className="absolute right-0 top-full z-10 mt-2 w-64 overflow-hidden rounded-lg border border-[var(--color-divider-tertiary)] bg-[var(--color-container-background-primary)] py-1 shadow-lg"
         >
+          <div className="border-b border-[var(--color-divider-tertiary)] px-3 pb-2 pt-1.5">
+            <p className="truncate text-sm font-semibold text-[var(--color-text-global)]">{name}</p>
+            <p className="text-xs text-[var(--color-text-primary)]">{holderRoleName(keyHolder.role)}</p>
+            {expiry ? <p className="mt-0.5 text-xs text-[var(--color-icon-secondary)]">{expiry}</p> : null}
+          </div>
           <button
             type="button"
             role="menuitem"

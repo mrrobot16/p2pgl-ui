@@ -17,6 +17,7 @@ import { useCompanies } from "@/lib/companies/use-companies";
 import { useLedgerLoad, type LedgerLoad } from "@/lib/gl-node/use-ledger-load";
 import { formatAmount } from "@/lib/money/format-amount";
 import { formatShortDate } from "@/lib/reports/dates";
+import { useAllows } from "@/lib/companies/use-key-holder";
 import { joinQuery } from "@/lib/reports/report-columns";
 import { EARLIEST_DATE, LATEST_DATE, TRANSACTION_PERIOD_CHOICES, periodQuery, readPeriodFilter } from "@/lib/reports/report-period";
 import { loadJournalRange, type JournalRange } from "@/lib/transactions/journal-range";
@@ -111,6 +112,7 @@ export function TransactionsScreen() {
 function TransactionsContent() {
   const searchParameters = useSearchParams();
   const router = useRouter();
+  const allows = useAllows();
   const { active } = useCompanies();
   const parameters = new URLSearchParams(searchParameters.toString());
   const filter = readPeriodFilter(parameters, new Date(), TRANSACTION_PERIOD_CHOICES);
@@ -133,16 +135,18 @@ function TransactionsContent() {
         section="Accounting"
         title="Transactions"
         actions={
-          <DropdownMenu
-            align="right"
-            items={[{ label: "Journal entry", onSelect: () => router.push("/app/journal") }]}
-            trigger={(attributes) => (
-              <Button {...attributes} variant="primary">
-                New transaction
-                <ChevronDown className="h-4 w-4" aria-hidden="true" />
-              </Button>
-            )}
-          />
+          allows("appendTransaction") ? (
+            <DropdownMenu
+              align="right"
+              items={[{ label: "Journal entry", onSelect: () => router.push("/app/journal") }]}
+              trigger={(attributes) => (
+                <Button {...attributes} variant="primary">
+                  New transaction
+                  <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              )}
+            />
+          ) : null
         }
       />
 
