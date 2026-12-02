@@ -82,8 +82,8 @@ async function grantAnother(company: TestCompany, personName: string, role: "REA
 
 /**
  * Where the webhook company's banks send Plaid's webhooks: an address nobody
- * serves, which Plaid's sandbox accepts (tried 2026-11-30, docs/api-gaps.md
- * item 17), so the webhook items can be tested.
+ * serves, which Plaid's sandbox accepts (tried 2026-11-30 and 2026-12-01,
+ * docs/api-gaps.md, Shipped in 0.6.0: 17), so the webhook items can be tested.
  */
 export const TEST_WEBHOOK_URL = "https://plaid-webhook-probe.invalid/plaid/webhook";
 

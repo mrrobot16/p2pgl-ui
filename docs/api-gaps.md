@@ -33,9 +33,6 @@ decision on how it works on an append-only ledger.
 In the order the UI would like them (2026-12-01, after 0.6.0). Each item
 keeps its number, so earlier notes still point at it.
 
-- **3. The bank's own balance.** Each account card shows *Bank: $x* beside
-  *Posted: $y*. Plaid returns balances; gl-node doesn't pass them on.
-  Wanted: `BankAccount.currentBalance` (and when it was read).
 - **12 and 7. Several periods from one read of the books.** *Compare to*'s
   *Change ($)* and *Change (%)* take one report from another, and *Display
   columns by* shows a column per week, month, quarter or year. Aliased
@@ -61,16 +58,6 @@ keeps its number, so earlier notes still point at it.
   mutation refuses it with `PLAID_NO_WEBHOOK_URL`. Until the tagged build
   is here, Bank Transactions offers *Send <bank> a test update* only where
   `updateBankWebhooks` is listed too; then that condition goes.
-- **17. A sandbox bank gets no webhook.** Tried on a test node
-  (2026-11-30, the gl-node session asked): with `plaid.webhookUrl` set
-  before the bank was connected (an `https://….invalid` address nobody
-  serves), a bank connected with `connectSandboxBank` was refused its first
-  `fireSandboxWebhook` (`SANDBOX_WEBHOOK_INVALID`); after
-  `updateBankWebhooks` (1 bank) the same call answered `true`. A bank
-  connected through Link gets the address from its link token; the sandbox
-  shortcut seems not to pass it. Wanted: `connectSandboxBank` giving the
-  bank the ledger's webhook URL. Plaid's sandbox does accept an address
-  nobody serves, so the UI's tests can set one.
 - **18. One heavy request holds up every other.** Seen in the UI's tests
   (2026-12-01, on a 0.6.0 debug build, node log kept): a `journal` of a
   year on the 10,000-entry test company took 8,208 ms, and a small request
@@ -85,26 +72,7 @@ keeps its number, so earlier notes still point at it.
   `playwright.config.ts`). *Planned (gl-node session, 2026-12-01):* the
   next unit: first a test that reproduces it (one company's long read,
   another company's small request alongside), then heavy reads off the
-  async workers.
-- **19. P&L Detail in one request.** P&L Detail (step 16) lists every
-  line of the income and expense accounts. `register` takes one exact
-  account and is weighed like `journal`, so one aliased `register` per
-  account doesn't fit one request past a handful of accounts. *Planned
-  (gl-node session, 2026-12-01), after item 18:* `register(account:
-  "Income", subaccounts: true)`, and `registerPage` alike: every line on
-  the account and the accounts under it, each row with its account and a
-  running balance within that account, sorted by account and then in the
-  shared order, with `total`; two aliased calls, Income and Expenses,
-  cover the report. Step 16's checklist is written for that shape and
-  built once it ships (`docs/parity/pl-detail.md`). *Asked of the plan
-  (2026-12-01):* lines oldest first within each account
-  (`oldestFirst: true` with `subaccounts: true`); a running balance that
-  starts at zero on `from`, since a P&L Detail's *Balance* is the period's
-  (`balance` counts from the account's first entry); each row's
-  `account`, `otherAccounts`, `entryMetadata`, `flag` and `exact`; how
-  many rows one call returns and its weight with these fields, so a year
-  on the 10,000-entry test company fits one request, with `total` on
-  `registerPage` for the rest.
+  async workers; in 0.7.0 (gl-node session, 2026-12-01).
 - **15. Where each peer is.** `Peer { id }` only, so Node status can't say
   which server a peer is (asked by the maintainer, 2026-11-29). Wanted:
   the web address of its API when it serves one (a node could advertise
@@ -119,12 +87,13 @@ Later units, already in gl-node's plan:
 | Store: vendors, customers, products, attachments | Bank transactions' From/To picker, Product/Service, attachments; the More apps flyout | 015 |
 | Bank rules and suggestions | Bank transactions' Create rule and category suggestions | 011 bank feed |
 
-## Done after 0.6.0, for the next release
+## Done after 0.6.0, for 0.7.0
 
 Built in gl-node after `dee54ce` (0.6.0), so not in 0.6.0 (gl-node
 session, 2026-12-01; the schema is `docs/api/schema.graphql` on
-openledger-v2's main). The UI builds on them once the next release ships;
-until then each part stays as it is.
+openledger-v2's main). 0.7.0 is cut from main once item 19's period
+balance is in, and carries 13, 14, 1, 5, 2, 18, 19 and 3. The UI builds on
+them once 0.7.0 ships; until then each part stays as it is.
 
 - **13. A newest-first journal, and its count.** `journal` still lists
   oldest first and says nothing of how many entries match, so the
@@ -179,13 +148,66 @@ until then each part stays as it is.
   for the cards in the same answer; an account missing from the counts has
   0 waiting.
 
+- **3. The bank's own balance.** Each account card shows *Bank: $x* beside
+  *Posted: $y*. Plaid returns balances; gl-node doesn't pass them on.
+  Wanted: `BankAccount.currentBalance` (and when it was read).
+  *Done (`dc63d84`):* `connectedBanks { accounts { currentBalance {
+  number currency } availableBalance { number currency } balanceReadAt
+  balanceUpdatedAt } }`. `currentBalance` is in the ledger's sign (a
+  card's or loan's negative, as its liability account; 0 paid off), so it
+  compares directly with the posted balance; `availableBalance` is what can
+  be spent or drawn (a card's unused credit, positive), often null. The
+  node asks Plaid nothing new for these: they come from Plaid's answers at
+  connect, `refreshBankAccounts` and sync or fetch pages (a sync page only
+  lists accounts with transactions on it, and Plaid's figures may be
+  cached), so the card shows `balanceReadAt` and offers *Refresh*
+  (`refreshBankAccounts`, admin). All four are null until Plaid has sent
+  one.
+- **19. P&L Detail in one request.** P&L Detail (step 16) lists every
+  line of the income and expense accounts. `register` takes one exact
+  account and is weighed like `journal`, so one aliased `register` per
+  account doesn't fit one request past a handful of accounts. *Planned
+  (gl-node session, 2026-12-01), after item 18:* `register(account:
+  "Income", subaccounts: true)`, and `registerPage` alike: every line on
+  the account and the accounts under it, each row with its account and a
+  running balance within that account, sorted by account and then in the
+  shared order, with `total`; two aliased calls, Income and Expenses,
+  cover the report. Step 16's checklist is written for that shape and
+  built once it ships (`docs/parity/pl-detail.md`). *Asked of the plan
+  (2026-12-01):* lines oldest first within each account
+  (`oldestFirst: true` with `subaccounts: true`); a running balance that
+  starts at zero on `from`, since a P&L Detail's *Balance* is the period's
+  (`balance` counts from the account's first entry); each row's
+  `account`, `otherAccounts`, `entryMetadata`, `flag` and `exact`; how
+  many rows one call returns and its weight with these fields, so a year
+  on the 10,000-entry test company fits one request, with `total` on
+  `registerPage` for the rest.
+  *Done (`9045b66`), answering those (gl-node session, 2026-12-01):*
+  `register(account, subaccounts: true)` and `registerPage` alike;
+  `oldestFirst: true` works with it. Rows are grouped by account in tree
+  order (by name, part by part, so each account's sub-accounts follow it
+  before its next sibling), oldest first within each. Every row has
+  `account`, and `otherAccounts`, `entryMetadata`, `lineMetadata`, `flag`
+  and `exact`, as on the register; `balance` and `otherAccounts` are the
+  row's own account's. A page holds 10,000 rows at most and weighs
+  `max(512, limit ÷ 100 × (the row selection's weight + 1))` (a scalar 1,
+  an object 1 plus its fields; `total` and `rows` 1 each); a request
+  weighs 4,096 at most and is refused whole past it. Beside
+  `incomeStatement` (512), the two registers share 3,584: with
+  `periodBalance` the multiplier is about 24, so about 7,400 lines per
+  root in one request; past that, page with `total`. *Next unit, for
+  0.7.0:* `RegisterRow.periodBalance`, the account's running sum from
+  `from` up to and including the row (from its first entry without
+  `from`), ignoring `where`, order and paging; `balance` keeps its meaning.
+  Step 16 is built on `periodBalance`.
+
 ## Shipped in 0.6.0
 
 On ledger-node-a, -b and -rogueone (node session, 2026-11-30); built on
 from step 12 (`docs/plan.md`, *Order of work*). 0.6.0 is commit
-`dee54ce` (gl-node session, 2026-12-01), not tagged yet: the UI checks its
-operations against that commit's schema and runs its tests on a build of
-it until the maintainer tags v0.6.0. The release builds
+`dee54ce` (gl-node session, 2026-12-01), which the maintainer cuts and
+tags on 2026-12-01; until the tag is there, the UI checks its operations
+against that commit's schema and runs its tests on a build of it. The release builds
 `target/release/gl-node` in openledger-v2, and the speed budgets are
 measured on that build from then on (until then, on the debug build).
 
@@ -220,6 +242,12 @@ measured on that build from then on (until then, on the debug build).
 - (8) CORS preflights kept two hours (`Access-Control-Max-Age`).
 - The node endpoint through the installer's HTTPS, off unless the operator
   turns it on; the Companies screen finds out for itself.
+- (17) A sandbox bank gets the ledger's webhook URL: `connectSandboxBank`
+  passes it (gl-node session, 2026-12-01). Checked on a `dee54ce` build
+  (2026-12-01): with `plaid.webhookUrl` set, a bank connected with
+  `connectSandboxBank` answered its first `fireSandboxWebhook` with `true`.
+  The refusal seen on 2026-11-30 came from an older build. Plaid's sandbox
+  accepts an address nobody serves, so the UI's tests can set one.
 
 Answered before 0.6.0, kept for reference: **(6) a ledger created ready for
 people's keys**: `addLedger(name, newMeshPorts: "4433-4532")`, then

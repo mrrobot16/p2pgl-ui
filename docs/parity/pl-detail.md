@@ -5,10 +5,9 @@ Status: checklist written 2026-12-01; decisions by the maintainer
 the period on one report, a line opens its entry, reached from Standard
 Reports and the tabs, the chart's *Run report* and an *Account* filter.
 The wording below approved by the maintainer (2026-12-01); the
-questions at the end sent to the gl-node session the same day. **Not
-built until gl-node ships the query
-below** (the gl-node session, 2026-12-01: after `docs/api-gaps.md` item
-18).
+questions at the end sent to the gl-node session and answered the same
+day. **Not built until gl-node 0.7.0 ships** (the query is on main;
+`periodBalance`, which step 16 is built on, is its next unit).
 
 Old app: `src/components/reports/pl-detail-page.tsx` (its frame, filters,
 *Account* select, account blocks, *Total for*, *Net Operating Income* and
@@ -20,11 +19,14 @@ Amount, Balance; there's no screenshot of it in
 `docs/qbo-reference.md`), and *Run report* in the chart's Action column
 (`chart-of-accounts.png`).
 
-gl-node, planned (`docs/api-gaps.md` item 19): `register(account:
-"Income", subaccounts: true)` and `registerPage` alike: every line on the
-account and the accounts under it, each row with its account and a
-running balance within that account, sorted by account then in the
-shared order, with `total`. Two aliased calls, Income and Expenses, beside
+gl-node 0.7.0 (`docs/api-gaps.md` item 19; on main, `9045b66`):
+`register(account: "Income", subaccounts: true, oldestFirst: true)` and
+`registerPage` alike: every line on the account and the accounts under
+it, grouped by account in tree order (each account's sub-accounts after
+it, before its next sibling), oldest first within each; every row with
+its `account`, `otherAccounts`, `entryMetadata`, `flag` and `exact`; and,
+the next unit, `periodBalance`: the account's running sum from `from` up
+to and including the row. Two aliased calls, Income and Expenses, beside
 `incomeStatement(from, to)`, make the report in one request.
 
 Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
@@ -64,7 +66,8 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       entry), *No.* (the entry's `ui-ref`), *Payee*, *Memo* (the
       narration), *Split* (the entry's other account, or *-Split-* when it
       has several), *Amount*, *Balance* (the running total within the
-      account). Income and expenses shown positive, as on the Profit and
+      account from the period's start: `periodBalance`, never `balance`,
+      which counts from the account's first entry). Income and expenses shown positive, as on the Profit and
       Loss; a refund shows negative. *Transaction type*: **left out**
       (entries have none)
 - [ ] *Needs review* beside the date of an entry flagged `!`, as on the
@@ -76,9 +79,12 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       then *Net Operating Income* and *Net Income*, gl-node's own. With an
       account chosen, its blocks and their totals only (the old app left
       out Net Income then)
-- [ ] Every line of the period on one report: one request for most periods;
-      past what one request may carry, the next lines are asked for until
-      `total` is reached, as the Transactions list does. A message under
+- [ ] Every line of the period on one report: one request for most periods
+      (each root up to the most its selection's weight allows beside
+      `incomeStatement` in 4,096, about 7,400 lines; computed from the
+      exact selection, since a request over it is refused whole); past
+      that, the next lines are asked for until `total` is reached, as the
+      Transactions list does. A message under
       the card while it's still loading more: *Loading more lines…*
 - [ ] Empty: *No income or expense activity in this period.* (the old
       app's); loading: skeleton rows; failure: the connection message with
@@ -98,30 +104,25 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 
 ## For the gl-node session: the planned query
 
-Asked before it's built, as the plan says (the node writes the exact
-GraphQL addition for us to comment on):
+Asked 2026-12-01 and answered the same day (`docs/api-gaps.md` item 19):
 
-- [ ] **Order:** lines oldest first within each account (QuickBooks' P&L
-      Detail, its balance growing down the page); `register` lists newest
-      first by default, so `oldestFirst: true` with `subaccounts: true`
-- [ ] **Balance from the period's start:** a P&L Detail's *Balance* starts
-      at zero on `from`; `register`'s `balance` counts from the account's
-      first entry whatever the dates. Wanted: the running balance within
-      the period (an argument or a second field), so the UI never
-      subtracts one figure from another
-- [ ] **Each row's fields:** its `account`, and the register's
-      `otherAccounts`, `entryMetadata`, `flag` and `exact`
-- [ ] **Size:** how many rows one call may return, and its weight with
-      these fields, so a year on the 10,000-entry test company (Income and
-      Expenses, beside `incomeStatement`) fits one request; and `total`
-      on `registerPage` for the rest
+- [x] **Order:** `oldestFirst: true` works with `subaccounts: true`; rows
+      grouped by account in tree order, oldest first within each
+- [x] **Balance from the period's start:** `RegisterRow.periodBalance`,
+      gl-node's next unit, in 0.7.0; `balance` keeps its meaning
+- [x] **Each row's fields:** `account` (new), `otherAccounts`,
+      `entryMetadata`, `lineMetadata`, `flag`, `exact`
+- [x] **Size:** 10,000 rows a page at most; a page weighs `max(512, limit
+      ÷ 100 × (the selection's weight + 1))`; with `periodBalance`, about
+      7,400 lines per root beside `incomeStatement` in one request; past
+      that, `registerPage`'s `total`
 
 ## Proof
 
 - [ ] bun test: the blocks from the rows (accounts, parents, sections), the
       columns and signs, *-Split-*, the totals from one answer, paging until
       `total`
-- [ ] Playwright against the gl-node build that ships the query: Standard
+- [ ] Playwright against a gl-node 0.7.0 build: Standard
       Reports and the tab; a year's report with its columns, running
       balances, *Total for* lines, Net Income; the *Account* filter and an
       unknown account; *Run report* from the chart; a line opening its

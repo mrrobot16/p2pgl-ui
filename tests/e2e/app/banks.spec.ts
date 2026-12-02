@@ -188,7 +188,7 @@ test("a node with a webhook URL: Send bank updates to this server, then a test u
   // Plaid's sandbox answers slowly when many tests reach it at once.
   await expect(page.getByText("1 bank sends its updates here")).toBeVisible({ timeout: 30_000 });
 
-  // A bank connected without Link has its webhook only now (docs/api-gaps.md item 17).
+  // A sandbox bank has had the webhook since it was connected (0.6.0, docs/api-gaps.md, Shipped: 17).
   await page.getByRole("button", { name: "More link account options" }).click();
   await page.getByRole("menuitem", { name: `Send ${SANDBOX_INSTITUTION_NAME} a test update` }).click();
   await expect(page.getByText(`Plaid will send ${SANDBOX_INSTITUTION_NAME}'s update shortly`)).toBeVisible({ timeout: 30_000 });
