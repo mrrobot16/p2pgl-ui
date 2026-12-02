@@ -30,7 +30,7 @@ export type AliasedField<Figures> = {
 };
 
 /** One asking of the field: a value for each of its arguments. */
-export type FieldArguments = Record<string, string | number | null>;
+export type FieldArguments = Record<string, string | number | boolean | null>;
 
 const ALIAS_PREFIX = "field";
 
@@ -51,7 +51,7 @@ export function aliasedRequests<Figures>(aliased: AliasedField<Figures>, askings
   const requests: LedgerRequest[] = [];
   for (let start = 0; start < askings.length; start += FIELDS_PER_REQUEST) {
     const batch = askings.slice(start, start + FIELDS_PER_REQUEST);
-    const variables: Record<string, string | number | null> = {};
+    const variables: Record<string, string | number | boolean | null> = {};
     const definitions: string[] = [];
     const fields = batch.map((asking, index) => {
       const passed = aliased.arguments.map((argument) => {

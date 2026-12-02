@@ -12,6 +12,16 @@ export type TransactionQueryVariables = Exact<{
 
 export type TransactionQuery = { transaction: { txid: string, date: string, flag: string, payee: string | null, narration: string | null, tags: Array<string>, links: Array<string>, enteredBy: string | null, metadata: Array<{ key: string, value: string }>, postings: Array<{ account: string, amount: { number: string, currency: string }, cost: { number: string, currency: string } | null, price: { number: string, currency: string } | null }> } | null };
 
+export type TransactionsPageQueryVariables = Exact<{
+  from?: string | null | undefined;
+  to?: string | null | undefined;
+  limit: number;
+  offset: number;
+}>;
+
+
+export type TransactionsPageQuery = { journalPage: { total: number, entries: Array<{ txid: string, date: string, flag: string, payee: string | null, narration: string | null, tags: Array<string>, links: Array<string>, enteredBy: string | null, metadata: Array<{ key: string, value: string }>, postings: Array<{ account: string, amount: { number: string, currency: string }, cost: { number: string, currency: string } | null, price: { number: string, currency: string } | null }> }> } };
+
 export class TypedDocumentString<TResult, TVariables>
   extends String
   implements DocumentTypeDecoration<TResult, TVariables>
@@ -96,3 +106,47 @@ export const TransactionDocument = new TypedDocumentString(`
     }
   }
 }`) as unknown as TypedDocumentString<TransactionQuery, TransactionQueryVariables>;
+export const TransactionsPageDocument = new TypedDocumentString(`
+    query TransactionsPage($from: Date, $to: Date, $limit: Int!, $offset: Int!) {
+  journalPage(
+    from: $from
+    to: $to
+    newestFirst: true
+    limit: $limit
+    offset: $offset
+  ) {
+    total
+    entries {
+      ...TransactionEntry
+    }
+  }
+}
+    fragment TransactionEntry on Transaction {
+  txid
+  date
+  flag
+  payee
+  narration
+  tags
+  links
+  enteredBy
+  metadata {
+    key
+    value
+  }
+  postings {
+    account
+    amount {
+      number
+      currency
+    }
+    cost {
+      number
+      currency
+    }
+    price {
+      number
+      currency
+    }
+  }
+}`) as unknown as TypedDocumentString<TransactionsPageQuery, TransactionsPageQueryVariables>;

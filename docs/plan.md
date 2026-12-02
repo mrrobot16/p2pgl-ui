@@ -337,7 +337,10 @@ On gl-node 0.7.0 (`docs/api-gaps.md`, *Shipped in 0.7.0*), out on
     the feed's entries, the Excluded tab with *Undo*, the bank's balance on
     the cards. With it, the generated client became one module per
     `.graphql` file, so a page ships only its own operations (every page
-    1.5 to 2.4 KB lighter; Bank transactions 249.2 KB).
+    1.5 to 2.4 KB lighter; Bank transactions 249.2 KB). *The Transactions
+    list built (2026-12-02, `docs/parity/transactions.md`):* pages of 100
+    from gl-node with its total, the filter over the whole range; the
+    register's pager with the total (`docs/parity/register.md`).
 
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in

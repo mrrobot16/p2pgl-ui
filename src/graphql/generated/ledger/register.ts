@@ -12,7 +12,7 @@ export type RegisterQueryVariables = Exact<{
 }>;
 
 
-export type RegisterQuery = { register: Array<{ id: string, txid: string, date: string, flag: string, payee: string | null, narration: string | null, exact: boolean, otherAccounts: Array<string>, amount: { number: string, currency: string }, balance: Array<{ number: string, currency: string }>, entryMetadata: Array<{ key: string, value: string }> }>, latest: Array<{ exact: boolean, balance: Array<{ number: string, currency: string }> }>, accounts: Array<{ name: string, closedOn: string | null, metadata: Array<{ key: string, value: string }> }> };
+export type RegisterQuery = { registerPage: { total: number, rows: Array<{ id: string, txid: string, date: string, flag: string, payee: string | null, narration: string | null, exact: boolean, otherAccounts: Array<string>, amount: { number: string, currency: string }, balance: Array<{ number: string, currency: string }>, entryMetadata: Array<{ key: string, value: string }> }> }, latest: Array<{ exact: boolean, balance: Array<{ number: string, currency: string }> }>, accounts: Array<{ name: string, closedOn: string | null, metadata: Array<{ key: string, value: string }> }> };
 
 export type RegisterAccountsQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -40,32 +40,35 @@ export class TypedDocumentString<TResult, TVariables>
 
 export const RegisterDocument = new TypedDocumentString(`
     query Register($account: String!, $from: Date, $to: Date, $limit: Int!, $offset: Int!) {
-  register(
+  registerPage(
     account: $account
     from: $from
     to: $to
     limit: $limit
     offset: $offset
   ) {
-    id
-    txid
-    date
-    flag
-    payee
-    narration
-    amount {
-      number
-      currency
-    }
-    balance {
-      number
-      currency
-    }
-    exact
-    otherAccounts
-    entryMetadata {
-      key
-      value
+    total
+    rows {
+      id
+      txid
+      date
+      flag
+      payee
+      narration
+      amount {
+        number
+        currency
+      }
+      balance {
+        number
+        currency
+      }
+      exact
+      otherAccounts
+      entryMetadata {
+        key
+        value
+      }
     }
   }
   latest: register(account: $account, limit: 1) {

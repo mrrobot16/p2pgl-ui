@@ -64,12 +64,20 @@ export function otherAccountCell(otherAccounts: readonly string[]): string {
   return otherAccounts.length === 1 ? accountTitle(otherAccounts[0]) : "-Split-";
 }
 
+const COUNT = new Intl.NumberFormat("en-US");
+
+/** The register's pager for a page (counted from 0) of `total` lines: the old app's words. */
+export type RegisterPager = { pageIndex: number; pageCount: number; offset: number; range: string };
+
 /**
- * A page from the rows asked for: one more than a page is asked, so a
- * next page is known to exist without a count (0.6.0 gives none).
+ * The page asked for, kept within the lines gl-node counts
+ * (`registerPage`'s `total`, gl-node 0.7.0), and its range as the old
+ * app's pager writes it: `201-300 of 1,156`.
  */
-export function registerPage<Row>(rows: readonly Row[], pageIndex: number): { rows: Row[]; hasNext: boolean; label: string } {
-  const shown = rows.slice(0, REGISTER_PAGE_SIZE);
-  const first = pageIndex * REGISTER_PAGE_SIZE + 1;
-  return { rows: shown, hasNext: rows.length > REGISTER_PAGE_SIZE, label: shown.length === 0 ? "0" : `${first}-${first + shown.length - 1}` };
+export function registerPager(total: number, pageIndex: number): RegisterPager {
+  const pageCount = Math.max(1, Math.ceil(total / REGISTER_PAGE_SIZE));
+  const index = Math.min(Math.max(0, pageIndex), pageCount - 1);
+  const offset = index * REGISTER_PAGE_SIZE;
+  const range = total === 0 ? "0" : `${COUNT.format(offset + 1)}-${COUNT.format(Math.min(offset + REGISTER_PAGE_SIZE, total))} of ${COUNT.format(total)}`;
+  return { pageIndex: index, pageCount, offset, range };
 }

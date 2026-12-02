@@ -21,8 +21,8 @@ import { useAllows } from "@/lib/companies/use-key-holder";
 import { joinQuery } from "@/lib/reports/report-columns";
 import { EARLIEST_DATE, LATEST_DATE, TRANSACTION_PERIOD_CHOICES, periodQuery, readPeriodFilter } from "@/lib/reports/report-period";
 import { entryReference } from "@/lib/transactions/entry-metadata";
-import { loadJournalRange, type JournalRange } from "@/lib/transactions/journal-range";
-import { accountTitle, entryAmount, filterEntries, needsReview, newestFirst, pageOf, type TransactionEntry } from "@/lib/transactions/transaction-rows";
+import { loadJournalRange, loadListPage, type JournalListPage, type JournalRange, type ListPageAsked } from "@/lib/transactions/journal-range";
+import { ROWS_PER_PAGE, accountTitle, entryAmount, filterEntries, listPage, needsReview, pageOf, type TransactionEntry } from "@/lib/transactions/transaction-rows";
 
 const PATH = "/app/transactions";
 const ACCOUNT_LINES = 3;
@@ -30,7 +30,15 @@ const SKELETON_ROWS = 8;
 const HEADER_CELL = "h-12 px-[10px] py-0 text-left text-[15px] font-semibold";
 const CELL = "px-[10px] py-2 align-top text-sm leading-[21px]";
 
-const loadRange: LedgerLoad<TransactionEntry[]> = (send, asked) => loadJournalRange(send, JSON.parse(asked) as JournalRange);
+// Each load is asked with `null` while the other is the one in use, and then asks nothing.
+const loadRange: LedgerLoad<TransactionEntry[] | null> = async (send, asked) => {
+  const range = JSON.parse(asked) as JournalRange | null;
+  return range === null ? null : loadJournalRange(send, range);
+};
+const loadPage: LedgerLoad<JournalListPage | null> = async (send, asked) => {
+  const page = JSON.parse(asked) as ListPageAsked | null;
+  return page === null ? null : loadListPage(send, page, ROWS_PER_PAGE);
+};
 
 function EntryRow({ entry, onOpen }: { entry: TransactionEntry; onOpen: () => void }) {
   const accounts = entry.postings.map((posting) => accountTitle(posting.account));
@@ -110,9 +118,10 @@ export function TransactionsScreen() {
 
 /**
  * Every transaction in a date range, newest first, read-only
- * (docs/parity/transactions.md): gl-node lists oldest first with no count,
- * so the range loads whole, then shows 100 rows a page. A row opens the
- * entry; its address carries it.
+ * (docs/parity/transactions.md): a page of 100 at a time from gl-node, with
+ * its total (gl-node 0.7.0); the filter, which gl-node can't do, loads the
+ * whole range once and searches it. A row opens the entry; its address
+ * carries it.
  */
 function TransactionsContent() {
   const searchParameters = useSearchParams();
@@ -124,15 +133,30 @@ function TransactionsContent() {
   const query = periodQuery(filter, TRANSACTION_PERIOD_CHOICES);
   const openTxid = parameters.get("txid");
   const range: JournalRange = { from: filter.range.from ?? EARLIEST_DATE, to: filter.range.to ?? LATEST_DATE };
-  const loaded = useLedgerLoad(loadRange, JSON.stringify(range), { keepPrevious: true });
-
   const [text, setText] = useState("");
+  const filtering = text.trim() !== "";
   // The page goes back to the first when the range or the filter changes.
   const listKey = JSON.stringify([range, text]);
   const [paging, setPaging] = useState({ listKey, pageIndex: 0 });
-  const rows = loaded.data ? filterEntries(newestFirst(loaded.data), text) : [];
-  const page = pageOf(rows, paging.listKey === listKey ? paging.pageIndex : 0);
-  const openEntry = openTxid === null ? null : (loaded.data?.find((entry) => entry.txid === openTxid) ?? null);
+  const pageIndex = paging.listKey === listKey ? paging.pageIndex : 0;
+  // Without a filter, gl-node's page; while one loads, the page shown stays (dimmed). With one, the whole range.
+  const pageLoad = useLedgerLoad(loadPage, JSON.stringify(filtering ? null : { range, offset: pageIndex * ROWS_PER_PAGE }), { keepPrevious: true });
+  const rangeLoad = useLedgerLoad(loadRange, JSON.stringify(filtering ? range : null));
+  const loaded = filtering ? rangeLoad : pageLoad;
+
+  let shown: readonly TransactionEntry[] = [];
+  let page = listPage(0, 0);
+  if (filtering && rangeLoad.data) {
+    const matches = pageOf(filterEntries(rangeLoad.data, text), pageIndex);
+    shown = matches.rows;
+    page = matches;
+  } else if (!filtering && pageLoad.data) {
+    shown = pageLoad.data.entries;
+    // The page asked for, from the last total: the pager says the new page while it loads.
+    page = listPage(pageLoad.data.total, pageIndex);
+  }
+  const listed = loaded.data !== null;
+  const openEntry = openTxid === null ? null : (shown.find((entry) => entry.txid === openTxid) ?? null);
 
   return (
     <>
@@ -195,7 +219,7 @@ function TransactionsContent() {
                   </span>
                 </td>
               </tr>
-            ) : loaded.data === null ? (
+            ) : !listed ? (
               Array.from({ length: SKELETON_ROWS }, (unused, index) => (
                 <tr key={index} className="border-t border-[var(--color-table-divider)]" role={index === 0 ? "status" : undefined} aria-label={index === 0 ? "Loading the transactions" : undefined}>
                   {Array.from({ length: 6 }, (unusedCell, cell) => (
@@ -205,22 +229,22 @@ function TransactionsContent() {
                   ))}
                 </tr>
               ))
-            ) : page.rows.length === 0 ? (
+            ) : shown.length === 0 ? (
               <tr>
                 <td colSpan={6} className="px-3 py-6 text-center text-sm text-[var(--color-text-primary)]">
                   No transactions in this period.
                 </td>
               </tr>
             ) : (
-              page.rows.map((entry) => <EntryRow key={entry.txid} entry={entry} onOpen={() => replaceReportQuery(PATH, joinQuery(query, `txid=${encodeURIComponent(entry.txid)}`))} />)
+              shown.map((entry) => <EntryRow key={entry.txid} entry={entry} onOpen={() => replaceReportQuery(PATH, joinQuery(query, `txid=${encodeURIComponent(entry.txid)}`))} />)
             )}
           </tbody>
         </table>
       </div>
-      {loaded.data !== null && rows.length > 0 ? <Pager label={page.label} pageIndex={page.pageIndex} pageCount={page.pageCount} onPage={(pageIndex) => setPaging({ listKey, pageIndex })} /> : null}
+      {listed && shown.length > 0 ? <Pager label={page.label} pageIndex={page.pageIndex} pageCount={page.pageCount} onPage={(next) => setPaging({ listKey, pageIndex: next })} /> : null}
 
       {openTxid !== null ? (
-        <TransactionDialog txid={openTxid} entry={openEntry} rangeLoaded={loaded.data !== null} nodeUrl={active?.nodeUrl ?? ""} onClose={() => replaceReportQuery(PATH, query)} />
+        <TransactionDialog txid={openTxid} entry={openEntry} rangeLoaded={listed} nodeUrl={active?.nodeUrl ?? ""} onClose={() => replaceReportQuery(PATH, query)} />
       ) : null}
     </>
   );

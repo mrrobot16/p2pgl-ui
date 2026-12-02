@@ -16,11 +16,6 @@ export function accountTitle(account: string): string {
   return account.split(":").join(" › ");
 }
 
-/** Newest first: gl-node's oldest-first list reversed, so entries of one day come in its order, reversed. */
-export function newestFirst(entries: readonly TransactionEntry[]): TransactionEntry[] {
-  return [...entries].reverse();
-}
-
 /** Whether gl-node marks the entry as needing review (flag `!`). */
 export function needsReview(entry: TransactionEntry): boolean {
   return entry.flag === "!";
@@ -42,12 +37,23 @@ export function filterEntries(entries: readonly TransactionEntry[], text: string
   return entries.filter((entry) => [entryReference(entry.metadata), entry.payee ?? "", entry.narration ?? "", ...entry.postings.map((posting) => posting.account)].some((value) => value.toLowerCase().includes(wanted)));
 }
 
-/** A page of rows (counted from 0) and the pager's words: `1 - 100 of 2,345`. */
-export function pageOf<Row>(rows: readonly Row[], pageIndex: number): { rows: Row[]; pageIndex: number; pageCount: number; label: string } {
-  const pageCount = Math.max(1, Math.ceil(rows.length / ROWS_PER_PAGE));
+/** A page (counted from 0) of a list of `total` rows, 100 a page: where it starts, and the pager's words, `1 - 100 of 2,345`. */
+export type ListPage = { pageIndex: number; pageCount: number; offset: number; label: string };
+
+/**
+ * The page asked for, kept within the list: gl-node's pages (its `total`)
+ * and the filter's matches alike.
+ */
+export function listPage(total: number, pageIndex: number): ListPage {
+  const pageCount = Math.max(1, Math.ceil(total / ROWS_PER_PAGE));
   const index = Math.min(Math.max(0, pageIndex), pageCount - 1);
-  const start = index * ROWS_PER_PAGE;
-  const shown = rows.slice(start, start + ROWS_PER_PAGE);
-  const label = rows.length === 0 ? "0" : `${COUNT.format(start + 1)} - ${COUNT.format(start + shown.length)} of ${COUNT.format(rows.length)}`;
-  return { rows: shown, pageIndex: index, pageCount, label };
+  const offset = index * ROWS_PER_PAGE;
+  const label = total === 0 ? "0" : `${COUNT.format(offset + 1)} - ${COUNT.format(Math.min(offset + ROWS_PER_PAGE, total))} of ${COUNT.format(total)}`;
+  return { pageIndex: index, pageCount, offset, label };
+}
+
+/** A page of rows held in the browser (the filter's matches), with its pager. */
+export function pageOf<Row>(rows: readonly Row[], pageIndex: number): ListPage & { rows: Row[] } {
+  const page = listPage(rows.length, pageIndex);
+  return { ...page, rows: rows.slice(page.offset, page.offset + ROWS_PER_PAGE) };
 }

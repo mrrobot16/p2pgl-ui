@@ -1,4 +1,4 @@
-import { TransactionEntryFragmentDoc, type TransactionEntryFragment } from "@/graphql/generated/ledger/transactions";
+import { TransactionEntryFragmentDoc, TransactionsPageDocument, type TransactionEntryFragment, type TransactionsPageQuery } from "@/graphql/generated/ledger/transactions";
 import { aliasedAnswers, aliasedRequests, type AliasedField } from "@/lib/gl-node/aliased-requests";
 import type { LedgerSend } from "@/lib/gl-node/use-ledger-load";
 import type { IsoDate } from "@/lib/reports/dates";
@@ -18,6 +18,7 @@ const JOURNAL_RANGE: AliasedField<TransactionEntryFragment> = {
   arguments: [
     { name: "from", type: "Date" },
     { name: "to", type: "Date" },
+    { name: "newestFirst", type: "Boolean!" },
     { name: "limit", type: "Int!" },
     { name: "offset", type: "Int!" }
   ]
@@ -27,14 +28,31 @@ const JOURNAL_RANGE: AliasedField<TransactionEntryFragment> = {
 export type JournalRange = { from: IsoDate; to: IsoDate };
 
 /**
- * Every entry in the range, oldest first as gl-node lists them: a page a
- * request, until one comes back short.
+ * Every entry in the range, newest first in the order every node shares
+ * (gl-node 0.7.0's `newestFirst`): a page a request, until one comes back
+ * short. For the list's filter, which searches the whole range; the list
+ * itself asks for one page at a time.
  */
 export async function loadJournalRange(send: LedgerSend, range: JournalRange): Promise<TransactionEntryFragment[]> {
   const entries: TransactionEntryFragment[] = [];
   for (let offset = 0; ; offset += LIST_PAGE_SIZE) {
-    const [page] = aliasedAnswers<TransactionEntryFragment[]>(await send(aliasedRequests(JOURNAL_RANGE, [{ from: range.from, to: range.to, limit: LIST_PAGE_SIZE, offset }])));
+    const [page] = aliasedAnswers<TransactionEntryFragment[]>(await send(aliasedRequests(JOURNAL_RANGE, [{ from: range.from, to: range.to, newestFirst: true, limit: LIST_PAGE_SIZE, offset }])));
     entries.push(...page);
     if (page.length < LIST_PAGE_SIZE) return entries;
   }
+}
+
+/** A page of the list: where it starts in the range. */
+export type ListPageAsked = { range: JournalRange; offset: number };
+
+/** A page of the list and how many entries the range holds. */
+export type JournalListPage = TransactionsPageQuery["journalPage"];
+
+/**
+ * One page of 100 of the range, newest first, with gl-node's `total` for
+ * the pager (gl-node 0.7.0, `journalPage`): the list's one request.
+ */
+export async function loadListPage(send: LedgerSend, asked: ListPageAsked, limit: number): Promise<JournalListPage> {
+  const [answer] = (await send([{ operation: TransactionsPageDocument.toString(), variables: { from: asked.range.from, to: asked.range.to, limit, offset: asked.offset } }])) as [TransactionsPageQuery];
+  return answer.journalPage;
 }

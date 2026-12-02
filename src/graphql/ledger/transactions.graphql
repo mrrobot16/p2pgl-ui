@@ -1,7 +1,7 @@
 # The Transactions screen (docs/parity/transactions.md). An entry as the
-# list and its dialog show it; the list asks `journal` for pages of these
-# over a date range, up to seven in a request
-# (src/lib/transactions/journal-range.ts).
+# list and its dialog show it: the list asks for a page of 100 at a time
+# (TransactionsPage, below), and the filter asks `journal` for the whole
+# range in pages of these (src/lib/transactions/journal-range.ts).
 fragment TransactionEntry on Transaction {
   txid
   date
@@ -36,5 +36,16 @@ fragment TransactionEntry on Transaction {
 query Transaction($txid: TxId!) {
   transaction(txid: $txid) {
     ...TransactionEntry
+  }
+}
+
+# A page of the list, newest first in the order every node shares, with how
+# many entries the range holds (gl-node 0.7.0, docs/api-gaps.md item 13).
+query TransactionsPage($from: Date, $to: Date, $limit: Int!, $offset: Int!) {
+  journalPage(from: $from, to: $to, newestFirst: true, limit: $limit, offset: $offset) {
+    total
+    entries {
+      ...TransactionEntry
+    }
   }
 }

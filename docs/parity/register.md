@@ -90,7 +90,7 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       whether a next page exists, never adding anything up
 - [x] One request: the page, and when a date range is chosen, the latest
       line for *Ending Balance* in the same request (aliased)
-- [ ] **gl-node 0.7.0:** the old app's pager, now that there's a total
+- [x] **gl-node 0.7.0:** the old app's pager, now that there's a total
       (the maintainer, 2026-12-02): *Go to: 3 of 12*, *‹*, *First*,
       *Previous*, *201-300 of 1,156*, *Next*, *Last*, *›*, greyed at the
       ends; from `registerPage`'s `total`, no longer 101 rows asked for to
@@ -108,7 +108,7 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 
 ## Proof
 
-- [ ] On gl-node 0.7.0: bun test, the pager's words and its pages from the
+- [x] On gl-node 0.7.0: bun test, the pager's words and its pages from the
       total; Playwright, the old app's pager on the 10,000-entry company
       (`@large-books`: *1-100 of N*, *Last* in one request)
 

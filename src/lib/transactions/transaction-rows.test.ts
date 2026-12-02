@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { entryAmount, filterEntries, newestFirst, pageOf, type TransactionEntry } from "@/lib/transactions/transaction-rows";
+import { entryAmount, filterEntries, listPage, pageOf, type TransactionEntry } from "@/lib/transactions/transaction-rows";
 
 const amount = (number: string, currency = "USD") => ({ number, currency });
 
@@ -24,10 +24,6 @@ const rent = entry("rent", "2026-03-31", [["Expenses:Office:Rent", "500.00"], ["
 const split = entry("split", "2026-04-01", [["Expenses:Travel", "100.00"], ["Expenses:Meals", "20.50"], ["Expenses:Fees", "1.00", "EUR"], ["Assets:Bank", "-120.50"], ["Assets:Euro", "-1.00", "EUR"]]);
 
 describe("the list's rows", () => {
-  test("newest first: gl-node's oldest-first order reversed", () => {
-    expect(newestFirst([rent, split]).map((row) => row.txid)).toEqual(["split", "rent"]);
-  });
-
   test("the amount is the entry's debits added up, per currency", () => {
     expect(entryAmount(rent)).toEqual([amount("500")]);
     expect(entryAmount(split)).toEqual([amount("120.5"), amount("1", "EUR")]);
@@ -39,6 +35,19 @@ describe("the list's rows", () => {
     expect(filterEntries([rent, split], "march").map((row) => row.txid)).toEqual(["rent"]);
     expect(filterEntries([rent, split], "meals").map((row) => row.txid)).toEqual(["split"]);
     expect(filterEntries([rent, split], " ")).toHaveLength(2);
+  });
+});
+
+describe("listPage", () => {
+  test("a page of gl-node's total: where it starts, and the pager's words", () => {
+    expect(listPage(10_000, 0)).toEqual({ pageIndex: 0, pageCount: 100, offset: 0, label: "1 - 100 of 10,000" });
+    expect(listPage(10_000, 99)).toEqual({ pageIndex: 99, pageCount: 100, offset: 9900, label: "9,901 - 10,000 of 10,000" });
+    expect(listPage(2345, 23)).toMatchObject({ offset: 2300, label: "2,301 - 2,345 of 2,345" });
+  });
+
+  test("Last is the last page's offset straight away; a page past the end is the last; none is 0", () => {
+    expect(listPage(2345, 9999)).toMatchObject({ pageIndex: 23, offset: 2300 });
+    expect(listPage(0, 3)).toEqual({ pageIndex: 0, pageCount: 1, offset: 0, label: "0" });
   });
 });
 

@@ -158,8 +158,9 @@ decisions behind it are in openledger-v2's
   tests expect development's nodes) against a real gl-node, which the global setup
   starts from `GL_NODE_BINARY` (default
   `../openledger-v2/target/release/gl-node`; this repo never builds it) with
-  a temporary data folder, a generated operator key, P2P off, and CORS open
-  to http://localhost:3000. It also seeds two companies through their
+  a temporary data folder, a generated operator key, P2P off, CORS open
+  to http://localhost:3000, and `http.maxConnectionsPerIp` raised (every
+  test's browser comes from 127.0.0.1; gl-node's 64 made requests wait). It also seeds two companies through their
   `.bean` before the tests start (`tests/e2e/seeded-books.ts`):
   `seeded-small` with known figures and `seeded-large` for the budgets. `kit`: the development-only UI kit page
   (`/dev/ui-kit`, every component in every theme) under `next dev` on port

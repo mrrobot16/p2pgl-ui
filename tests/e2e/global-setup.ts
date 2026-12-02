@@ -1,11 +1,8 @@
 import { BANK_BOOKS, BANK_COMPANIES_VARIABLE, createBankCompanies, enablePlaid, plaidSandboxCredentials } from "@tests/e2e/bank-companies";
 import { createCompanyOnNode } from "@tests/e2e/companies";
 import { startGlNode } from "@tests/e2e/gl-node-harness";
-import { CHECKS_BOOKS, SEEDED_COMPANIES_VARIABLE, largeBooks, SMALL_BOOKS, writeBooks } from "@tests/e2e/seeded-books";
+import { CHECKS_BOOKS, LARGE_ENTRY_COUNT, SEEDED_COMPANIES_VARIABLE, largeBooks, SMALL_BOOKS, writeBooks } from "@tests/e2e/seeded-books";
 import { APP_ORIGIN } from "@tests/e2e/settings";
-
-/** Entries in the large test company: enough to show a slow screen, quick to adopt at boot. */
-const LARGE_ENTRY_COUNT = 10_000;
 
 // One gl-node for the whole run. Its URL and operator key reach the test
 // workers through the environment, which they inherit from this process.

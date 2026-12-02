@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { amountCell, amountColumns, isBankingAccount, otherAccountCell, registerAccounts, registerPage, registerTitle, shownBalance } from "@/lib/register/register";
+import { amountCell, amountColumns, isBankingAccount, otherAccountCell, registerAccounts, registerPager, registerTitle, shownBalance } from "@/lib/register/register";
 
 const usd = (number: string) => ({ number, currency: "USD" });
 const account = (name: string, type: string | null = null, closedOn: string | null = null) => ({ name, closedOn, metadata: type ? [{ key: "ui-type", value: type }] : [] });
@@ -46,12 +46,14 @@ describe("a row", () => {
   });
 });
 
-describe("registerPage", () => {
-  test("101 rows asked: 100 shown and a next page; fewer, the last page", () => {
-    const rows = Array.from({ length: 101 }, (unused, index) => index);
-    expect(registerPage(rows, 0)).toMatchObject({ hasNext: true, label: "1-100" });
-    expect(registerPage(rows, 0).rows).toHaveLength(100);
-    expect(registerPage(rows.slice(0, 7), 2)).toMatchObject({ hasNext: false, label: "201-207" });
-    expect(registerPage([], 0)).toMatchObject({ hasNext: false, label: "0" });
+describe("registerPager", () => {
+  test("from gl-node's count: the page's offset, the page count, and the old app's range", () => {
+    expect(registerPager(1156, 2)).toEqual({ pageIndex: 2, pageCount: 12, offset: 200, range: "201-300 of 1,156" });
+    expect(registerPager(1156, 11)).toMatchObject({ offset: 1100, range: "1,101-1,156 of 1,156" });
+  });
+
+  test("a page past the end is the last; none is 0", () => {
+    expect(registerPager(1156, 40)).toMatchObject({ pageIndex: 11, offset: 1100 });
+    expect(registerPager(0, 0)).toEqual({ pageIndex: 0, pageCount: 1, offset: 0, range: "0" });
   });
 });

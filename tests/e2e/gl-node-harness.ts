@@ -97,7 +97,12 @@ export async function startGlNode(options: { allowedOrigins: string[]; plaid?: P
     graphiql: false,
     cors: { allowedOrigins: options.allowedOrigins },
     auth: { enabled: true, apiKey: operatorKey },
-    p2p: { enabled: false }
+    p2p: { enabled: false },
+    // Every test's browser reaches this node from 127.0.0.1. With gl-node's
+    // 64 connections per address, idle keep-alive connections (held up to
+    // 30 s) filled the cap in a full run, and a new request waited about 6 s
+    // before gl-node took it (2026-12-02). One address here is many people.
+    http: { maxConnectionsPerIp: 1024 }
   };
   const configurationPath = join(dataDirectory, "gl-node.config.json");
   await writeFile(configurationPath, JSON.stringify(configuration, null, 2));

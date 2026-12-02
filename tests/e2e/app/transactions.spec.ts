@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { seedCompanies } from "@tests/e2e/companies";
-import { seededCompany } from "@tests/e2e/seeded-books";
+import { LARGE_ENTRY_COUNT, seededCompany } from "@tests/e2e/seeded-books";
 
 // The Transactions list against the seeded companies (tests/e2e/seeded-books.ts).
 // The small company's entries, oldest first: the opening balance (January 2),
@@ -90,28 +90,45 @@ test("an entry named in the address outside the range comes from gl-node; an unk
   await expect(page.getByRole("dialog", { name: "Transaction" })).toContainText("This transaction isn't in these books.");
 });
 
-test("on 10,000 entries: a year in one request, 100 rows a page, the oldest last", { tag: "@large-books" }, async ({ page }) => {
+test("on 10,000 entries: All dates opens on its first page in one request, with gl-node's total; Next and Last ask for theirs", { tag: "@large-books" }, async ({ page }) => {
   await seedCompanies(page, [seededCompany("large")]);
   const requests: string[] = [];
   page.on("request", (request) => {
     if (request.url().includes("/ledgers/") && request.method() === "POST") requests.push(request.postData() ?? "");
   });
-  await page.goto("/app/transactions?reportPeriod=custom&from=2025-01-01&to=2025-12-31");
+  await page.goto("/app/transactions?reportPeriod=all_dates");
   const pager = page.getByRole("navigation", { name: "Pages" });
-  // A year of 10,000 entries comes over: longer than the default wait while the suite keeps the node busy.
-  // Speed is the budget test's to check; this one checks the paging.
-  await expect(pager).toContainText(/^.*1 - 100 of [\d,]+.*$/, { timeout: 15_000 });
-  const total = Number((await pager.innerText()).match(/of ([\d,]+)/)?.[1].replaceAll(",", ""));
-  expect(total).toBeGreaterThan(3000);
+  const total = (LARGE_ENTRY_COUNT + 1).toLocaleString("en-US");
+  await expect(pager).toContainText(`1 - 100 of ${total}`);
   expect(requests).toHaveLength(1);
-  await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(100);
-  expect((await page.getByRole("table").locator("tbody tr td:first-child").first().innerText()).trim()).toMatch(/^12\/\d\d\/2025$/);
+  expect(requests[0]).toContain("journalPage");
+  const table = page.getByRole("table");
+  await expect(table.locator("tbody tr")).toHaveCount(100);
+  // Newest first: the books' last days come first.
+  expect((await table.locator("tbody tr td:first-child").first().innerText()).trim()).toMatch(/^09\/\d\d\/2026$/);
 
+  // The next page is held back: meanwhile the page shown stays, dimmed and busy, and the pager says the new page.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/ledgers/*/graphql", async (route) => {
+    await held;
+    await route.continue();
+  });
   await pager.getByRole("button", { name: "Next" }).click();
-  await expect(pager).toContainText("101 - 200 of");
+  await expect(pager).toContainText(`101 - 200 of ${total}`);
+  await expect(page.locator('[aria-busy="true"]')).toBeVisible();
+  await expect(table.locator("tbody tr")).toHaveCount(100);
+  release();
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+  await page.unroute("**/ledgers/*/graphql");
+
   await pager.getByRole("button", { name: "Last" }).click();
+  await expect(pager).toContainText(`10,001 - ${total} of ${total}`);
   await expect(pager.getByRole("button", { name: "Next" })).toBeDisabled();
-  expect((await page.getByRole("table").locator("tbody tr td:first-child").last().innerText()).trim()).toMatch(/^01\/0\d\/2025$/);
+  // The opening balance, the oldest entry, is the last row of the last page.
+  await expect(table.locator("tbody tr")).toHaveCount(1);
+  await expect(table.locator("tbody tr").first()).toContainText("Opening balance");
+  expect(requests).toHaveLength(3);
   await pager.getByRole("button", { name: "First" }).click();
-  await expect(pager).toContainText("1 - 100 of");
+  await expect(pager).toContainText(`1 - 100 of ${total}`);
 });

@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { createCompanyOnNode, grantKey, seedCompanies, type TestCompany } from "@tests/e2e/companies";
-import { seededCompany } from "@tests/e2e/seeded-books";
+import { LARGE_ENTRY_COUNT, seededCompany } from "@tests/e2e/seeded-books";
 
 // The register (docs/parity/register.md), read-only: from the chart's View
 // register, a bank's and a card's lines newest first with their running
@@ -91,8 +91,9 @@ test("View register on the chart opens a bank's register: its lines newest first
     ["03/01/2026", "Income › Sales", "Customer", "Sale", "", "$120.00", "$1,120.00"],
     ["01/02/2026", "Equity › Opening-Balances", "Owner", "Opening", "", "$1,000.00", "$1,000.00"]
   ]);
-  await expect(page.getByRole("navigation", { name: "Pages" })).toContainText("1-5");
-  await expect(page.getByRole("button", { name: "Next" })).toBeDisabled();
+  // The old app's pager, with gl-node's count of the lines.
+  await expect(page.getByRole("navigation", { name: "Pages" })).toHaveText(/^Go to:\s*1\s*of 1.*1-5 of 5/);
+  await expect(page.getByRole("button", { name: "Next", exact: true })).toBeDisabled();
 
   // A row opens its entry, kept in the address.
   await table.getByRole("button", { name: "03/01/2026: open this transaction" }).click();
@@ -123,20 +124,40 @@ test("a credit card's register: Charge and Payment, what's owed shown positive; 
   await expect(table.getByText("No transactions in these dates.")).toBeVisible();
 });
 
-test("100 rows a page, newest first; Next and Previous without a total", { tag: "@large-books" }, async ({ page }) => {
+test("100 rows a page, newest first; the old app's pager with gl-node's count, Last in one request", { tag: "@large-books" }, async ({ page }) => {
   await seedCompanies(page, [seededCompany("large")]);
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/ledgers/") && request.method() === "POST") requests.push(request.postData() ?? "");
+  });
   await page.goto("/app/register?account=Assets%3ABank%3AChecking");
   const table = await waitForRows(page);
   await expect(table.locator("tbody tr")).toHaveCount(100);
   const pages = page.getByRole("navigation", { name: "Pages" });
-  await expect(pages).toContainText("1-100");
-  await expect(page.getByRole("button", { name: "Previous" })).toBeDisabled();
+  await expect(pages).toContainText(/1-100 of [\d,]+/);
+  const lines = Number((await pages.innerText()).match(/1-100 of ([\d,]+)/)?.[1].replaceAll(",", ""));
+  // Checking holds the opening balance and part of the large company's entries.
+  expect(lines).toBeGreaterThan(1000);
+  expect(lines).toBeLessThanOrEqual(LARGE_ENTRY_COUNT + 1);
+  const pageCount = Math.ceil(lines / 100);
+  // The pager's parts are spans side by side, so their text runs together.
+  await expect(pages).toContainText(new RegExp(`Go to:\\s*1\\s*of ${pageCount}`));
+  await expect(page.getByRole("button", { name: "Previous", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "First", exact: true })).toBeDisabled();
+
   const firstOfPageOne = (await rowTexts(table))[0];
-  await page.getByRole("button", { name: "Next" }).click();
-  await expect(pages).toContainText("101-200");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(pages).toContainText(`101-200 of ${lines.toLocaleString("en-US")}`);
   await expect.poll(async () => (await rowTexts(table))[0]).not.toEqual(firstOfPageOne);
-  await page.getByRole("button", { name: "Previous" }).click();
-  await expect(pages).toContainText("1-100");
+
+  const before = requests.length;
+  await page.getByRole("button", { name: "Last", exact: true }).click();
+  await expect(pages).toContainText(new RegExp(`Go to:\\s*${pageCount}\\s*of ${pageCount}`));
+  await expect(page.getByRole("button", { name: "Next", exact: true })).toBeDisabled();
+  await expect.poll(async () => (await rowTexts(table)).at(-1)?.[3]).toBe("Opening balance");
+  expect(requests.length - before).toBe(1);
+  await page.getByRole("button", { name: "First", exact: true }).click();
+  await expect(pages).toContainText(`1-100 of ${lines.toLocaleString("en-US")}`);
 });
 
 test("an address naming no register asks for an account; a read key sees registers too", async ({ page }) => {

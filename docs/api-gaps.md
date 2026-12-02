@@ -158,6 +158,9 @@ release build; measured on 0.7.0.
   and `registerPage`, answering `{ entries total }` and `{ rows total }`
   from one read; `journal` now lists in the shared order (check the
   Transactions list's order against it when the release lands).
+  *Built in the UI (2026-12-02):* the Transactions list pages from
+  `journalPage(newestFirst: true)` with its total, in gl-node's own order;
+  the register's pager from `registerPage`'s total.
 - **14. Compressed answers.** gl-node sends GraphQL answers as plain JSON
   (no `CompressionLayer` in `gl-node`'s tower stack). The Transactions
   list's default range on the 10,000-entry test company is 1.27 MB; gzip

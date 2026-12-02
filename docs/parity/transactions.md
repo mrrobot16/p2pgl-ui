@@ -51,13 +51,13 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       to a request, and most ranges are one request), then shows newest first (gl-node lists oldest first with no
       count: `docs/api-gaps.md` item 13). A range open at an end asks from
       `0001-01-01` or to `9999-12-31`
-- [ ] **gl-node 0.7.0:** pages from gl-node instead (the maintainer,
+- [x] **gl-node 0.7.0:** pages from gl-node instead (the maintainer,
       2026-12-02): `journalPage(from, to, newestFirst: true, limit: 100,
       offset)`, a page a request with its `total`, so the first rows show at
       once whatever the range, *All dates* included. The screen's one
       request is the first page; *Next*, *Last* and the others each ask for
       theirs
-- [ ] The filter, typed into: the whole range loads once (pages of 10,000,
+- [x] The filter, typed into: the whole range loads once (pages of 10,000,
       as before), skeleton rows meanwhile (the maintainer, 2026-12-02);
       then the matches, newest first, 100 a page; further typing filters at
       once; cleared, the list is gl-node's pages again
@@ -82,11 +82,11 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       pages from several requests, and totals across pages are gl-node's to
       give (CLAUDE.md)
 - [x] Newest first; entries of one day in gl-node's order, reversed
-- [ ] **gl-node 0.7.0:** gl-node's own newest-first order (the order every
+- [x] **gl-node 0.7.0:** gl-node's own newest-first order (the order every
       node shares), no longer turned round in the browser
 - [x] 100 rows a page: *First · Previous · 1 - 100 of N · Next · Last*,
       greyed at the ends
-- [ ] **gl-node 0.7.0:** *N* is gl-node's `total` (with the filter, the
+- [x] **gl-node 0.7.0:** *N* is gl-node's `total` (with the filter, the
       matches); *Last* asks for the last page straight away. While a page
       loads, the page shown stays, dimmed and marked busy (as the reports;
       the maintainer, 2026-12-02)
@@ -181,17 +181,19 @@ Old app: `journal-form-page.tsx` in the full-screen shell
 
 ## Proof
 
-On gl-node 0.7.0 (to build):
+On gl-node 0.7.0 (built 2026-12-02):
 
-- [ ] bun test: a page's request (newest first, its offset, *Last*'s
+- [x] bun test: a page's request (newest first, its offset, *Last*'s
       offset from the total), the pager's words from the total, the filter
       switching to the whole range and back
-- [ ] Playwright against a 0.7.0 build: the list newest first in
+- [x] Playwright against a 0.7.0 build: the list newest first in
       gl-node's order with *1 - 100 of N*; *Next* and *Last* each one request,
       the page dimmed meanwhile; the filter's matches across the whole
       range; an entry's address off the page; the 10,000-entry company
       (`@large-books`): *All dates* shows its first page in one request,
-      *1 - 100 of 10,000*. Budget: one request when the screen opens
+      *1 - 100 of 10,001* (its entries and the opening balance), *Next* and
+      *Last* one request each. Budget: one request when the screen opens;
+      first-load JavaScript 243.3 KB
 
 Built before:
 

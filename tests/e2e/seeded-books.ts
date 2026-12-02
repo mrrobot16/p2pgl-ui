@@ -92,6 +92,9 @@ const LARGE_ACCOUNTS = {
   card: ["Liabilities:Card:Visa", "Liabilities:Card:Amex"]
 };
 
+/** Entries in the large test company (`largeBooks`), after its opening balance: enough to show a slow screen, quick to adopt at boot. */
+export const LARGE_ENTRY_COUNT = 10_000;
+
 /**
  * A large company for the speed budgets: `entryCount` entries over three
  * years, money in from the income accounts and out to the expenses, by

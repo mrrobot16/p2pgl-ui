@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState, type ReactNode } from "react";
 
+import { RegisterPager } from "@/components/register/register-pager";
 import { PeriodFilters, replaceReportQuery } from "@/components/reports/report-filters";
 import { TransactionDialog } from "@/components/transactions/transaction-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -26,7 +27,7 @@ import {
   isBankingAccount,
   otherAccountCell,
   registerAccounts,
-  registerPage,
+  registerPager,
   registerTitle,
   shownBalance
 } from "@/lib/register/register";
@@ -39,7 +40,7 @@ const CELL = "px-[10px] py-1.5 align-top text-sm leading-[21px]";
 const COLUMN_COUNT = 7;
 
 type RegisterAccount = RegisterQuery["accounts"][number];
-type RegisterRow = RegisterQuery["register"][number];
+type RegisterRow = RegisterQuery["registerPage"]["rows"][number];
 
 function registerHref(account: string): string {
   return `${PATH}?account=${encodeURIComponent(account)}`;
@@ -186,7 +187,7 @@ function AccountRegister({ accountName }: { accountName: string }) {
     account: accountName,
     from: filter.range.from && filter.range.from !== EARLIEST_DATE ? filter.range.from : null,
     to: filter.range.to && filter.range.to !== LATEST_DATE ? filter.range.to : null,
-    limit: REGISTER_PAGE_SIZE + 1,
+    limit: REGISTER_PAGE_SIZE,
     offset: pageIndex * REGISTER_PAGE_SIZE
   });
 
@@ -195,7 +196,9 @@ function AccountRegister({ accountName }: { accountName: string }) {
   const shownAccount = account ?? { name: accountName, closedOn: null, metadata: [] };
   const title = registerTitle(shownAccount);
   const [outLabel, inLabel] = amountColumns(shownAccount);
-  const page = registerPage(answer.data?.register ?? [], pageIndex);
+  const rows = answer.data?.registerPage.rows ?? [];
+  // The page asked for, from gl-node's count: the pager says the new page while it loads.
+  const pager = registerPager(answer.data?.registerPage.total ?? 0, pageIndex);
   const latest = answer.data?.latest[0] ?? null;
   const dated = datesQuery !== "";
 
@@ -218,15 +221,10 @@ function AccountRegister({ accountName }: { accountName: string }) {
 
       <div className="mb-4 flex flex-wrap items-end justify-between gap-5">
         <PeriodFilters filter={filter} choices={REGISTER_PERIOD_CHOICES} label="Dates" onChange={(next) => replaceReportQuery(PATH, joinQuery(`account=${encodeURIComponent(accountName)}`, periodQuery(next, REGISTER_PERIOD_CHOICES)))} />
-        <nav aria-label="Pages" className="flex items-center gap-5 text-[15px]">
-          <button type="button" disabled={pageIndex === 0} onClick={() => setPaging({ query, pageIndex: pageIndex - 1 })} className="text-[var(--color-link-text)] hover:underline disabled:cursor-default disabled:text-[var(--color-text-disabled)] disabled:no-underline">
-            Previous
-          </button>
-          <span className="font-medium text-[var(--color-text-global)]">{page.label}</span>
-          <button type="button" disabled={!page.hasNext} onClick={() => setPaging({ query, pageIndex: pageIndex + 1 })} className="text-[var(--color-link-text)] hover:underline disabled:cursor-default disabled:text-[var(--color-text-disabled)] disabled:no-underline">
-            Next
-          </button>
-        </nav>
+        {/* Its place is kept while there are no rows yet (hidden, out of reach), so nothing moves when they come. */}
+        <div className={answer.data !== null && rows.length > 0 ? undefined : "invisible"}>
+          <RegisterPager pager={pager} onPage={(next) => setPaging({ query, pageIndex: next })} />
+        </div>
       </div>
 
       <div className={`overflow-x-auto transition-opacity motion-reduce:transition-none ${answer.loading && answer.data !== null ? "opacity-60" : ""}`} aria-busy={answer.loading}>
@@ -276,10 +274,10 @@ function AccountRegister({ accountName }: { accountName: string }) {
                   ))}
                 </tr>
               ))
-            ) : page.rows.length === 0 ? (
+            ) : rows.length === 0 ? (
               <BodyMessage>{dated ? "No transactions in these dates." : "No transactions in this register."}</BodyMessage>
             ) : (
-              page.rows.map((row) => <RowView key={row.id} row={row} accountName={accountName} onOpen={() => replaceReportQuery(PATH, joinQuery(query, `txid=${encodeURIComponent(row.txid)}`))} />)
+              rows.map((row) => <RowView key={row.id} row={row} accountName={accountName} onOpen={() => replaceReportQuery(PATH, joinQuery(query, `txid=${encodeURIComponent(row.txid)}`))} />)
             )}
           </tbody>
         </table>

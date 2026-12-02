@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import type { LedgerRequest } from "@/lib/gl-node/use-ledger-query";
-import { LIST_PAGE_SIZE, loadJournalRange } from "@/lib/transactions/journal-range";
+import { LIST_PAGE_SIZE, loadJournalRange, loadListPage } from "@/lib/transactions/journal-range";
 
 /** A stand-in gl-node holding `count` entries in the range; answers each aliased page from its variables. */
 function fakeNode(count: number) {
@@ -21,12 +21,29 @@ function fakeNode(count: number) {
   return { send, sent };
 }
 
+describe("loadListPage", () => {
+  test("one page of the range, newest first, from its offset, with gl-node's total", async () => {
+    const sent: LedgerRequest[] = [];
+    const send = async (requests: LedgerRequest[]) => {
+      sent.push(...requests);
+      return [{ journalPage: { total: 10_000, entries: [{ txid: "newest" }] } }];
+    };
+    const page = await loadListPage(send, { range: { from: "0001-01-01", to: "9999-12-31" }, offset: 9900 }, 100);
+    expect(page.total).toBe(10_000);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].operation).toContain("query TransactionsPage");
+    expect(sent[0].operation).toContain("newestFirst: true");
+    expect(sent[0].variables).toEqual({ from: "0001-01-01", to: "9999-12-31", limit: 100, offset: 9900 });
+  });
+});
+
 describe("loadJournalRange", () => {
   test("one request for a range that fits a page", async () => {
     const node = fakeNode(12);
     expect(await loadJournalRange(node.send, { from: "2026-01-01", to: "2026-12-31" })).toHaveLength(12);
     expect(node.sent).toHaveLength(1);
-    expect(node.sent[0].variables).toEqual({ from0: "2026-01-01", to0: "2026-12-31", limit0: LIST_PAGE_SIZE, offset0: 0 });
+    // Newest first, in the order every node shares (gl-node 0.7.0): nothing is turned round in the browser.
+    expect(node.sent[0].variables).toEqual({ from0: "2026-01-01", to0: "2026-12-31", newestFirst0: true, limit0: LIST_PAGE_SIZE, offset0: 0 });
   });
 
   test("a full page asks for the next, until one comes back short; every entry once, in order", async () => {
