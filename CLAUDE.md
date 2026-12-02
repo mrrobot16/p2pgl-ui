@@ -172,7 +172,8 @@ decisions behind it are in openledger-v2's
   a time (they measure a quiet machine); every new screen is added to its
   `SCREENS`.
 - Before calling work ready: lint, typecheck, unit tests, build, budget
-  and end-to-end tests all pass.
+  and end-to-end tests all pass, and the editor shows no TypeScript error
+  (the `type-check` skill).
 
 ## How to work
 
@@ -192,6 +193,10 @@ decisions behind it are in openledger-v2's
 - UI code follows the `performance` skill: little JavaScript, one request
   per screen, cheap renders, instant feedback, no photos or web fonts, and
   measured before it's called done.
+- TypeScript follows the `type-check` skill: no type error in `bun run
+  typecheck` or in the editor; no `any`, `@ts-ignore` or loosened
+  `tsconfig.json`; an error only the editor shows is traced to its cause
+  (most often a missing `node_modules`: `bun install --frozen-lockfile`).
 
 ## Things Claude gets wrong here
 

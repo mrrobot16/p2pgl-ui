@@ -109,7 +109,7 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 - [x] No connected bank: *Connect your bank to bring in its transactions.*
       with *Link account* (**changed** from the old *No bank or
       credit card accounts yet. Add one from Chart of Accounts.*)
-- [x] Banks connected, no account chosen: *Choose which accounts to import*
+- [x] Banks connected, no account chosen: *Choose which accounts to import.*
       with *Choose accounts*
 - [x] Plaid not enabled on this node (`PLAID_NOT_ENABLED`): *Bank
       connections aren't set up on this node.* (from the bank inbox

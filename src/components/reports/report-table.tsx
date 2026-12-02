@@ -314,26 +314,26 @@ export function ReportTable({ columnLabels, blocks, showTotals, collapsedNames, 
   return (
     // Many period columns scroll sideways inside the card.
     <div className="overflow-x-auto">
-    <table className="w-full border-collapse text-sm">
-      <thead>
-        <tr className="border-y border-[var(--color-divider-tertiary)] bg-[var(--color-container-background-accent)]">
-          <th className={`${CELL_CLASSES} text-left font-medium`}>Account</th>
-          {columnLabels.map((label, index) => (
-            <th key={index} className={`${CELL_CLASSES} whitespace-nowrap text-right font-medium`}>
-              {label}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {blocks.map((block) => {
-          if (block.kind === "group") return <GroupRows key={block.key} block={block} {...shared} />;
-          if (block.kind === "line") return <LineRow key={block.key} block={block} columnCount={columnCount} showTotals={showTotals} />;
-          return <SectionRows key={block.key} block={block} nested={false} {...shared} />;
-        })}
-        {closingRows}
-      </tbody>
-    </table>
+      <table className="w-full border-collapse text-sm">
+        <thead>
+          <tr className="border-y border-[var(--color-divider-tertiary)] bg-[var(--color-container-background-accent)]">
+            <th className={`${CELL_CLASSES} text-left font-medium`}>Account</th>
+            {columnLabels.map((label, index) => (
+              <th key={index} className={`${CELL_CLASSES} whitespace-nowrap text-right font-medium`}>
+                {label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {blocks.map((block) => {
+            if (block.kind === "group") return <GroupRows key={block.key} block={block} {...shared} />;
+            if (block.kind === "line") return <LineRow key={block.key} block={block} columnCount={columnCount} showTotals={showTotals} />;
+            return <SectionRows key={block.key} block={block} nested={false} {...shared} />;
+          })}
+          {closingRows}
+        </tbody>
+      </table>
     </div>
   );
 }

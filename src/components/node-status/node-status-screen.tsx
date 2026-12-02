@@ -165,14 +165,14 @@ export function NodeStatusScreen() {
           <p className="text-sm text-[var(--color-text-primary)]">No peers are connected.</p>
         ) : (
           <>
-          <p className="mb-2 text-xs text-[var(--color-icon-secondary)]">gl-node names each peer by its id only; their addresses aren&apos;t shown yet.</p>
-          <ul className="flex flex-col gap-1">
-            {status.peers.map((peer) => (
-              <li key={peer.id} className="break-all font-mono text-sm text-[var(--color-text-primary)]">
-                {peer.id}
-              </li>
-            ))}
-          </ul>
+            <p className="mb-2 text-xs text-[var(--color-icon-secondary)]">gl-node names each peer by its id only; their addresses aren&apos;t shown yet.</p>
+            <ul className="flex flex-col gap-1">
+              {status.peers.map((peer) => (
+                <li key={peer.id} className="break-all font-mono text-sm text-[var(--color-text-primary)]">
+                  {peer.id}
+                </li>
+              ))}
+            </ul>
           </>
         )}
       </section>

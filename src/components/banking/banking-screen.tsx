@@ -44,7 +44,7 @@ const BankInbox = dynamic(loadBankInbox, { ssr: false, loading: () => <Skeleton 
 const BankAccountsPanel = dynamic(() => import("@/components/banking/bank-accounts-panel").then((loaded) => loaded.BankAccountsPanel), { ssr: false });
 const AccountPanel = dynamic(() => import("@/components/accounts/account-panel").then((loaded) => loaded.AccountPanel), { ssr: false });
 
-/** A node that doesn't hold this company's banks refuses every bank field so. */
+/** A node that doesn't hold this company's banks refuses every bank field with PLAID_NOT_ENABLED. */
 function isPlaidOff(error: unknown): boolean {
   return error instanceof GlNodeError && error.code === "PLAID_NOT_ENABLED";
 }
@@ -233,28 +233,28 @@ function BankingContent() {
           ) : undefined
         }
       >
-        Choose which accounts to import
+        Choose which accounts to import.
       </Notice>
     );
   } else {
     body = (
       <>
-      <AccountCards
-        cards={cards}
-        counts={counts}
-        selected={selected}
-        onSelect={(card) => replaceReportQuery(PATH, `account=${encodeURIComponent(card.ledgerAccount)}`)}
-        onEdit={canChoose ? (card) => setPanelItemId(card.itemId) : undefined}
-        onLogIn={
-          canLink
-            ? (card) => {
-                const bank = bankOf(card);
-                if (bank) void logIn(bank);
-              }
-            : undefined
-        }
-      />
-      <BankInbox key={`${selected.itemId}:${selected.accountId}`} inbox={inbox} card={selected} categories={categories} onChanged={answer.retry} />
+        <AccountCards
+          cards={cards}
+          counts={counts}
+          selected={selected}
+          onSelect={(card) => replaceReportQuery(PATH, `account=${encodeURIComponent(card.ledgerAccount)}`)}
+          onEdit={canChoose ? (card) => setPanelItemId(card.itemId) : undefined}
+          onLogIn={
+            canLink
+              ? (card) => {
+                  const bank = bankOf(card);
+                  if (bank) void logIn(bank);
+                }
+              : undefined
+          }
+        />
+        <BankInbox key={`${selected.itemId}:${selected.accountId}`} inbox={inbox} card={selected} categories={categories} onChanged={answer.retry} />
       </>
     );
   }
