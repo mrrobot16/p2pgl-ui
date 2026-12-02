@@ -1,6 +1,6 @@
 # What the UI needs and gl-node lacks
 
-Status: 2026-12-01, after gl-node 0.6.0 (first written 2026-11-24). For the
+Status: 2026-12-02, after gl-node 0.6.0 (first written 2026-11-24). For the
 session that builds gl-node's API (openledger-v2 entry 011 and after). Each
 line names the screen that waits for it; the screen shows nothing in its
 place until it exists.
@@ -55,24 +55,10 @@ keeps its number, so earlier notes still point at it.
   `fireSandboxWebhook`, but Plaid refuses it: `SANDBOX_WEBHOOK_INVALID`
   (the bank has no webhook). *Answered (gl-node session, 2026-11-30):* in
   0.6.0 before its tag, `me` leaves it out without a webhook URL and the
-  mutation refuses it with `PLAID_NO_WEBHOOK_URL`. Until the tagged build
-  is here, Bank Transactions offers *Send <bank> a test update* only where
+  mutation refuses it with `PLAID_NO_WEBHOOK_URL`. Until 0.7.0's release
+  build is here (0.6.0 has no release files: gl-node session, 2026-12-02),
+  Bank Transactions offers *Send <bank> a test update* only where
   `updateBankWebhooks` is listed too; then that condition goes.
-- **18. One heavy request holds up every other.** Seen in the UI's tests
-  (2026-12-01, on a 0.6.0 debug build, node log kept): a `journal` of a
-  year on the 10,000-entry test company took 8,208 ms, and a small request
-  to *another* company, sent 0.1 s after it started, was only handled when
-  it ended (then 13 ms). While one company's large report or list runs,
-  the node answers nothing else, for anyone. A release build is faster,
-  but the queueing stays. Wanted: heavy reads not holding the node (off
-  the async runtime, or handled concurrently), so one person's report
-  doesn't stall every company on the server. Until then the UI's tests
-  that wait 5 seconds can fail when a 10,000-entry test runs beside them,
-  so those run on their own, after the others (`large-books`,
-  `playwright.config.ts`). *Planned (gl-node session, 2026-12-01):* the
-  next unit: first a test that reproduces it (one company's long read,
-  another company's small request alongside), then heavy reads off the
-  async workers; in 0.7.0 (gl-node session, 2026-12-01).
 - **15. Where each peer is.** `Peer { id }` only, so Node status can't say
   which server a peer is (asked by the maintainer, 2026-11-29). Wanted:
   the web address of its API when it serves one (a node could advertise
@@ -90,10 +76,13 @@ Later units, already in gl-node's plan:
 ## Done after 0.6.0, for 0.7.0
 
 Built in gl-node after `dee54ce` (0.6.0), so not in 0.6.0 (gl-node
-session, 2026-12-01; the schema is `docs/api/schema.graphql` on
-openledger-v2's main). 0.7.0 is cut from main once item 19's period
-balance is in, and carries 13, 14, 1, 5, 2, 18, 19 and 3. The UI builds on
-them once 0.7.0 ships; until then each part stays as it is.
+session, 2026-12-01 and 2026-12-02; each commit is on openledger-v2's
+main, and `docs/api/schema.graphql` there has every field). 0.7.0 is cut
+from main once item 19's `periodBalance` is in, then prepared (version,
+CHANGELOG, docs), built, tagged `v0.7.0` and published with its binaries
+and installer; the gl-node session says when it's out. It carries 13, 14,
+1, 5, 2, 18, 19 and 3. The UI builds on them once 0.7.0 ships; until then
+each part stays as it is.
 
 - **13. A newest-first journal, and its count.** `journal` still lists
   oldest first and says nothing of how many entries match, so the
@@ -195,21 +184,42 @@ them once 0.7.0 ships; until then each part stays as it is.
   weighs 4,096 at most and is refused whole past it. Beside
   `incomeStatement` (512), the two registers share 3,584: with
   `periodBalance` the multiplier is about 24, so about 7,400 lines per
-  root in one request; past that, page with `total`. *Next unit, for
-  0.7.0:* `RegisterRow.periodBalance`, the account's running sum from
-  `from` up to and including the row (from its first entry without
-  `from`), ignoring `where`, order and paging; `balance` keeps its meaning.
-  Step 16 is built on `periodBalance`.
+  root in one request; past that, page with `total`. *The last unit
+  before 0.7.0 (in review on 2026-12-02):* `RegisterRow.periodBalance`,
+  the account's running sum from `from`: zero just before it, so the
+  period's first row carries its own amount, per currency and sorted;
+  `where` and the order don't change it; without `from` it equals
+  `balance`, which keeps its meaning; with `subaccounts`, each account has
+  its own; `exact` covers both figures. Step 16 is built on
+  `periodBalance`.
+- **18. One heavy request holds up every other.** Seen in the UI's tests
+  (2026-12-01, on a 0.6.0 debug build, node log kept): a `journal` of a
+  year on the 10,000-entry test company took 8,208 ms, and a small request
+  to *another* company, sent 0.1 s after it started, was only handled when
+  it ended (then 13 ms). While one company's large report or list runs,
+  the node answers nothing else, for anyone. A release build is faster,
+  but the queueing stays. Wanted: heavy reads not holding the node (off
+  the async runtime, or handled concurrently), so one person's report
+  doesn't stall every company on the server. Until then the UI's tests
+  that wait 5 seconds can fail when a 10,000-entry test runs beside them,
+  so those run on their own, after the others (`large-books`,
+  `playwright.config.ts`). *Planned (gl-node session, 2026-12-01):* the
+  next unit: first a test that reproduces it (one company's long read,
+  another company's small request alongside), then heavy reads off the
+  async workers; in 0.7.0 (gl-node session, 2026-12-01).
+  *Done (`775d600`, with item 2):* one long request no longer holds up the
+  others (gl-node session, 2026-12-02). The `large-books` project stays
+  until the UI's tests run on 0.7.0 and show it.
 
 ## Shipped in 0.6.0
 
 On ledger-node-a, -b and -rogueone (node session, 2026-11-30); built on
 from step 12 (`docs/plan.md`, *Order of work*). 0.6.0 is commit
-`dee54ce` (gl-node session, 2026-12-01), which the maintainer cuts and
-tags on 2026-12-01; until the tag is there, the UI checks its operations
-against that commit's schema and runs its tests on a build of it. The release builds
-`target/release/gl-node` in openledger-v2, and the speed budgets are
-measured on that build from then on (until then, on the debug build).
+`dee54ce`, tagged `v0.6.0` as a record only: no release files are
+published for it (gl-node session, 2026-12-02). The UI checks its
+operations against that commit's schema and runs its tests on a debug
+build of it until 0.7.0 is out; the speed budgets are measured on 0.7.0's
+release build from then on.
 
 - `me` and the company label (unit 2): `me` (`ledger`, `label`,
   `fiscalYearStart`, `role`, `userId`, `name`, `expires`,
