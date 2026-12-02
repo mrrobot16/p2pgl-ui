@@ -1,6 +1,6 @@
 # What the UI needs and gl-node lacks
 
-Status: 2026-12-02, after gl-node 0.6.0 (first written 2026-11-24). For the
+Status: 2026-12-02, after gl-node 0.7.0 (first written 2026-11-24). For the
 session that builds gl-node's API (openledger-v2 entry 011 and after). Each
 line names the screen that waits for it; the screen shows nothing in its
 place until it exists.
@@ -30,9 +30,45 @@ decision on how it works on an append-only ledger.
 
 ## Blocked: needs an endpoint
 
-In the order the UI would like them (2026-12-01, after 0.6.0). Each item
+In the order the UI would like them (2026-12-02, after 0.7.0). Each item
 keeps its number, so earlier notes still point at it.
 
+- **20. A timed-out read's 408 can't be read by a browser.** 0.7.0 ends
+  a read past `http.requestTimeoutSeconds` with HTTP 408, and the UI was
+  to say so in its own words, without an immediate *Try again* (the
+  work runs on). But `serve_hardened` wraps the whole router in
+  `TimeoutLayer` (`crates/gl-node/src/http_server.rs`), outside the
+  router's `CorsLayer` (`crates/gl-node/src/main.rs`), so the 408 goes
+  out without `Access-Control-Allow-Origin`. Checked on a release build
+  of `v0.7.0` (2026-12-02): an ordinary answer to an `Origin` the node
+  allows carries the header; the timeout's answer is `408 Request
+  Timeout`, `content-length: 0`, and nothing else. The browser blocks
+  it, `fetch` fails as it does when the node is down, and the screen
+  says the node couldn't be reached, offering *Try again*: the retry
+  0.7.0 asks clients not to make. Wanted: the 408 with the same CORS
+  headers as any other answer (the timeout inside the CORS layer, or
+  the CORS layer also outside it), and a body saying what happened
+  (`{"errors":[{"message":…,"extensions":{"code":"REQUEST_TIMEOUT"}}]}`)
+  would help. Until then the UI can't tell a timed-out read from an
+  unreachable node, so no 408 message is built.
+- **21. Restart can leave a company stopped.** Seen in the UI's tests on
+  a release build of `v0.7.0` (2026-12-02; a 0.6.0 debug build fails the
+  same test, its log not kept): `restartLedger` on a company with its own
+  P2P port (`addLedger(newMeshPorts:)`) stops it, starts it again, and at
+  times the start fails, `failed to boot P2P — this ledger is not served
+  (p2p.enabled is true) error=Failed to bind sockets`, so the answer is
+  `START_FAILED` and the company stays *Not served* until something
+  restarts it again. The whole restart took 348 ms, all of it under the
+  node's admin lock, so no other company of the node took the port: the
+  stopped company's endpoint seems not to have let go of its UDP socket
+  yet. The Restart test failed in 4 of 18 full test runs (the node's log
+  was kept for one, which shows this), with the machine busy (`next dev`
+  compiling beside the tests); not in 5 runs without it. `acceptLedger`
+  restarts the company too, and a Join-and-Accept test failed in one of
+  those runs, perhaps the same way. The UI shows the node's refusal and the row's
+  *Not served*, as it should. Wanted: a restart that waits for the old
+  endpoint's sockets to close (or retries the bind briefly) before it
+  gives up.
 - **12 and 7. Several periods from one read of the books.** *Compare to*'s
   *Change ($)* and *Change (%)* take one report from another, and *Display
   columns by* shows a column per week, month, quarter or year. Aliased
@@ -51,15 +87,6 @@ keeps its number, so earlier notes still point at it.
   `ClassifyInput` takes one account. Wanted: `ClassifyInput` with lines
   (`account`, `amount`, `narration`, and 0.6.0's line `metadata`) that
   must add up to the bank amount.
-- **16. `me` lists `fireSandboxWebhook` where it can't work.** On a node
-  with Plaid in sandbox and no `plaid.webhookUrl`, `allowedFields` lists
-  `fireSandboxWebhook`, but Plaid refuses it: `SANDBOX_WEBHOOK_INVALID`
-  (the bank has no webhook). *Answered (gl-node session, 2026-11-30):* in
-  0.6.0 before its tag, `me` leaves it out without a webhook URL and the
-  mutation refuses it with `PLAID_NO_WEBHOOK_URL`. Until 0.7.0's release
-  build is here (0.6.0 has no release files: gl-node session, 2026-12-02),
-  Bank Transactions offers *Send <bank> a test update* only where
-  `updateBankWebhooks` is listed too; then that condition goes.
 - **15. Where each peer is.** `Peer { id }` only, so Node status can't say
   which server a peer is (asked by the maintainer, 2026-11-29). Wanted:
   the web address of its API when it serves one (a node could advertise
@@ -74,29 +101,27 @@ Later units, already in gl-node's plan:
 | Store: vendors, customers, products, attachments | Bank transactions' From/To picker, Product/Service, attachments; the More apps flyout | 015 |
 | Bank rules and suggestions | Bank transactions' Create rule and category suggestions | 011 bank feed |
 
-## Done after 0.6.0, for 0.7.0
+## Shipped in 0.7.0
 
-Built in gl-node after `dee54ce` (0.6.0), so not in 0.6.0 (gl-node
-session, 2026-12-01 and 2026-12-02; each commit is on openledger-v2's
-main, and `docs/api/schema.graphql` there has every field). 0.7.0 is cut
-from main once item 19's `periodBalance` is in, then prepared (version,
-CHANGELOG, docs), built, tagged `v0.7.0` and published with its binaries
-and installer; the gl-node session says when it's out. It carries 13, 14,
-1, 5, 2, 18, 19 and 3. The UI builds on them once 0.7.0 is on the nodes;
-until then each part stays as it is. The first release build stopped at
-its security audit (2026-12-02: an advisory against curve25519-dalek,
-whose flawed AVX-512 path isn't compiled into gl-node's builds); the fix
-goes through the gate, then the build runs again. No API change: the
-schema on main is 0.7.0's.
+Tagged `v0.7.0` on `afad5b7` and published with its binaries and
+installer; on the nodes (gl-node session, 2026-12-02). It carries 13, 14,
+1, 5, 2, 18, 19 (with `periodBalance`), 3 and 16; each item below names
+the commit on openledger-v2's main that built it. The UI's client is
+generated from the schema at the tag, its tests run on a release build
+of it, and the speed budgets are measured on that build (`docs/plan.md`,
+step 18). The first release build had stopped at its security audit (an
+advisory against curve25519-dalek, whose flawed AVX-512 path isn't
+compiled into gl-node's builds); the release moved it to 5.1.0, with no
+API change.
 
 **A behaviour change in 0.7.0** (gl-node session, 2026-12-02): the
 request timeout (`http.requestTimeoutSeconds`, 30 s by default) ends a
 long read on time with HTTP 408, where 0.6.0 could answer late. The
 node's work runs on to its end after the 408, so a timed-out heavy read
 isn't retried straight away: it's paged (`registerPage`, `journalPage`
-with `total`) or asked for a smaller range. The first 0.7.0 step gives a
-408 its own message and no immediate *Try again* (`docs/plan.md`, step
-18). The 10,000-entry test company's year should fit within 30 s on a
+with `total`) or asked for a smaller range. Step 18 was to give a 408 its
+own message and no immediate *Try again*, but a browser can't read the
+408 (item 20). The 10,000-entry test company's year should fit within 30 s on a
 release build; measured on 0.7.0.
 
 - **13. A newest-first journal, and its count.** `journal` still lists
@@ -226,8 +251,20 @@ release build; measured on 0.7.0.
   another company's small request alongside), then heavy reads off the
   async workers; in 0.7.0 (gl-node session, 2026-12-01).
   *Done (`775d600`, with item 2):* one long request no longer holds up the
-  others (gl-node session, 2026-12-02). The `large-books` project stays
-  until the UI's tests run on 0.7.0 and show it.
+  others (gl-node session, 2026-12-02). Seen in the UI's tests on a
+  release build of `v0.7.0` (2026-12-02): the 10,000-entry year reads in
+  0.7 s (8.2 s on 0.6.0's debug build), and run beside the others, the
+  `@large-books` tests passed every time. The `large-books` project stays
+  (the maintainer, 2026-12-02): beside them, the load still pushed other
+  tests' 5-second waits over in 5 of 9 runs.
+
+- **16. `me` lists `fireSandboxWebhook` where it can't work.** On a node
+  with Plaid in sandbox and no `plaid.webhookUrl`, `allowedFields` listed
+  `fireSandboxWebhook`, but Plaid refuses it: `SANDBOX_WEBHOOK_INVALID`.
+  *Shipped in 0.7.0:* `me` leaves it out without a webhook URL, and the
+  mutation refuses it with `PLAID_NO_WEBHOOK_URL`. Bank Transactions'
+  stopgap (the item only where `updateBankWebhooks` was listed too) is
+  dropped.
 
 ## Shipped in 0.6.0
 

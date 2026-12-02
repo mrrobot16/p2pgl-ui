@@ -211,6 +211,10 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       (`IncomeStatementFigures`, `BalanceSheetFigures`), each report under
       its own alias with its dates as variables, and sent together; one
       failing fails the screen
+- [x] While a new choice of columns, period or comparison loads, the last
+      answer stays, dimmed, under the columns, labels and date line it was
+      asked with, never the new ones (the maintainer, 2026-12-02: it had
+      shown *Total only*'s $800.00 under *Jan 2026* for a moment)
 - [x] `displayColumnsBy` in the URL, left out for *Total only*; the tabs
       carry it between the two statements. Many columns scroll sideways
       inside the card

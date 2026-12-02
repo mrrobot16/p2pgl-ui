@@ -49,9 +49,9 @@ function rowOf(page: Page, name: string) {
 test("Settings opens Manage users: everyone with access, by name", async ({ page }) => {
   const company = await createCompanyOnNode({ personName: "Owner" });
   await openUsers(page, company);
-  expect(await page.getByRole("columnheader").allInnerTexts()).toEqual(["Name", "Role", "Key expires", "Status", "Action"]);
-  // Your own row says so (`me`).
-  expect((await rowOf(page, "Owner (you)").getByRole("cell").allInnerTexts()).slice(0, 4)).toEqual(["Owner (you)", "Admin", "—", "Active"]);
+  await expect(page.getByRole("columnheader")).toHaveText(["Name", "Role", "Key expires", "Status", "Action"]);
+  // Your own row says so (`me`); read once it's drawn.
+  await expect.poll(async () => (await rowOf(page, "Owner (you)").getByRole("cell").allInnerTexts()).slice(0, 4)).toEqual(["Owner (you)", "Admin", "—", "Active"]);
   await expect(page.getByRole("link", { name: "Settings", exact: true })).toHaveAttribute("aria-current", "page");
 });
 
@@ -75,7 +75,7 @@ test("adding someone shows their key once, and it works with the role chosen", a
   await expect(page.getByText("Bea Bookkeeper added")).toBeVisible();
   expect(copied).toBe(key);
   expect(await roleOf(company, key)).toBe("read");
-  expect((await rowOf(page, "Bea Bookkeeper").getByRole("cell").allInnerTexts()).slice(0, 4)).toEqual(["Bea Bookkeeper", "Read only", "12/31/2099", "Active"]);
+  await expect.poll(async () => (await rowOf(page, "Bea Bookkeeper").getByRole("cell").allInnerTexts()).slice(0, 4)).toEqual(["Bea Bookkeeper", "Read only", "12/31/2099", "Active"]);
 });
 
 test("rename, a new role (and key, the old one stopped), then remove access", async ({ page }) => {

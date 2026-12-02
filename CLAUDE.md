@@ -158,9 +158,10 @@ decisions behind it are in openledger-v2's
   (`/dev/ui-kit`, every component in every theme) under `next dev` on port
   3101, for shell parts no built screen shows yet. `large-books`: the `app`
   tests tagged `@large-books` (any that open `seeded-large`), after `app`
-  and `kit` and one at a time, since gl-node answers nothing else while one
-  heavy read runs (`docs/api-gaps.md` item 18); tag every new test on
-  `seeded-large`. Stop any dev server on 3000 or 3101 first.
+  and `kit` and one at a time: since gl-node 0.7.0 a heavy read no longer
+  holds up the node (`docs/api-gaps.md` item 18), but beside the other
+  tests the load still pushed some of their 5-second waits over; tag every
+  new test on `seeded-large`. Stop any dev server on 3000 or 3101 first.
 - `DESIGN.md` and `PRODUCT.md` are the old app's, carried over for the
   impeccable skill (PRODUCT.md with gl-node's facts); the old app stays the
   reference.

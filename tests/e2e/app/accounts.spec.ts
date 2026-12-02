@@ -73,7 +73,7 @@ test("New account: its full name from what's typed, its type in metadata, opened
   await panel.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Office-Supplies created")).toBeVisible();
 
-  expect((await row(table, "Office-Supplies").getByRole("cell").allInnerTexts()).slice(0, 4).map((text) => text.trim())).toEqual(["Office-Supplies", "Expenses", "Supplies & Materials", "USD"]);
+  await expect.poll(async () => (await row(table, "Office-Supplies").getByRole("cell").allInnerTexts()).slice(0, 4).map((text) => text.trim())).toEqual(["Office-Supplies", "Expenses", "Supplies & Materials", "USD"]);
   const opened = await nodeAccount(company, "Expenses:Office-Supplies");
   expect(opened?.openedOn).toBe("2026-01-15");
   expect(opened?.currencies).toEqual(["USD"]);
@@ -144,7 +144,8 @@ test("Edit changes the detail type and description, within the type's root; the 
   await panel.getByLabel("Description").fill("The till");
   await panel.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Changes saved")).toBeVisible();
-  expect((await row(table, "Cash").getByRole("cell").allInnerTexts()).slice(1, 3).map((text) => text.trim())).toEqual(["Bank", "Cash on hand"]);
+  // Read once the list has its new answer.
+  await expect.poll(async () => (await row(table, "Cash").getByRole("cell").allInnerTexts()).slice(1, 3).map((text) => text.trim())).toEqual(["Bank", "Cash on hand"]);
   expect(Object.fromEntries(((await nodeAccount(company, "Assets:Cash"))?.metadata ?? []).map((entry) => [entry.key, entry.value]))).toMatchObject({ "ui-type": "bank", "ui-description": "The till" });
 
   // The type filter: only Bank accounts, with the rows above them.

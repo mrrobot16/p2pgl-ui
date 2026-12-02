@@ -9,7 +9,7 @@ const SKELETON_ROWS = 8;
 
 type ReportBodyProperties = {
   columnCount: number;
-  answer: LedgerQueryState<unknown>;
+  answer: LedgerQueryState<unknown, unknown>;
   nodeUrl: string;
   /** Said when gl-node marked the answer inexact (the totals the screen adds up are left out); null otherwise. */
   roundedNote: string | null;

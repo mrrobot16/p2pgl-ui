@@ -343,11 +343,29 @@ test("the profit and loss by months: a column per month, then gl-node's Total", 
 test("the balance sheet by months: each column as of its month's end, with no Total", async ({ page }) => {
   await seedCompanies(page, [seededCompany("small")]);
   await page.goto(`/reports/balance-sheet?${FIRST_QUARTER}`);
+  const card = page.getByRole("region", { name: "Balance Sheet" });
+  const table = card.getByRole("table");
+  await expect(table.getByRole("columnheader")).toHaveCount(2);
+  const total = await rowCells(table, "Checking");
+  expect(total).toEqual(["Checking", "$800.00"]);
+
+  // The months' answer held back: meanwhile the last answer stays, dimmed, under its own heading.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/ledgers/*/graphql", async (route) => {
+    await held;
+    await route.continue();
+  });
   await page.getByLabel("Display columns by").selectOption("months");
   await expect(page).toHaveURL(/displayColumnsBy=months/);
-  const table = page.getByRole("table");
+  await expect(card).toHaveAttribute("aria-busy", "true");
+  await expect(table.getByRole("columnheader")).toHaveCount(2);
+  expect(await rowCells(table, "Checking")).toEqual(total);
+  release();
+
+  await expect(card).toHaveAttribute("aria-busy", "false");
   await expect(table.getByRole("columnheader")).toHaveText(["Account", "Jan 2026", "Feb 2026", "Mar 2026"]);
-  await expect(page.getByRole("region", { name: "Balance Sheet" }).getByText("January 1-March 31, 2026", { exact: true })).toBeVisible();
+  await expect(card.getByText("January 1-March 31, 2026", { exact: true })).toBeVisible();
   expect(await rowCells(table, "Checking")).toEqual(["Checking", "$1,000.00", "$1,000.00", "$800.00"]);
   expect(await rowCells(table, "Net Income")).toEqual(["Net Income", "", "$210.25", "$10.25"]);
   expect(await rowCells(table, "Total for Assets")).toEqual(["Total for Assets", "$1,000.00", "$1,250.50", "$1,050.50"]);

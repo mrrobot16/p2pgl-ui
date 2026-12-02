@@ -303,16 +303,32 @@ On gl-node 0.6.0 (on ledger-node-a, -b and -rogueone, 2026-11-30):
 17. **Entry metadata.** A `ui-id` on every entry the UI writes (a retry is
     `alreadyExisted`), and the drill-down's *Ref #*.
 
-On gl-node 0.7.0 (`docs/api-gaps.md`, *Done after 0.6.0, for 0.7.0*), once
-the gl-node session says it's out:
+On gl-node 0.7.0 (`docs/api-gaps.md`, *Shipped in 0.7.0*), out on
+2026-12-02:
 
 18. **Moving to 0.7.0.** A release gl-node built from the `v0.7.0` tag;
     the client regenerated from its schema; every check and test on it,
     the speed budgets measured on the release build; item 16's stopgap
-    dropped; the `large-books` project back in `app` if item 18 holds. A
-    timed-out read (HTTP 408, 0.7.0's request timeout) gets its own
-    message and no immediate *Try again*: the node keeps working after the
-    408, so the screen suggests a shorter range or pages instead. Then the
+    dropped; the `large-books` project back in `app` if item 18 holds.
+    *Done (2026-12-02), on a release build of `afad5b7`:* the schema at
+    the tag changed nothing in the generated client and every operation
+    validates against it; lint, typecheck, unit tests, build and budget
+    pass; the 154 end-to-end tests pass, the 10,000-entry year in 703 ms
+    (8.2 s on 0.6.0's debug build); every screen shows its content within
+    0.9 s, LCP within 0.6 s, CLS at most 0.015, one gl-node request each;
+    *Send <bank> a test update* follows `me` alone. The `large-books`
+    project stays (the maintainer, 2026-12-02): run beside the others, the
+    heavy tests passed every time, but the load pushed other tests'
+    5-second waits over in 5 of 9 runs. Those runs also found a report bug, fixed: while
+    new columns loaded, the Balance Sheet and Profit and Loss showed the
+    last answer under the new headings (`docs/parity/reports.md`); and
+    four tests that read rows without waiting for them now wait. One
+    test still failed in 4 of 18 full runs: a company's Restart
+    that gl-node can't start again (`docs/api-gaps.md` item 21). A
+    timed-out read (HTTP 408, 0.7.0's request timeout) was to get its own
+    message and no immediate *Try again*: **waiting:** the 408 reaches the
+    browser without CORS headers, so it can't be told from an unreachable
+    node (`docs/api-gaps.md` item 20). Then the
     0.7.0 screens, in the maintainer's order (2026-12-02): Bank
     Transactions (items 1, 5, 2, 3), then the Transactions list (13), then
     P&L Detail (step 16).

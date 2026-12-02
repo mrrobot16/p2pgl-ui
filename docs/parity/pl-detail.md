@@ -6,9 +6,9 @@ the period on one report, a line opens its entry, reached from Standard
 Reports and the tabs, the chart's *Run report* and an *Account* filter.
 The wording below approved by the maintainer (2026-12-01); the
 questions at the end sent to the gl-node session and answered the same
-day. **Not built until gl-node 0.7.0 ships** (the query and
-`periodBalance`, which step 16 is built on, are on main: `9045b66`,
-`701b161`).
+day. The query and `periodBalance` it's built on (`9045b66`, `701b161`)
+shipped in gl-node 0.7.0 (2026-12-02); built third of the 0.7.0 screens,
+after Bank Transactions and the Transactions list (`docs/plan.md`).
 
 Old app: `src/components/reports/pl-detail-page.tsx` (its frame, filters,
 *Account* select, account blocks, *Total for*, *Net Operating Income* and

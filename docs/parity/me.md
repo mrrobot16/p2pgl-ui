@@ -86,10 +86,11 @@ keys only.
       Plaid's First Platypus Bank); toast *First Platypus Bank connected*
 - [x] Per bank in the ▾: *Send <bank> a test update*
       (`fireSandboxWebhook`), toast *Plaid will send <bank>'s update
-      shortly*, only where `updateBankWebhooks` is listed too: Plaid
-      refuses a test update to a bank without a webhook URL
-      (`SANDBOX_WEBHOOK_INVALID`), and `me` lists `fireSandboxWebhook`
-      anyway (`docs/api-gaps.md`, item 16); *Make <bank> ask to log in again* (`resetSandboxLogin`),
+      shortly*: Plaid refuses a test update to a bank without a webhook
+      URL (`SANDBOX_WEBHOOK_INVALID`), and since gl-node 0.7.0 `me` lists
+      `fireSandboxWebhook` only where the node has one (`docs/api-gaps.md`,
+      item 16; until then the item also needed `updateBankWebhooks`);
+      *Make <bank> ask to log in again* (`resetSandboxLogin`),
       toast *<bank> will ask to log in at its next update*
 - [x] *Link account* ▾: *Send bank updates to this server*
       (`updateBankWebhooks`); toast *<n> banks send their updates here*

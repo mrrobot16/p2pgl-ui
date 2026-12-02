@@ -1,7 +1,7 @@
 "use client";
 
 import type { DocumentTypeDecoration } from "@graphql-typed-document-node/core";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 
 import { useCompanies } from "@/lib/companies/use-companies";
 import { ledgerEndpointUrl, requestGraphql } from "@/lib/gl-node/client";
@@ -11,15 +11,16 @@ type LedgerDocument<Result, Variables> = DocumentTypeDecoration<Result, Variable
 /** One request to a company's ledger: a generated operation's text (or one built from a generated fragment) and its variables. */
 export type LedgerRequest = { operation: string; variables: Record<string, unknown> };
 
-// `attempt` tells an answer to *Try again* from the failure before it.
-type Answer = { key: string; attempt: number; data: unknown[] | null; error: unknown; receivedAt: Date | null };
+// `attempt` tells an answer to *Try again* from the failure before it;
+// `asked` is what the screen said it asked when it sent the question.
+type Answer = { key: string; attempt: number; data: unknown[] | null; error: unknown; receivedAt: Date | null; asked: unknown };
 
 // The last answer to each question, for this page's life. A question is the
 // company, the operations and their variables, so one company's answers
 // never show under another (and switching companies reloads the page anyway).
-const answers = new Map<string, { data: unknown[]; receivedAt: Date }>();
+const answers = new Map<string, { data: unknown[]; receivedAt: Date; asked: unknown }>();
 
-export type LedgerQueryState<Result> = {
+export type LedgerQueryState<Result, Asked = undefined> = {
   /** The answer to show: this question's, or while it loads, the last one shown. */
   data: Result | null;
   /** When `data` arrived. */
@@ -30,6 +31,13 @@ export type LedgerQueryState<Result> = {
   loading: boolean;
   /** Asks the same question again (after a failure). */
   retry: () => void;
+  /**
+   * What `data` answers, as the screen described its question when it was
+   * sent (`useLedgerQueries`' `asked`): while a new question loads, the
+   * last answer shows under its own headings, not the new ones. Null
+   * without `data`.
+   */
+  askedWith: Asked | null;
 };
 
 /** Sends `operation` as it is: requestGraphql only reads a document's text. */
@@ -69,41 +77,46 @@ export async function sendLedgerRequests(company: LedgerCompany, requests: reado
  * a question no longer wanted (the screen left, a filter changed) is
  * cancelled, every request of it. If one request fails, the question
  * fails and the rest are cancelled: no screen shows part of an answer.
- * Use it only under the company gate, where a company is active.
+ * Use it only under the company gate, where a company is active. `asked`
+ * describes the question for the screen (a report's columns and their
+ * labels); it comes back as `askedWith` beside the answer it went with.
  */
-export function useLedgerQueries(requests: readonly LedgerRequest[]): LedgerQueryState<unknown[]> {
+export function useLedgerQueries<Asked = undefined>(requests: readonly LedgerRequest[], asked?: Asked): LedgerQueryState<unknown[], Asked> {
   const { active } = useCompanies();
   const requestsKey = JSON.stringify(requests.map((request) => [request.operation, request.variables]));
   const key = active ? `${active.identifier}\n${requestsKey}` : null;
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [attempt, setAttempt] = useState(0);
   const retry = () => setAttempt((current) => current + 1);
+  // Read when the question is sent, so a new description alone asks nothing again.
+  const askedNow = useEffectEvent((): unknown => asked);
 
   useEffect(() => {
     if (!active || key === null) return;
     const controller = new AbortController();
+    const askedWhenSent = askedNow();
     const sent = (JSON.parse(requestsKey) as [string, Record<string, unknown>][]).map(([operation, variables]) => ({ operation, variables }));
     sendLedgerRequests(active, sent, controller.signal).then(
       (data) => {
         const receivedAt = new Date();
-        answers.set(key, { data, receivedAt });
-        setAnswer({ key, attempt, data, error: null, receivedAt });
+        answers.set(key, { data, receivedAt, asked: askedWhenSent });
+        setAnswer({ key, attempt, data, error: null, receivedAt, asked: askedWhenSent });
       },
       (error: unknown) => {
-        if (!controller.signal.aborted) setAnswer({ key, attempt, data: null, error, receivedAt: null });
+        if (!controller.signal.aborted) setAnswer({ key, attempt, data: null, error, receivedAt: null, asked: askedWhenSent });
       }
     );
     return () => controller.abort();
   }, [active, attempt, key, requestsKey]);
 
   if (answer !== null && answer.key === key && answer.attempt === attempt) {
-    if (answer.error === null) return { data: answer.data, receivedAt: answer.receivedAt, error: null, loading: false, retry };
-    return { data: null, receivedAt: null, error: answer.error, loading: false, retry };
+    if (answer.error === null) return { data: answer.data, receivedAt: answer.receivedAt, error: null, loading: false, retry, askedWith: answer.asked as Asked };
+    return { data: null, receivedAt: null, error: answer.error, loading: false, retry, askedWith: null };
   }
   const remembered = key === null ? undefined : answers.get(key);
-  if (remembered) return { data: remembered.data, receivedAt: remembered.receivedAt, error: null, loading: true, retry };
+  if (remembered) return { data: remembered.data, receivedAt: remembered.receivedAt, error: null, loading: true, retry, askedWith: remembered.asked as Asked };
   const previous = answer !== null && answer.error === null ? answer : null;
-  return { data: previous?.data ?? null, receivedAt: previous?.receivedAt ?? null, error: null, loading: true, retry };
+  return { data: previous?.data ?? null, receivedAt: previous?.receivedAt ?? null, error: null, loading: true, retry, askedWith: previous === null ? null : (previous.asked as Asked) };
 }
 
 /** Asks the active company's ledger one generated GraphQL question, the screen's one request. */

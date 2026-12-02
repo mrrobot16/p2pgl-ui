@@ -179,9 +179,8 @@ function BankingContent() {
         allows("refreshBankAccounts") && { label: `Refresh ${name}'s accounts`, onSelect: () => void refresh(bank) },
         canChoose && { label: `Choose ${name}'s accounts`, onSelect: () => setPanelItemId(bank.itemId) },
         allows("disconnectBank") && { label: `Disconnect ${name}`, onSelect: () => void actions.disconnect(bank, name) },
-        // Plaid refuses a test update to a bank with no webhook URL (SANDBOX_WEBHOOK_INVALID), and `me` lists
-        // updateBankWebhooks only where the node has one (docs/api-gaps.md, me's fireSandboxWebhook).
-        allows("fireSandboxWebhook") && allows("updateBankWebhooks") && { label: `Send ${name} a test update`, onSelect: () => void sandbox.sendTestUpdate(bank) },
+        // `me` lists fireSandboxWebhook only where the node has a webhook URL (gl-node 0.7.0, docs/api-gaps.md item 16).
+        allows("fireSandboxWebhook") && { label: `Send ${name} a test update`, onSelect: () => void sandbox.sendTestUpdate(bank) },
         allows("resetSandboxLogin") && { label: `Make ${name} ask to log in again`, onSelect: () => void sandbox.askForLogin(bank) }
       ];
       return items.filter((item): item is DropdownMenuItem => item !== false);

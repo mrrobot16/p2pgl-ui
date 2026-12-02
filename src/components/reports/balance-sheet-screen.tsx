@@ -65,18 +65,21 @@ function BalanceSheetContent() {
   const searchParameters = useSearchParams();
   const { active } = useCompanies();
   const filters = readStatementFilters(new URLSearchParams(searchParameters.toString()));
-  const { columns, labels: answerLabels, dateLine, compared } = balanceSheetColumns(filters);
+  const query = statementQuery(filters);
+  const asked = { query, ...balanceSheetColumns(filters) };
+  const answer = useLedgerQueries(aliasedRequests(BALANCE_SHEET, asked.columns), asked);
+  // The columns of the answer shown: while new ones load, the last answer stays under its own headings.
+  const shown = answer.askedWith ?? asked;
+  const { columns, labels: answerLabels, dateLine, compared } = shown;
   // A comparison is followed by its change columns, from the two answers of one response.
   const columnLabels = compared ? [...answerLabels, ...CHANGE_COLUMN_LABELS] : answerLabels;
-  const answer = useLedgerQueries(aliasedRequests(BALANCE_SHEET, columns));
   const report = answer.data ? balanceSheetReport(aliasedAnswers<BalanceSheetFiguresFragment>(answer.data)) : null;
   const statementBlocks = report ? balanceSheetBlocks(report) : [];
   const blocks = report && compared ? blocksWithChange(statementBlocks, report.showAddedTotals) : statementBlocks;
   const collapsed = useCollapsedNames();
   // The section drilled into, and the filters it was opened under: a new filter shows the summary again.
   const [drill, setDrill] = useState<{ query: string; sectionKey: string; columnIndex: number } | null>(null);
-  const query = statementQuery(filters);
-  const drilled = drill !== null && drill.query === query && report !== null ? findSectionBlock(blocks, drill.sectionKey) : null;
+  const drilled = drill !== null && drill.query === query && shown.query === query && report !== null ? findSectionBlock(blocks, drill.sectionKey) : null;
   const accountParents = report ? [report.assets, report.liabilities, report.equity].flatMap((section) => parentNames(section.nodes)) : [];
 
   return (
@@ -110,7 +113,7 @@ function BalanceSheetContent() {
             showTotals={report.showAddedTotals}
             collapsedNames={collapsed.names}
             onToggle={collapsed.toggle}
-            onDrill={(sectionKey, columnIndex) => setDrill({ query, sectionKey, columnIndex })}
+            onDrill={(sectionKey, columnIndex) => setDrill({ query: shown.query, sectionKey, columnIndex })}
             drillableColumns={columns.length}
           />
         )}

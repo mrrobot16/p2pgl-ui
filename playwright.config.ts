@@ -13,9 +13,10 @@ const LARGE_BOOKS = /@large-books/;
 //   and components that no built screen shows yet (the rail's flyout, the
 //   All apps sub menu, overlays).
 // - "large-books": the "app" tests tagged @large-books (the 10,000-entry
-//   company), after "app" and "kit" and one at a time. gl-node answers
-//   nothing else while one heavy read runs (docs/api-gaps.md item 18), so
-//   beside the other tests they made those miss their 5-second waits.
+//   company), after "app" and "kit" and one at a time. Since gl-node 0.7.0
+//   a heavy read no longer holds up the node's other requests
+//   (docs/api-gaps.md item 18), but beside the other tests the load still
+//   pushed some of their 5-second waits over (2026-12-02: 5 of 9 runs).
 // - "budgets": the speed budgets (tests/e2e/app/budgets.spec.ts), after the
 //   others and one at a time: they measure one person on a quiet machine,
 //   which the other tests running beside them would not be.
