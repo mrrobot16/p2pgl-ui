@@ -33,6 +33,16 @@ decision on how it works on an append-only ledger.
 In the order the UI would like them (2026-12-02, after 0.7.0). Each item
 keeps its number, so earlier notes still point at it.
 
+**The node's next units** (gl-node session, 2026-12-02): 21, then 20,
+then 12 and 7. The next release also changes `/health`: without a key it
+answers `{"status":"ok","version":"…"}` on every node, loopback
+included (a node can leave the version out, `http.healthShowsVersion:
+false`); with a valid key, everything (heads, peers, version, and new
+`startAt` and `finishedAt`). Nothing changes for the UI: the app's own
+`/health` call (`src/lib/companies/node-endpoint.ts`, telling a node
+that's up from one that isn't) and the test harness only check that it
+answers, and Node status reads the node's health through GraphQL.
+
 - **20. A timed-out read's 408 can't be read by a browser.** 0.7.0 ends
   a read past `http.requestTimeoutSeconds` with HTTP 408, and the UI was
   to say so in its own words, without an immediate *Try again* (the
@@ -51,6 +61,11 @@ keeps its number, so earlier notes still point at it.
   (`{"errors":[{"message":…,"extensions":{"code":"REQUEST_TIMEOUT"}}]}`)
   would help. Until then the UI can't tell a timed-out read from an
   unreachable node, so no 408 message is built.
+  *Planned (gl-node session, 2026-12-02), the unit after 21:* the 408
+  carries the same CORS headers as any other answer, with the body
+  `{"errors":[{"message":…,"extensions":{"code":"REQUEST_TIMEOUT"}}]}`.
+  The UI builds its timeout message on that code once it ships (the
+  part of step 18 still waiting).
 - **21. Restart can leave a company stopped.** Seen in the UI's tests on
   a release build of `v0.7.0` (2026-12-02; a 0.6.0 debug build fails the
   same test, its log not kept): `restartLedger` on a company with its own
@@ -69,6 +84,13 @@ keeps its number, so earlier notes still point at it.
   *Not served*, as it should. Wanted: a restart that waits for the old
   endpoint's sockets to close (or retries the bind briefly) before it
   gives up.
+  *Confirmed (gl-node session, 2026-12-02), the next node unit:* a node
+  bug, seen in their own release run too (`START_FAILED` restarting a
+  company after `ledger accept`): the new endpoint binds before the old
+  one has released its UDP socket. The fix waits for the old endpoint to
+  close and retries the bind briefly before refusing, for
+  `restartLedger`, `acceptLedger` and `ledger accept`. Until then a
+  second `restartLedger` brings the company back (gl-node session).
 - **12 and 7. Several periods from one read of the books.** *Compare to*'s
   *Change ($)* and *Change (%)* take one report from another, and *Display
   columns by* shows a column per week, month, quarter or year. Aliased
@@ -80,8 +102,8 @@ keeps its number, so earlier notes still point at it.
   unit after 0.6.0; until then the UI may subtract figures from one
   response, with the decimal library and never JavaScript numbers: the
   change columns are built (step 13). Still wanted: the periods unit, for
-  a column per period in one field. *Next:* gl-node's first unit after
-  0.7.0 (gl-node session, 2026-12-02).
+  a column per period in one field. *Next:* after 21 and 20 (gl-node
+  session, 2026-12-02).
 - **4. Splitting a bank transaction.** The old *Split* posts one bank line
   against several accounts with their own amounts and memos.
   `ClassifyInput` takes one account. Wanted: `ClassifyInput` with lines

@@ -328,7 +328,8 @@ On gl-node 0.7.0 (`docs/api-gaps.md`, *Shipped in 0.7.0*), out on
     timed-out read (HTTP 408, 0.7.0's request timeout) was to get its own
     message and no immediate *Try again*: **waiting:** the 408 reaches the
     browser without CORS headers, so it can't be told from an unreachable
-    node (`docs/api-gaps.md` item 20). Then the
+    node (`docs/api-gaps.md` item 20; planned by gl-node after item 21,
+    with a `REQUEST_TIMEOUT` code the message is built on). Then the
     0.7.0 screens, in the maintainer's order (2026-12-02): Bank
     Transactions (items 1, 5, 2, 3), then the Transactions list (13), then
     P&L Detail (step 16).
