@@ -313,8 +313,9 @@ the gl-node session says it's out:
     timed-out read (HTTP 408, 0.7.0's request timeout) gets its own
     message and no immediate *Try again*: the node keeps working after the
     408, so the screen suggests a shorter range or pages instead. Then the
-    0.7.0 screens, in an order the maintainer picks: Bank Transactions
-    (items 1, 5, 2, 3), the Transactions list (13), P&L Detail (step 16).
+    0.7.0 screens, in the maintainer's order (2026-12-02): Bank
+    Transactions (items 1, 5, 2, 3), then the Transactions list (13), then
+    P&L Detail (step 16).
 
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in
