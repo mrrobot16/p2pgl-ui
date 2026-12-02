@@ -44,7 +44,8 @@ keeps its number, so earlier notes still point at it.
   unit after 0.6.0; until then the UI may subtract figures from one
   response, with the decimal library and never JavaScript numbers: the
   change columns are built (step 13). Still wanted: the periods unit, for
-  a column per period in one field.
+  a column per period in one field. *Next:* gl-node's first unit after
+  0.7.0 (gl-node session, 2026-12-02).
 - **4. Splitting a bank transaction.** The old *Split* posts one bank line
   against several accounts with their own amounts and memos.
   `ClassifyInput` takes one account. Wanted: `ClassifyInput` with lines
@@ -83,6 +84,16 @@ CHANGELOG, docs), built, tagged `v0.7.0` and published with its binaries
 and installer; the gl-node session says when it's out. It carries 13, 14,
 1, 5, 2, 18, 19 and 3. The UI builds on them once 0.7.0 ships; until then
 each part stays as it is.
+
+**A behaviour change in 0.7.0** (gl-node session, 2026-12-02): the
+request timeout (`http.requestTimeoutSeconds`, 30 s by default) ends a
+long read on time with HTTP 408, where 0.6.0 could answer late. The
+node's work runs on to its end after the 408, so a timed-out heavy read
+isn't retried straight away: it's paged (`registerPage`, `journalPage`
+with `total`) or asked for a smaller range. The first 0.7.0 step gives a
+408 its own message and no immediate *Try again* (`docs/plan.md`, step
+18). The 10,000-entry test company's year should fit within 30 s on a
+release build; measured on 0.7.0.
 
 - **13. A newest-first journal, and its count.** `journal` still lists
   oldest first and says nothing of how many entries match, so the
@@ -184,14 +195,17 @@ each part stays as it is.
   weighs 4,096 at most and is refused whole past it. Beside
   `incomeStatement` (512), the two registers share 3,584: with
   `periodBalance` the multiplier is about 24, so about 7,400 lines per
-  root in one request; past that, page with `total`. *The last unit
-  before 0.7.0 (in review on 2026-12-02):* `RegisterRow.periodBalance`,
+  root in one request; past that, page with `total`. *On main
+  (`e87d784`, 2026-12-02), the last unit before 0.7.0:*
+  `RegisterRow.periodBalance`,
   the account's running sum from `from`: zero just before it, so the
   period's first row carries its own amount, per currency and sorted;
   `where` and the order don't change it; without `from` it equals
   `balance`, which keeps its meaning; with `subaccounts`, each account has
-  its own; `exact` covers both figures. Step 16 is built on
-  `periodBalance`.
+  its own; `exact` covers both figures. A currency with no line since
+  `from` isn't listed in it: a row can have `balance` [EUR, GBP, USD] and
+  `periodBalance` [EUR, USD], so the two are paired by currency, never by
+  position. Step 16 is built on `periodBalance`.
 - **18. One heavy request holds up every other.** Seen in the UI's tests
   (2026-12-01, on a 0.6.0 debug build, node log kept): a `journal` of a
   year on the 10,000-entry test company took 8,208 ms, and a small request

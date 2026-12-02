@@ -296,10 +296,25 @@ On gl-node 0.6.0 (on ledger-node-a, -b and -rogueone, 2026-11-30):
     type filter; opening an account from the bank accounts panel.
 15. **The register** (`register`). Chart of accounts' *View register*,
     Bank transactions' *Go to bank register*.
-16. **P&L Detail.** Chart of accounts' *Run report* for income and expense
-    accounts: `incomeStatement` plus one `register` per account.
+16. **P&L Detail** (`docs/parity/pl-detail.md`). Chart of accounts' *Run
+    report* for income and expense accounts. Moved to gl-node 0.7.0: one
+    request of `incomeStatement` and `register(…, subaccounts: true)` for
+    Income and Expenses, the *Balance* from `periodBalance`.
 17. **Entry metadata.** A `ui-id` on every entry the UI writes (a retry is
     `alreadyExisted`), and the drill-down's *Ref #*.
+
+On gl-node 0.7.0 (`docs/api-gaps.md`, *Done after 0.6.0, for 0.7.0*), once
+the gl-node session says it's out:
+
+18. **Moving to 0.7.0.** A release gl-node built from the `v0.7.0` tag;
+    the client regenerated from its schema; every check and test on it,
+    the speed budgets measured on the release build; item 16's stopgap
+    dropped; the `large-books` project back in `app` if item 18 holds. A
+    timed-out read (HTTP 408, 0.7.0's request timeout) gets its own
+    message and no immediate *Try again*: the node keeps working after the
+    408, so the screen suggests a shorter range or pages instead. Then the
+    0.7.0 screens, in an order the maintainer picks: Bank Transactions
+    (items 1, 5, 2, 3), the Transactions list (13), P&L Detail (step 16).
 
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in

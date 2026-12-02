@@ -6,8 +6,9 @@ the period on one report, a line opens its entry, reached from Standard
 Reports and the tabs, the chart's *Run report* and an *Account* filter.
 The wording below approved by the maintainer (2026-12-01); the
 questions at the end sent to the gl-node session and answered the same
-day. **Not built until gl-node 0.7.0 ships** (the query is on main;
-`periodBalance`, which step 16 is built on, is its next unit).
+day. **Not built until gl-node 0.7.0 ships** (the query and
+`periodBalance`, which step 16 is built on, are on main: `9045b66`,
+`e87d784`).
 
 Old app: `src/components/reports/pl-detail-page.tsx` (its frame, filters,
 *Account* select, account blocks, *Total for*, *Net Operating Income* and
@@ -67,7 +68,10 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       narration), *Split* (the entry's other account, or *-Split-* when it
       has several), *Amount*, *Balance* (the running total within the
       account from the period's start: `periodBalance`, never `balance`,
-      which counts from the account's first entry). Income and expenses shown positive, as on the Profit and
+      which counts from the account's first entry; a currency with no line
+      since the period began isn't in it, so figures are matched by
+      currency, never by place in the list). Income and expenses shown
+      positive, as on the Profit and
       Loss; a refund shows negative. *Transaction type*: **left out**
       (entries have none)
 - [ ] *Needs review* beside the date of an entry flagged `!`, as on the
@@ -108,8 +112,9 @@ Asked 2026-12-01 and answered the same day (`docs/api-gaps.md` item 19):
 
 - [x] **Order:** `oldestFirst: true` works with `subaccounts: true`; rows
       grouped by account in tree order, oldest first within each
-- [x] **Balance from the period's start:** `RegisterRow.periodBalance`,
-      gl-node's next unit, in 0.7.0; `balance` keeps its meaning
+- [x] **Balance from the period's start:** `RegisterRow.periodBalance`
+      (`e87d784`, in 0.7.0); `balance` keeps its meaning; a currency with
+      no line since `from` isn't listed, so pair by currency
 - [x] **Each row's fields:** `account` (new), `otherAccounts`,
       `entryMetadata`, `lineMetadata`, `flag`, `exact`
 - [x] **Size:** 10,000 rows a page at most; a page weighs `max(512, limit
