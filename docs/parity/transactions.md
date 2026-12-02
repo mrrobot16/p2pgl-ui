@@ -3,7 +3,10 @@
 Status: checklist written 2026-11-29, with the maintainer's answers
 (2026-11-29); 6a and 6b built 2026-11-29. 6a is the list and one transaction's detail, read-only; 6b
 is the Journal Entry form, writing. The list loads a date range and shows
-it newest first; it lives at `/app/transactions`, under Accounting.
+it newest first; it lives at `/app/transactions`, under Accounting. On
+gl-node 0.7.0 (`docs/api-gaps.md` item 13; decisions and wording, no new
+words, approved by the maintainer, 2026-12-02): the list pages from gl-node, newest first with its total,
+and the register gets its total too (`docs/parity/register.md`).
 
 Old app: no list of every transaction. Its lists were per account (the
 register, `src/components/bank-register/`) or per type (*Expense
@@ -15,7 +18,10 @@ header (*+ Deposit*, *+ Check*, *+ Journal*, *+ Expense*). QuickBooks:
 `shell-advanced-transactions-search.png` (its columns).
 
 gl-node: `journal(account, from, to, limit, offset)` (oldest first, no
-count), `transaction(txid)`, `appendTransaction(input)` (6b). A
+count), `transaction(txid)`, `appendTransaction(input)` (6b). gl-node
+0.7.0: `journalPage(from, to, newestFirst: true, limit, offset)`
+answering `{ entries total }` from one read, in the order every node
+shares (date, then lamport, then txid). A
 transaction has a date, a flag (`*` complete, `!` needs review), payee,
 narration, tags, links, postings, `enteredBy` and its `txid`; no type,
 status, number or contact (CLAUDE.md).
@@ -38,12 +44,23 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 - [x] *Dates*: the reports' period presets (This year to date, All dates,
       … Custom, From and To) plus *Last 12 months*, the default (QuickBooks'
       *Dates: Last 12 months*); in the address (`reportPeriod`, `from`,
-      `to`), the default left out
+      `to`), the default left out. Kept on 0.7.0 (the maintainer,
+      2026-12-02), though every range now costs the same
 - [x] The range loads whole, from `journal(from, to)` in pages of 10,000
       (gl-node's most; a page costs about 2,000 of a request's 4,096, so one
       to a request, and most ranges are one request), then shows newest first (gl-node lists oldest first with no
       count: `docs/api-gaps.md` item 13). A range open at an end asks from
       `0001-01-01` or to `9999-12-31`
+- [ ] **gl-node 0.7.0:** pages from gl-node instead (the maintainer,
+      2026-12-02): `journalPage(from, to, newestFirst: true, limit: 100,
+      offset)`, a page a request with its `total`, so the first rows show at
+      once whatever the range, *All dates* included. The screen's one
+      request is the first page; *Next*, *Last* and the others each ask for
+      theirs
+- [ ] The filter, typed into: the whole range loads once (pages of 10,000,
+      as before), skeleton rows meanwhile (the maintainer, 2026-12-02);
+      then the matches, newest first, 100 a page; further typing filters at
+      once; cleared, the list is gl-node's pages again
 - [x] *Filter by number, payee, description or account* (text, any case)
       over the loaded range, in the page only (the number since step 17)
 - [x] QuickBooks' *All transactions* type select: **left out** (no types);
@@ -65,8 +82,14 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       pages from several requests, and totals across pages are gl-node's to
       give (CLAUDE.md)
 - [x] Newest first; entries of one day in gl-node's order, reversed
+- [ ] **gl-node 0.7.0:** gl-node's own newest-first order (the order every
+      node shares), no longer turned round in the browser
 - [x] 100 rows a page: *First · Previous · 1 - 100 of N · Next · Last*,
       greyed at the ends
+- [ ] **gl-node 0.7.0:** *N* is gl-node's `total` (with the filter, the
+      matches); *Last* asks for the last page straight away. While a page
+      loads, the page shown stays, dimmed and marked busy (as the reports;
+      the maintainer, 2026-12-02)
 - [x] Selection checkboxes and the *Action* column (*View/Edit*):
       **left out**; a row opens the entry (below); editing never comes (the
       ledger is append-only)
@@ -83,7 +106,7 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       and the `txid`
 - [x] The entry's address: `?txid=…` added to the list's, so it can be
       shared and reloaded; from the address, an entry not in the loaded
-      range comes from `transaction(txid)`; an unknown `txid` says *This
+      range (on 0.7.0: not on the page shown) comes from `transaction(txid)`; an unknown `txid` says *This
       transaction isn't in these books* (one not of 64 hex characters
       without asking gl-node, which would refuse it)
 - [x] Cost and price on a posting: shown after its amount (`{…}`, `@ …`)
@@ -157,6 +180,20 @@ Old app: `journal-form-page.tsx` in the full-screen shell
 - [x] The *Privacy* link to Intuit: **left out**
 
 ## Proof
+
+On gl-node 0.7.0 (to build):
+
+- [ ] bun test: a page's request (newest first, its offset, *Last*'s
+      offset from the total), the pager's words from the total, the filter
+      switching to the whole range and back
+- [ ] Playwright against a 0.7.0 build: the list newest first in
+      gl-node's order with *1 - 100 of N*; *Next* and *Last* each one request,
+      the page dimmed meanwhile; the filter's matches across the whole
+      range; an entry's address off the page; the 10,000-entry company
+      (`@large-books`): *All dates* shows its first page in one request,
+      *1 - 100 of 10,000*. Budget: one request when the screen opens
+
+Built before:
 
 - [x] 6b (2026-11-29). bun test: the old app's checks and the new ones,
       exact decimals, amounts as typed, the currency choices, the reversal
