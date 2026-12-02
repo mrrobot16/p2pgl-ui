@@ -35,7 +35,8 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 
 ## Route and frame
 
-- [ ] `/reports/pl-detail` (the old app's address), in the shared report
+- [ ] `/app/reports/pl-detail` (the old app's `/reports/pl-detail`, under
+      `/app` with every report since 2026-12-02), in the shared report
       frame: *‹ Standard Reports*, the tab row, the title *P&L Detail*, the
       filter row, the report card with *Expand all* / *Collapse all* and
       *Print*
@@ -101,7 +102,7 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 - [ ] Chart of accounts: *Run report* in the *Action* column for income and
       expense accounts, where balance sheet accounts have *View register*
       (QuickBooks), for every key; it opens
-      `/reports/pl-detail?account=<name>` for the Profit and Loss's
+      `/app/reports/pl-detail?account=<name>` for the Profit and Loss's
       default period
 - [ ] The chart's title-row *Run report* (a toast in the old app): **left
       out**

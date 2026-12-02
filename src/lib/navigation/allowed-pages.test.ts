@@ -11,7 +11,7 @@ describe("pageAllowed", () => {
     expect(pageAllowed("/app/transactions", READ)).toBe(true);
     expect(pageAllowed("/app/journal", READ)).toBe(false);
     expect(pageAllowed("/app/journal", WRITE)).toBe(true);
-    expect(pageAllowed("/reports/balance-sheet?at=2026-01-01", READ)).toBe(true);
+    expect(pageAllowed("/app/reports/balance-sheet?at=2026-01-01", READ)).toBe(true);
     expect(pageAllowed("/settings/users", WRITE)).toBe(false);
     expect(pageAllowed("/settings/users", ADMIN)).toBe(true);
   });

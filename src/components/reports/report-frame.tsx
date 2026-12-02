@@ -35,7 +35,7 @@ export function ReportFrame({ report, title, query, filters, companyLabel, dateL
       <header className="header-reports flex flex-col items-start justify-center bg-[var(--color-container-background-secondary)] px-7 py-3">
         <nav aria-label="Breadcrumb" className="mb-2 flex items-center gap-1.5 text-xs text-[var(--color-icon-secondary)]">
           <span aria-hidden="true">‹</span>
-          <Link href="/reports" className="text-[var(--color-link-text)] hover:underline">
+          <Link href="/app/reports" className="text-[var(--color-link-text)] hover:underline">
             Standard Reports
           </Link>
         </nav>

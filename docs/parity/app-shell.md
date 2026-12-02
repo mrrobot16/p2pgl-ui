@@ -57,7 +57,8 @@ screen shows yet, on the development-only UI kit page `/dev/ui-kit`
       circle with an N
 - [x] Square items: 72px tall, 24px icon in a 36px shell, 11px label;
       hover and active shell filled with the nav colour
-- [ ] Reports (`BookOpen`), active on `/reports…`: **step 4**
+- [ ] Reports (`BookOpen`), active on `/app/reports…` (`/reports…` until
+      2026-12-02): **step 4**
 - [x] Accounting (`Landmark`): click goes to its first item; hover (350ms
       intent delay) or keyboard focus opens its flyout; Escape closes and
       returns focus; leaving item and flyout closes. **Fixed on the way:**

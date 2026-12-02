@@ -33,7 +33,7 @@ test("Create company: the name, its ID filled from it, and the name wherever the
   await expect(companyPickerButton(page)).toHaveText(name);
   expect((await readStoredCompanies(page))?.companies.map((company) => company.ledgerName)).toEqual([ledgerName]);
 
-  await page.goto("/reports/trial-balance");
+  await page.goto("/app/reports/trial-balance");
   await expect(page.getByRole("region", { name: "Trial Balance" })).toContainText(name);
 
   await page.goto("/settings/company");

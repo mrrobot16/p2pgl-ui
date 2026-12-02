@@ -6,6 +6,9 @@ Balance (2026-11-27), the Balance Sheet with its period (2026-11-27), the
 Profit and Loss (2026-11-27), *Display columns by*, *Compare to* without
 its change columns, and drill-down (2026-11-28). The change columns
 come in step 13 (ruled 2026-11-30, `docs/api-gaps.md` item 12).
+**Moved to `/app/reports` (the maintainer, 2026-12-02):** every report
+lives under `/app`, in its own report frame, not the All apps frame; the
+old app's `/reports` addresses are dropped (they open the 404 page).
 
 Old app: `src/app/(app)/reports/*`, `src/components/reports/reports-page.tsx`
 (Profit and Loss, Balance Sheet), `trial-balance-page.tsx`,
@@ -21,7 +24,7 @@ screens group and format what it returns.
 Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 **left out:** an old placeholder, **changed:** must differ.
 
-## Standard Reports (`/reports`)
+## Standard Reports (`/app/reports`)
 
 - [x] Title *Standard Reports* (24px semibold), page padding 20px
 - [x] A plain list (max width 576px, row dividers), each row the report's
@@ -32,7 +35,7 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       `register` with sub-accounts (`docs/api-gaps.md` item 19); By Payee,
       A/R & A/P Aging: **waiting:** the store (015). Hidden until then
 - [x] *Reports* on the side rail (`BookOpen`, as the old app), active on
-      every `/reports` page
+      every `/app/reports` page
 - [x] QuickBooks' Standard reports page (collapsible groups, favourite
       stars, a search box, the Custom and Management reports sub-menu):
       **left out** while there are three reports; the old plain list stays
@@ -95,7 +98,7 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 - [x] Every total comes from one answer; figures from two requests are
       never mixed (each column of a columnar report is its own answer)
 
-## Trial Balance (`/reports/trial-balance`)
+## Trial Balance (`/app/reports/trial-balance`)
 
 - [x] *As of* date field, default today, in the URL as `?asOf=`
 - [x] Date line *As of YYYY-MM-DD*
@@ -118,7 +121,7 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 - [x] Clicking an amount: **left out** (the old trial balance's drill does
       nothing)
 
-## Balance Sheet (`/reports/balance-sheet`)
+## Balance Sheet (`/app/reports/balance-sheet`)
 
 - [x] Filters: *Report period* (presets below), *From*, *To*; editing a
       date switches the period to Custom. The balance sheet is as of *To*
@@ -150,7 +153,7 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       start is set (step 13, below)
 - [x] Drill-down from an amount (below)
 
-## Profit and Loss (`/reports/profit-loss`)
+## Profit and Loss (`/app/reports/profit-loss`)
 
 - [ ] Same filters as the Balance Sheet, plus *Accounting method* (Cash /
       Accrual): **waiting:** invoices and bills (015); cash and accrual

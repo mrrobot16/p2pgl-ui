@@ -18,7 +18,7 @@ import { profitAndLossColumns, readStatementFilters, statementQuery } from "@/li
 import { CHANGE_COLUMN_LABELS } from "@/lib/reports/change-columns";
 import { useCollapsedNames } from "@/lib/reports/use-collapsed-names";
 
-const PATH = "/reports/profit-loss";
+const PATH = "/app/reports/profit-loss";
 
 const INCOME_STATEMENT: AliasedField<IncomeStatementFiguresFragment> = {
   operationName: "ProfitAndLossColumns",

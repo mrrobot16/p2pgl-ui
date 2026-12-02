@@ -51,14 +51,14 @@ const SCREENS: Screen[] = [
   },
   {
     name: "standard reports",
-    path: "/reports",
+    path: "/app/reports",
     signedIn: true,
     ready: (page) => page.getByRole("heading", { name: "Standard Reports" }),
     maximumGlNodeRequests: 0
   },
   {
     name: "the profit and loss",
-    path: "/reports/profit-loss",
+    path: "/app/reports/profit-loss",
     signedIn: true,
     largeBooks: true,
     ready: (page) => page.getByRole("cell", { name: "Net Operating Income" }),
@@ -66,7 +66,7 @@ const SCREENS: Screen[] = [
   },
   {
     name: "the balance sheet",
-    path: "/reports/balance-sheet",
+    path: "/app/reports/balance-sheet",
     signedIn: true,
     largeBooks: true,
     ready: (page) => page.getByRole("cell", { name: "Total for Liabilities and Equity" }),
@@ -152,7 +152,7 @@ const SCREENS: Screen[] = [
   },
   {
     name: "the trial balance",
-    path: "/reports/trial-balance",
+    path: "/app/reports/trial-balance",
     signedIn: true,
     largeBooks: true,
     ready: (page) => page.getByRole("cell", { name: "Total", exact: true }),

@@ -14,7 +14,7 @@ export type RailLink = {
  * The rail's plain links above the categories, only those that are backed.
  * Home is hidden until its dashboard is backed (docs/plan.md, question 2).
  */
-export const RAIL_LINKS: RailLink[] = [{ identifier: "reports", label: "Reports", href: "/reports", icon: BookOpen, activePathPrefix: "/reports" }];
+export const RAIL_LINKS: RailLink[] = [{ identifier: "reports", label: "Reports", href: "/app/reports", icon: BookOpen, activePathPrefix: "/app/reports" }];
 
 /** The bottom-pinned Settings link (the old app's), to the first settings page. */
 export const SETTINGS_LINK: RailLink | null = { identifier: "settings", label: "Settings", href: "/settings/users", icon: Settings2, activePathPrefix: "/settings" };

@@ -2,8 +2,8 @@ import { join, normalize } from "node:path";
 
 import { APP_PORT } from "@tests/e2e/settings";
 
-// Serves the static export (`out/`) the way a static host does: `/reports`
-// is `out/reports.html`, `/` is `out/index.html`, anything else is a file or
+// Serves the static export (`out/`) the way a static host does: `/app/reports`
+// is `out/app/reports.html`, `/` is `out/index.html`, anything else is a file or
 // the export's 404 page. Tests run against what ships, not `next dev`.
 const exportDirectory = join(import.meta.dir, "..", "..", "out");
 

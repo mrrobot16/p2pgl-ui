@@ -80,7 +80,7 @@ test.beforeAll(async () => {
 
 test("the trial balance names each figure's currency, one line each, and totals per currency", async ({ page }) => {
   await seedCompanies(page, [company]);
-  const table = await openReport(page, "/reports/trial-balance?asOf=2026-12-31");
+  const table = await openReport(page, "/app/reports/trial-balance?asOf=2026-12-31");
   expect(await rowCells(table, "Bank")).toEqual(["Bank", "$1,150.00", ""]);
   expect(await rowCells(table, "Euro-Bank")).toEqual(["Euro-Bank", "€50.00", ""]);
   expect(await rowCells(table, "Opening-Balances")).toEqual(["Opening-Balances", "", "$1,000.00 | €50.00"]);
@@ -91,7 +91,7 @@ test("the trial balance names each figure's currency, one line each, and totals 
 test("the fiscal year: set on Settings › Company, and the Balance Sheet splits Retained Earnings from Net Income", async ({ page }) => {
   await seedCompanies(page, [company]);
   // Without a start: one Net Income, every year's.
-  let table = await openReport(page, "/reports/balance-sheet?reportPeriod=custom&from=2026-01-01&to=2026-12-31");
+  let table = await openReport(page, "/app/reports/balance-sheet?reportPeriod=custom&from=2026-01-01&to=2026-12-31");
   expect(await rowCells(table, "Net Income")).toEqual(["Net Income", "$150.00"]);
   await expect(table.getByRole("cell", { name: "Retained Earnings", exact: true })).toHaveCount(0);
 
@@ -109,7 +109,7 @@ test("the fiscal year: set on Settings › Company, and the Balance Sheet splits
   await expect(page.getByText("Fiscal year saved")).toBeVisible();
   await expect(info).toContainText("January 1");
 
-  table = await openReport(page, "/reports/balance-sheet?reportPeriod=custom&from=2026-01-01&to=2026-12-31");
+  table = await openReport(page, "/app/reports/balance-sheet?reportPeriod=custom&from=2026-01-01&to=2026-12-31");
   expect(await rowCells(table, "Retained Earnings")).toEqual(["Retained Earnings", "$60.00"]);
   expect(await rowCells(table, "Net Income")).toEqual(["Net Income", "$90.00"]);
   expect(await rowCells(table, "Total for Equity")).toEqual(["Total for Equity", "$1,150.00 | €50.00"]);
@@ -130,7 +130,7 @@ test("Compare to: Change ($) and Change (%) after the two columns, from one requ
   page.on("request", (request) => {
     if (request.method() === "POST" && (request.postData() ?? "").includes("incomeStatement")) asked.push(request.url());
   });
-  let table = await openReport(page, "/reports/profit-loss?reportPeriod=custom&from=2026-01-01&to=2026-12-31&compareTo=previous_year");
+  let table = await openReport(page, "/app/reports/profit-loss?reportPeriod=custom&from=2026-01-01&to=2026-12-31&compareTo=previous_year");
   expect(await table.getByRole("columnheader").allInnerTexts()).toEqual(["Account", "January 1-December 31, 2026", "Previous Year", "Change ($)", "Change (%)"]);
   expect(await rowCells(table, "Sales")).toEqual(["Sales", "$120.00", "$100.00", "$20.00", "20.0%"]);
   expect(await rowCells(table, "Office")).toEqual(["Office", "$30.00", "$40.00", "-$10.00", "-25.0%"]);
@@ -139,7 +139,7 @@ test("Compare to: Change ($) and Change (%) after the two columns, from one requ
   // The change cells aren't links into entries; the two columns are.
   await expect(table.getByRole("row").filter({ hasText: /^Sales/ }).getByRole("button")).toHaveCount(2);
 
-  table = await openReport(page, "/reports/balance-sheet?reportPeriod=custom&from=2026-01-01&to=2026-12-31&compareTo=previous_year");
+  table = await openReport(page, "/app/reports/balance-sheet?reportPeriod=custom&from=2026-01-01&to=2026-12-31&compareTo=previous_year");
   // $1,060 at the end of 2025, $1,150 at the end of 2026: $90, 8.5%.
   expect(await rowCells(table, "Bank")).toEqual(["Bank", "$1,150.00", "$1,060.00", "$90.00", "8.5%"]);
   // Euros only in 2026: against nothing, 100%.

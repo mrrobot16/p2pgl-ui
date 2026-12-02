@@ -72,7 +72,7 @@ test("an entry's number: the list's No., its dialog and the filter; the register
     ["02/04/2026", "JE-1007 Expenses › Office › Supplies", "Shop"]
   ]);
 
-  await page.goto("/reports/profit-loss?reportPeriod=all_dates");
+  await page.goto("/app/reports/profit-loss?reportPeriod=all_dates");
   await page.getByRole("table").getByRole("button", { name: "$43.25: entries for Supplies" }).click();
   const block = page.getByRole("region", { name: "Expenses › Office › Supplies", exact: true });
   await expect.poll(() => rowTexts(block)).toEqual([

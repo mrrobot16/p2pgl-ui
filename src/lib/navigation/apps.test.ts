@@ -50,7 +50,7 @@ describe("activeCategoryIdentifier", () => {
   });
 
   test("pages outside every category have none", () => {
-    expect(activeCategoryIdentifier("/reports/trial-balance", categories)).toBeNull();
+    expect(activeCategoryIdentifier("/app/reports/trial-balance", categories)).toBeNull();
   });
 });
 
@@ -63,14 +63,14 @@ describe("isCurrentItem", () => {
 });
 
 describe("isRailLinkActive", () => {
-  const reports = { identifier: "reports", label: "Reports", href: "/reports", icon: BookOpen, activePathPrefix: "/reports" };
+  const reports = { identifier: "reports", label: "Reports", href: "/app/reports", icon: BookOpen, activePathPrefix: "/app/reports" };
 
   test("the prefix and everything under it", () => {
-    expect(isRailLinkActive(reports, "/reports")).toBe(true);
-    expect(isRailLinkActive(reports, "/reports/trial-balance")).toBe(true);
+    expect(isRailLinkActive(reports, "/app/reports")).toBe(true);
+    expect(isRailLinkActive(reports, "/app/reports/trial-balance")).toBe(true);
   });
 
   test("not a path that merely starts with the same letters", () => {
-    expect(isRailLinkActive(reports, "/reportsx")).toBe(false);
+    expect(isRailLinkActive(reports, "/app/reportsx")).toBe(false);
   });
 });

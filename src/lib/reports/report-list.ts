@@ -18,7 +18,7 @@ export type ReportListItem = {
  * screen is built (nothing on screen is a stub).
  */
 export const BUILT_REPORTS: readonly ReportListItem[] = [
-  { identifier: "profit-and-loss", label: "Profit and Loss", href: "/reports/profit-loss", icon: BarChart2, filters: "period" },
-  { identifier: "balance-sheet", label: "Balance Sheet", href: "/reports/balance-sheet", icon: Scale, filters: "period" },
-  { identifier: "trial-balance", label: "Trial Balance", href: "/reports/trial-balance", icon: ListChecks, filters: "asOf" }
+  { identifier: "profit-and-loss", label: "Profit and Loss", href: "/app/reports/profit-loss", icon: BarChart2, filters: "period" },
+  { identifier: "balance-sheet", label: "Balance Sheet", href: "/app/reports/balance-sheet", icon: Scale, filters: "period" },
+  { identifier: "trial-balance", label: "Trial Balance", href: "/app/reports/trial-balance", icon: ListChecks, filters: "asOf" }
 ];

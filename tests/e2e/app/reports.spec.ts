@@ -55,7 +55,7 @@ function decimalOf(text: string): Big {
 
 async function openTrialBalance(page: Page, query = ""): Promise<Locator> {
   await seedCompanies(page, [seededCompany("small")]);
-  await page.goto(`/reports/trial-balance${query}`);
+  await page.goto(`/app/reports/trial-balance${query}`);
   const table = page.getByRole("table");
   await expect(table.getByRole("row").filter({ hasText: /^Total\b/ }).last()).toBeVisible();
   return table;
@@ -65,12 +65,23 @@ test("the rail's Reports goes to Standard Reports, which lists the built reports
   await seedCompanies(page, [seededCompany("small")]);
   await page.goto("/");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Reports" }).click();
-  await expect(page).toHaveURL(/\/reports$/);
+  await expect(page).toHaveURL(/\/app\/reports$/);
   await expect(page.getByRole("heading", { name: "Standard Reports" })).toBeVisible();
   await expect(page.getByRole("main").getByRole("link")).toHaveText(["Profit and Loss", "Balance Sheet", "Trial Balance"]);
   await page.getByRole("link", { name: "Trial Balance" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Trial Balance" })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Reports" })).toHaveAttribute("aria-current", "page");
+  const rail = page.getByRole("navigation", { name: "Main" });
+  await expect(rail.getByRole("link", { name: "Reports" })).toHaveAttribute("aria-current", "page");
+  // Under /app, but in their own frame: no All apps sub menu, and Accounting isn't the current one.
+  await expect(page.getByRole("navigation", { name: "All apps" })).toHaveCount(0);
+  await expect(rail.getByRole("link", { name: "Accounting" })).not.toHaveAttribute("aria-current", "page");
+});
+
+test("the old app's /reports addresses are gone: the 404 page", async ({ page }) => {
+  await seedCompanies(page, [seededCompany("small")]);
+  await page.goto("/reports/profit-loss");
+  await expect(page.getByRole("heading", { name: "Profit and Loss" })).toHaveCount(0);
+  await expect(page.getByText(/could not be found|404/i).first()).toBeVisible();
 });
 
 test("the trial balance shows each account, nested, with section and parent totals", async ({ page }) => {
@@ -149,7 +160,7 @@ test("a collapsed section shows its total on its heading; Collapse all and Expan
 test("a refused key says so, with Try again and Sign out", async ({ page }) => {
   const company = seededCompany("small");
   await seedCompanies(page, [{ ...company, key: "not-a-real-key" }]);
-  await page.goto("/reports/trial-balance");
+  await page.goto("/app/reports/trial-balance");
   // `me` is refused before the report asks anything.
   await expect(page.getByText("That key isn't accepted for this company.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
@@ -170,7 +181,7 @@ test("printing shows the statement without the controls", async ({ page }) => {
 
 async function openBalanceSheet(page: Page, query = ""): Promise<Locator> {
   await seedCompanies(page, [seededCompany("small")]);
-  await page.goto(`/reports/balance-sheet${query}`);
+  await page.goto(`/app/reports/balance-sheet${query}`);
   const table = page.getByRole("table");
   await expect(table.getByRole("cell", { name: "Total for Liabilities and Equity" })).toBeVisible();
   return table;
@@ -223,7 +234,7 @@ test("the balance sheet's period: a preset, an edited date making it Custom, bot
   await expect(page.getByLabel("To", { exact: true })).toHaveValue("2026-02-28");
   await expect(region.getByText("As of February 28, 2026", { exact: true })).toBeVisible();
   // The Trial Balance tab doesn't take a period.
-  await expect(page.getByRole("navigation", { name: "Reports" }).getByRole("link", { name: "Trial Balance" })).toHaveAttribute("href", "/reports/trial-balance");
+  await expect(page.getByRole("navigation", { name: "Reports" }).getByRole("link", { name: "Trial Balance" })).toHaveAttribute("href", "/app/reports/trial-balance");
 });
 
 test("collapsing Liabilities and Equity shows its total on its heading", async ({ page }) => {
@@ -245,7 +256,7 @@ const YEAR_2026 = "?reportPeriod=custom&from=2026-01-01&to=2026-12-31";
 
 async function openProfitAndLoss(page: Page, query: string): Promise<Locator> {
   await seedCompanies(page, [seededCompany("small")]);
-  await page.goto(`/reports/profit-loss${query}`);
+  await page.goto(`/app/reports/profit-loss${query}`);
   const table = page.getByRole("table");
   await expect(table.getByRole("cell", { name: "Net Income", exact: true })).toBeVisible();
   return table;
@@ -342,7 +353,7 @@ test("the profit and loss by months: a column per month, then gl-node's Total", 
 
 test("the balance sheet by months: each column as of its month's end, with no Total", async ({ page }) => {
   await seedCompanies(page, [seededCompany("small")]);
-  await page.goto(`/reports/balance-sheet?${FIRST_QUARTER}`);
+  await page.goto(`/app/reports/balance-sheet?${FIRST_QUARTER}`);
   const card = page.getByRole("region", { name: "Balance Sheet" });
   const table = card.getByRole("table");
   await expect(table.getByRole("columnheader")).toHaveCount(2);
@@ -378,7 +389,7 @@ test("fourteen columns go to gl-node as two requests, seven reports each", async
   page.on("request", (request) => {
     if (request.url().includes("/ledgers/") && request.method() === "POST") requests.push(request.postData() ?? "");
   });
-  await page.goto(`/reports/profit-loss?${FIRST_QUARTER}&displayColumnsBy=weeks`);
+  await page.goto(`/app/reports/profit-loss?${FIRST_QUARTER}&displayColumnsBy=weeks`);
   const table = page.getByRole("table");
   await expect(table.getByRole("cell", { name: "Net Income", exact: true })).toBeVisible();
   const headers = await table.getByRole("columnheader").allInnerTexts();
@@ -410,7 +421,7 @@ test("the profit and loss compared with the previous period: two columns, then t
 
 test("the balance sheet compared with the previous year, and columns win over a comparison", async ({ page }) => {
   await seedCompanies(page, [seededCompany("small")]);
-  await page.goto(`/reports/balance-sheet?${FIRST_QUARTER}&compareTo=previous_year`);
+  await page.goto(`/app/reports/balance-sheet?${FIRST_QUARTER}&compareTo=previous_year`);
   const table = page.getByRole("table");
   await expect(table.getByRole("columnheader")).toHaveText(["Account", "As of March 31, 2026", "As of March 31, 2025", "Change ($)", "Change (%)"]);
   // Nothing a year before: the whole figure is the change, 100%.
@@ -454,7 +465,7 @@ test("clicking an expense opens the section's entries, with the report's totals,
 
 test("a balance sheet drill-down lists everything up to its date, newest first", async ({ page }) => {
   await seedCompanies(page, [seededCompany("small")]);
-  await page.goto(`/reports/balance-sheet?${FIRST_QUARTER}`);
+  await page.goto(`/app/reports/balance-sheet?${FIRST_QUARTER}`);
   await page.getByRole("table").getByRole("button", { name: "$800.00: entries for Checking" }).click();
   expect(await drillBlock(page, "Assets › Bank › Checking")).toEqual({
     heading: "Assets › Bank › Checking $800.00",
@@ -478,7 +489,7 @@ test("a drill-down from a column covers that column's dates only", async ({ page
 
 test("on 10,000 entries, a section's drill-down asks for its accounts' pages together, seven at most to a request", { tag: "@large-books" }, async ({ page }) => {
   await seedCompanies(page, [seededCompany("large")]);
-  await page.goto("/reports/profit-loss?reportPeriod=all_dates");
+  await page.goto("/app/reports/profit-loss?reportPeriod=all_dates");
   const table = page.getByRole("table");
   await expect(table.getByRole("cell", { name: "Net Income", exact: true })).toBeVisible();
   // The expense accounts with a figure (the generator happens to use seven of its fourteen).

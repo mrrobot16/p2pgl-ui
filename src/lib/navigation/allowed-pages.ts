@@ -7,7 +7,7 @@ import { APP_CATEGORIES, RAIL_LINKS, SETTINGS_GROUPS, SETTINGS_LINK, type AppCat
  * the operator key typed there).
  */
 const PAGE_FIELDS: ReadonlyArray<{ path: string; anyOf: readonly string[]; refusal?: string }> = [
-  { path: "/reports", anyOf: ["trialBalance", "balanceSheet", "incomeStatement"] },
+  { path: "/app/reports", anyOf: ["trialBalance", "balanceSheet", "incomeStatement"] },
   // Any key reads the banks; they're left out only where this node doesn't
   // hold the company's bank feed, so it's the node, not the key.
   { path: "/app/banking", anyOf: ["connectedBanks"], refusal: "Bank connections aren't set up on this node." },

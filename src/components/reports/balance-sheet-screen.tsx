@@ -18,7 +18,7 @@ import { balanceSheetColumns, readStatementFilters, statementQuery } from "@/lib
 import { CHANGE_COLUMN_LABELS } from "@/lib/reports/change-columns";
 import { useCollapsedNames } from "@/lib/reports/use-collapsed-names";
 
-const PATH = "/reports/balance-sheet";
+const PATH = "/app/reports/balance-sheet";
 
 const BALANCE_SHEET: AliasedField<BalanceSheetFiguresFragment> = {
   operationName: "BalanceSheetColumns",

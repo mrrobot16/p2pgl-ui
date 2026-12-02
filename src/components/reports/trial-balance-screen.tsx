@@ -15,7 +15,7 @@ import { isIsoDate, todayIsoDate } from "@/lib/reports/dates";
 import { trialBalanceReport } from "@/lib/reports/trial-balance";
 import { useCollapsedNames } from "@/lib/reports/use-collapsed-names";
 
-const PATH = "/reports/trial-balance";
+const PATH = "/app/reports/trial-balance";
 const COLUMN_LABELS = ["Debit", "Credit"] as const;
 
 export function TrialBalanceScreen() {
