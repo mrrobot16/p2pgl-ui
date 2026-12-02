@@ -97,9 +97,19 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 - [x] Cards, three per row, *Show all N accounts* / *Show fewer accounts*;
       the selected card has the 2px green border. A card: the account's
       name, the bank and `••1234`, *Posted: $y* (the ledger account's
-      balance, `account(name)`), the bank's last sync; *Bank: $x*:
-      **waiting:** the bank's own balance (`docs/api-gaps.md` item 3). Its
-      waiting count: **step 7**
+      balance, `account(name)`), the bank's last sync. Its waiting count:
+      **step 7**
+- [ ] *Bank: $x* (gl-node 0.7.0, `docs/api-gaps.md` item 3; the
+      maintainer, 2026-12-02): `connectedBanks { accounts { currentBalance
+      } }`. Once Plaid has sent one, it leads the card, large (QuickBooks'
+      and the old app's place), with *Posted: $y* small below it; until
+      then the card stays as it is, leading with *Posted*. A credit card's
+      is shown as *Posted* shows it, what's owed positive, so the two lines
+      compare at a glance. Hovering or focusing it says when gl-node read
+      it: *As of 12/01/2026, 3:04 PM, from <Bank>* (`balanceReadAt`; new
+      wording, approved 2026-12-02). `availableBalance` and `balanceUpdatedAt`: **left out**
+      (QuickBooks' card shows neither). No refresh of its own: *Update* and
+      the ▾'s *Refresh <bank>'s accounts* bring new balances
 - [x] A card's pencil (QuickBooks' *Edit account details*): opens the
       mapping panel at that account
 - [x] The selected account is kept in the address (`?account=…`)
