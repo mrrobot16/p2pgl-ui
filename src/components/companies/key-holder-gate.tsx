@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { MeDocument, type MeQuery } from "@/graphql/generated/ledger";
+import { MeDocument, type MeQuery } from "@/graphql/generated/ledger/me";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { keyHolderFrom } from "@/lib/companies/key-holder";
 import { forgetAllCompanies, rememberKeyHolder, useCompanies } from "@/lib/companies/use-companies";

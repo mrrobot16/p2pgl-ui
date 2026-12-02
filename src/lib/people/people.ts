@@ -1,4 +1,4 @@
-import type { AccessListQuery, AccessRole } from "@/graphql/generated/ledger";
+import type { AccessListQuery, AccessRole } from "@/graphql/generated/ledger/people";
 
 export type Person = AccessListQuery["accessList"][number];
 

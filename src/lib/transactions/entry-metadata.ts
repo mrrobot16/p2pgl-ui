@@ -1,4 +1,4 @@
-import type { MetadataInput, TransactionInput } from "@/graphql/generated/ledger";
+import type { MetadataInput, TransactionInput } from "@/graphql/generated/ledger/journal-entry";
 
 /**
  * The keys the UI writes on an entry (its conventions, from gl-node's notes,

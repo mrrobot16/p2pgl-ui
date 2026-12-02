@@ -1,3 +1,5 @@
+import { readdirSync } from "node:fs";
+import { basename } from "node:path";
 import type { CodegenConfig } from "@graphql-codegen/cli";
 
 // The API contract is gl-node's published schema, read from openledger-v2
@@ -25,22 +27,31 @@ const sharedConfig = {
 // inputs, scalars), so the full "typescript" plugin is not needed.
 const plugins = ["typescript-operations", "typed-document-node"];
 
+/**
+ * One generated module per `.graphql` file (its operations and fragments,
+ * `src/graphql/generated/<endpoint>/<file>.ts`), so a page ships only the
+ * operations its screen imports: a module's documents are kept whole by the
+ * bundler, used or not (2026-12-02: one module of every ledger operation
+ * cost each ledger page about 1.5 KB of operations it never sends). No
+ * fragment is shared between files; one that is would have to move with
+ * what uses it.
+ */
+function perFile(endpoint: "ledger" | "node", schemaFile: string): CodegenConfig["generates"] {
+  const folder = `src/graphql/${endpoint}`;
+  return Object.fromEntries(
+    readdirSync(folder)
+      .filter((file) => file.endsWith(".graphql"))
+      .sort()
+      .map((file) => [
+        `src/graphql/generated/${endpoint}/${basename(file, ".graphql")}.ts`,
+        { schema: `${openledgerRepositoryPath}/docs/api/${schemaFile}`, documents: `${folder}/${file}`, plugins, config: sharedConfig }
+      ])
+  );
+}
+
 const config: CodegenConfig = {
   overwrite: true,
-  generates: {
-    "src/graphql/generated/ledger.ts": {
-      schema: `${openledgerRepositoryPath}/docs/api/schema.graphql`,
-      documents: "src/graphql/ledger/**/*.graphql",
-      plugins,
-      config: sharedConfig
-    },
-    "src/graphql/generated/node.ts": {
-      schema: `${openledgerRepositoryPath}/docs/api/node-schema.graphql`,
-      documents: "src/graphql/node/**/*.graphql",
-      plugins,
-      config: sharedConfig
-    }
-  }
+  generates: { ...perFile("ledger", "schema.graphql"), ...perFile("node", "node-schema.graphql") }
 };
 
 export default config;

@@ -1,6 +1,6 @@
 "use client";
 
-import { JournalEntryFragmentDoc, type JournalEntryFragment } from "@/graphql/generated/ledger";
+import { JournalEntryFragmentDoc, type JournalEntryFragment } from "@/graphql/generated/ledger/drill-down";
 import { aliasedAnswers, aliasedRequests, type AliasedField } from "@/lib/gl-node/aliased-requests";
 import { useLedgerLoad, type LedgerLoad } from "@/lib/gl-node/use-ledger-load";
 import type { LedgerRequest } from "@/lib/gl-node/use-ledger-query";

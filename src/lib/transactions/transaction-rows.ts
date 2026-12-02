@@ -1,6 +1,6 @@
 import Big from "big.js";
 
-import type { TransactionEntryFragment } from "@/graphql/generated/ledger";
+import type { TransactionEntryFragment } from "@/graphql/generated/ledger/transactions";
 import { addAmounts, type Amounts } from "@/lib/money/amounts";
 import { entryReference } from "@/lib/transactions/entry-metadata";
 

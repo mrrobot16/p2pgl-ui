@@ -99,7 +99,7 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       name, the bank and `••1234`, *Posted: $y* (the ledger account's
       balance, `account(name)`), the bank's last sync. Its waiting count:
       **step 7**
-- [ ] *Bank: $x* (gl-node 0.7.0, `docs/api-gaps.md` item 3; the
+- [x] *Bank: $x* (gl-node 0.7.0, `docs/api-gaps.md` item 3; the
       maintainer, 2026-12-02): `connectedBanks { accounts { currentBalance
       } }`. Once Plaid has sent one, it leads the card, large (QuickBooks'
       and the old app's place), with *Posted: $y* small below it; until

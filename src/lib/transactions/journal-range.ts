@@ -1,4 +1,4 @@
-import { TransactionEntryFragmentDoc, type TransactionEntryFragment } from "@/graphql/generated/ledger";
+import { TransactionEntryFragmentDoc, type TransactionEntryFragment } from "@/graphql/generated/ledger/transactions";
 import { aliasedAnswers, aliasedRequests, type AliasedField } from "@/lib/gl-node/aliased-requests";
 import type { LedgerSend } from "@/lib/gl-node/use-ledger-load";
 import type { IsoDate } from "@/lib/reports/dates";

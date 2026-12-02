@@ -1,0 +1,98 @@
+import type { DocumentTypeDecoration } from '@graphql-typed-document-node/core';
+/** Internal type. DO NOT USE DIRECTLY. */
+type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
+/** Internal type. DO NOT USE DIRECTLY. */
+export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
+export type TransactionEntryFragment = { txid: string, date: string, flag: string, payee: string | null, narration: string | null, tags: Array<string>, links: Array<string>, enteredBy: string | null, metadata: Array<{ key: string, value: string }>, postings: Array<{ account: string, amount: { number: string, currency: string }, cost: { number: string, currency: string } | null, price: { number: string, currency: string } | null }> };
+
+export type TransactionQueryVariables = Exact<{
+  txid: string;
+}>;
+
+
+export type TransactionQuery = { transaction: { txid: string, date: string, flag: string, payee: string | null, narration: string | null, tags: Array<string>, links: Array<string>, enteredBy: string | null, metadata: Array<{ key: string, value: string }>, postings: Array<{ account: string, amount: { number: string, currency: string }, cost: { number: string, currency: string } | null, price: { number: string, currency: string } | null }> } | null };
+
+export class TypedDocumentString<TResult, TVariables>
+  extends String
+  implements DocumentTypeDecoration<TResult, TVariables>
+{
+  __apiType?: NonNullable<DocumentTypeDecoration<TResult, TVariables>['__apiType']>;
+  private value: string;
+  public __meta__?: Record<string, any> | undefined;
+
+  constructor(value: string, __meta__?: Record<string, any> | undefined) {
+    super(value);
+    this.value = value;
+    this.__meta__ = __meta__;
+  }
+
+  override toString(): string & DocumentTypeDecoration<TResult, TVariables> {
+    return this.value;
+  }
+}
+export const TransactionEntryFragmentDoc = new TypedDocumentString(`
+    fragment TransactionEntry on Transaction {
+  txid
+  date
+  flag
+  payee
+  narration
+  tags
+  links
+  enteredBy
+  metadata {
+    key
+    value
+  }
+  postings {
+    account
+    amount {
+      number
+      currency
+    }
+    cost {
+      number
+      currency
+    }
+    price {
+      number
+      currency
+    }
+  }
+}
+    `, {"fragmentName":"TransactionEntry"}) as unknown as TypedDocumentString<TransactionEntryFragment, unknown>;
+export const TransactionDocument = new TypedDocumentString(`
+    query Transaction($txid: TxId!) {
+  transaction(txid: $txid) {
+    ...TransactionEntry
+  }
+}
+    fragment TransactionEntry on Transaction {
+  txid
+  date
+  flag
+  payee
+  narration
+  tags
+  links
+  enteredBy
+  metadata {
+    key
+    value
+  }
+  postings {
+    account
+    amount {
+      number
+      currency
+    }
+    cost {
+      number
+      currency
+    }
+    price {
+      number
+      currency
+    }
+  }
+}`) as unknown as TypedDocumentString<TransactionQuery, TransactionQueryVariables>;

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { LedgerHealthDocument } from "@/graphql/generated/ledger";
+import { LedgerHealthDocument } from "@/graphql/generated/ledger/health";
 import { GlNodeError, ledgerEndpointUrl, nodeEndpointUrl, normalizeNodeUrl, requestGraphql } from "@/lib/gl-node/client";
 
 const endpoint = { url: "http://127.0.0.1:4000/ledgers/acme/graphql", apiKey: "test-key-0123456789" };

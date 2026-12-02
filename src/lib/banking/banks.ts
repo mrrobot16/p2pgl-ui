@@ -1,5 +1,6 @@
-import type { BankingQuery } from "@/graphql/generated/ledger";
-import { negateAmounts, type Amounts } from "@/lib/money/amounts";
+import type { BankingQuery } from "@/graphql/generated/ledger/banking";
+import { negateAmounts, type Amount, type Amounts } from "@/lib/money/amounts";
+import { formatShortDate, isoDateOf } from "@/lib/reports/dates";
 
 export type ConnectedBank = BankingQuery["connectedBanks"][number];
 export type BankAccount = ConnectedBank["accounts"][number];
@@ -46,9 +47,43 @@ export type BankCard = {
   posted: Amounts;
   /** The currency a zero balance is written in: the ledger account's one currency, when it takes one. */
   zeroCurrency: string | null;
+  /** The bank's own balance as Plaid last gave it, turned as `posted` is (a card's owed positive); null until Plaid has sent one. */
+  bankBalance: Amount | null;
+  /** When gl-node read that balance from Plaid (RFC 3339). */
+  balanceReadAt: string | null;
   lastSyncedAt: string | null;
   needsLogin: boolean;
 };
+
+/** Whether a ledger account is a liability: its balances are shown turned, what's owed positive. */
+function isLiability(ledgerAccount: string): boolean {
+  return /^Liabilities(:|$)/.test(ledgerAccount);
+}
+
+/**
+ * The bank's balance (gl-node's `currentBalance`, in the ledger's sign) as
+ * the card shows it beside *Posted*: a card's or a loan's what's owed,
+ * positive.
+ */
+export function bankBalanceShown(currentBalance: Amount | null, ledgerAccount: string): Amount | null {
+  if (currentBalance === null) return null;
+  return isLiability(ledgerAccount) ? negateAmounts([currentBalance])[0] : currentBalance;
+}
+
+const READ_TIME = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
+
+/**
+ * When the card's bank balance was read, for its hover: `As of 12/01/2026,
+ * 3:04 PM, from First Platypus Bank`, in the browser's time; null without
+ * a time gl-node can read.
+ */
+export function balanceReadText(balanceReadAt: string | null, bankName: string): string | null {
+  if (balanceReadAt === null) return null;
+  const moment = new Date(balanceReadAt);
+  if (Number.isNaN(moment.getTime())) return null;
+  // Some browsers put a narrow no-break space before AM/PM: written as a plain one, as approved.
+  return `As of ${formatShortDate(isoDateOf(moment))}, ${READ_TIME.format(moment).replace(/\u202f/g, " ")}, from ${bankName}`;
+}
 
 /** Each ledger account's balance from the balance sheet's rows, for the cards' Posted figure. */
 export function postedBalances(balanceSheet: BankingQuery["balanceSheet"]): Map<string, Amounts> {
@@ -77,6 +112,8 @@ export function bankCards(banks: readonly ConnectedBank[], balances: ReadonlyMap
           credit: account.type === "credit",
           posted: balances.get(account.ledgerAccount as string) ?? [],
           zeroCurrency: currencies.get(account.ledgerAccount as string)?.length === 1 ? (currencies.get(account.ledgerAccount as string)?.[0] ?? null) : null,
+          bankBalance: bankBalanceShown(account.currentBalance, account.ledgerAccount as string),
+          balanceReadAt: account.balanceReadAt,
           lastSyncedAt: bank.lastSyncedAt,
           needsLogin: needsLogin(bank)
         }))

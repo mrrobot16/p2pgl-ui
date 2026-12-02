@@ -8,7 +8,7 @@ import { ReportDrillDown } from "@/components/reports/report-drill-down";
 import { StatementFilterFields, replaceReportQuery } from "@/components/reports/report-filters";
 import { ReportFrame } from "@/components/reports/report-frame";
 import { ReportTable, blocksWithChange, blockKeys, findSectionBlock, type ReportBlock, type SectionBlock } from "@/components/reports/report-table";
-import { BalanceSheetFiguresFragmentDoc, type BalanceSheetFiguresFragment } from "@/graphql/generated/ledger";
+import { BalanceSheetFiguresFragmentDoc, type BalanceSheetFiguresFragment } from "@/graphql/generated/ledger/balance-sheet";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { aliasedAnswers, aliasedRequests, type AliasedField } from "@/lib/gl-node/aliased-requests";
 import { useLedgerQueries } from "@/lib/gl-node/use-ledger-query";

@@ -7,7 +7,7 @@ import { ReportBody } from "@/components/reports/report-body";
 import { DateFilterField, replaceReportQuery } from "@/components/reports/report-filters";
 import { ReportFrame } from "@/components/reports/report-frame";
 import { Figures, ReportTable, blockKeys, type SectionBlock } from "@/components/reports/report-table";
-import { TrialBalanceDocument } from "@/graphql/generated/ledger";
+import { TrialBalanceDocument } from "@/graphql/generated/ledger/trial-balance";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
 import { parentNames } from "@/lib/reports/account-tree";

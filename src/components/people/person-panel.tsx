@@ -7,7 +7,7 @@ import { InputField } from "@/components/ui/input-field";
 import { RadioGroup } from "@/components/ui/radio-group";
 import { SidePanel } from "@/components/ui/side-panel";
 import { useToast } from "@/components/ui/toast/toast-context";
-import type { AccessRole } from "@/graphql/generated/ledger";
+import type { AccessRole } from "@/graphql/generated/ledger/grant-access";
 import { ROLES, type Person } from "@/lib/people/people";
 
 /** What the panel is open for. */

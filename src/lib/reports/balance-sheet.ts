@@ -1,4 +1,4 @@
-import type { BalanceSheetFiguresFragment } from "@/graphql/generated/ledger";
+import type { BalanceSheetFiguresFragment } from "@/graphql/generated/ledger/balance-sheet";
 import { addAmounts, type Amount } from "@/lib/money/amounts";
 import { linesFromColumns, statementSection, type AccountFigures, type ReportSection } from "@/lib/reports/account-tree";
 

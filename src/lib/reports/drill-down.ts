@@ -1,4 +1,4 @@
-import type { JournalEntryFragment } from "@/graphql/generated/ledger";
+import type { JournalEntryFragment } from "@/graphql/generated/ledger/drill-down";
 import { amountsAreZero, type Amount, type Amounts } from "@/lib/money/amounts";
 import type { AccountTreeNode } from "@/lib/reports/account-tree";
 import { entryReference } from "@/lib/transactions/entry-metadata";

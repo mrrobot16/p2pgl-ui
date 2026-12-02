@@ -13,7 +13,7 @@ import { InputField } from "@/components/ui/input-field";
 import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast/toast-context";
-import { AppendJournalEntryDocument, JournalEntryAccountsDocument, type AppendJournalEntryMutation, type TransactionInput } from "@/graphql/generated/ledger";
+import { AppendJournalEntryDocument, JournalEntryAccountsDocument, type AppendJournalEntryMutation, type TransactionInput } from "@/graphql/generated/ledger/journal-entry";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { sendLedgerRequests, useLedgerQuery } from "@/lib/gl-node/use-ledger-query";

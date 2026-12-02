@@ -140,7 +140,10 @@ decisions behind it are in openledger-v2's
 - `bun run codegen` — regenerate `src/graphql/generated/` from gl-node's two
   schema files (read from `../openledger-v2`, or `OPENLEDGER_V2_PATH`) and
   the `.graphql` operations under `src/graphql/ledger/` and
-  `src/graphql/node/`. The generated files are committed, so a build never
+  `src/graphql/node/`: one module per `.graphql` file
+  (`src/graphql/generated/ledger/banking.ts` from `banking.graphql`), so a
+  page ships only the operations it imports; a fragment is never shared
+  between files. The generated files are committed, so a build never
   needs openledger-v2; never edit them by hand.
 - `bun run lint`, `bun run typecheck`, `bun run test` (unit tests under
   `src/`, with `bun test`).

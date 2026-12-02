@@ -332,7 +332,12 @@ On gl-node 0.7.0 (`docs/api-gaps.md`, *Shipped in 0.7.0*), out on
     with a `REQUEST_TIMEOUT` code the message is built on). Then the
     0.7.0 screens, in the maintainer's order (2026-12-02): Bank
     Transactions (items 1, 5, 2, 3), then the Transactions list (13), then
-    P&L Detail (step 16).
+    P&L Detail (step 16). *Bank Transactions built (2026-12-02,
+    `docs/parity/bank-transactions.md`):* counts per account, Posted from
+    the feed's entries, the Excluded tab with *Undo*, the bank's balance on
+    the cards. With it, the generated client became one module per
+    `.graphql` file, so a page ships only its own operations (every page
+    1.5 to 2.4 KB lighter; Bank transactions 249.2 KB).
 
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in

@@ -57,15 +57,15 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 - [x] Built with the banks (`docs/parity/banks.md`); this step adds each
       card's waiting count (a grey badge) and each selector row's *N
       Transactions* (99+ cap)
-- [ ] Those counts and *Pending (N)* from gl-node's `waitingByAccount`
+- [x] Those counts and *Pending (N)* from gl-node's `waitingByAccount`
       (item 2), exact however long the inbox is, never counted in the
       browser; an account it doesn't list has 0 waiting
-- [ ] The card's *Bank: $x*: `docs/parity/banks.md` (item 3)
+- [x] The card's *Bank: $x*: `docs/parity/banks.md` (item 3)
 
 ## Tabs and toolbar
 
 - [x] Segmented tabs *Pending (N)*, *Posted*
-- [ ] *Excluded* after them (QuickBooks), no count, for a key `me` lets
+- [x] *Excluded* after them (QuickBooks), no count, for a key `me` lets
       read `ignoredBankTransactions`
 - [x] *Add transaction* and its inline form: **left out** (local-only rows
       in the old app; a hand entry belongs to the entry forms or drafts)
@@ -78,7 +78,7 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       admin key.* (new wording). Plaid's sandbox gives a new bank's history
       in waves, so a second Update can still bring some
 - [x] Search (320px) over the description and payee
-- [ ] Search on Excluded too; its date and category filters aren't shown
+- [x] Search on Excluded too; its date and category filters aren't shown
       there (the old app's and QuickBooks' Excluded tab)
 - [x] *Filter by date*: All dates, Last 30 days, This month, This year
       (Pending and Posted)
@@ -100,7 +100,7 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       **changed:** the old app showed newest first (the maintainer,
       2026-11-29: oldest first). A read key, refused the inbox, gets the
       screen's figures in a second request without it
-- [ ] Loading (item 2; the maintainer, 2026-12-02: one request): the
+- [x] Loading (item 2; the maintainer, 2026-12-02: one request): the
       screen's one request brings the inbox's first 1,000, every account's,
       with `waitingByAccount`; when that's the whole inbox, the selected
       account's rows are picked from it and choosing another card asks
@@ -149,7 +149,7 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 
 - [x] Rows: entries of the selected account booked from the feed, newest
       first, loaded when the tab opens
-- [ ] From `journalPage(account, linkPrefix: "plaid-", newestFirst:
+- [x] From `journalPage(account, linkPrefix: "plaid-", newestFirst:
       true)` (item 5; the maintainer, 2026-12-02: all of them): every entry
       the feed booked to the account, newest first as gl-node orders them,
       in pages as large as a request's weight allows, until `total`; no
@@ -172,25 +172,25 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 Item 1, built on gl-node 0.7.0 (the maintainer, 2026-12-02: QuickBooks'
 columns).
 
-- [ ] Rows: `ignoredBankTransactions(itemId, accountId)` for the selected
+- [x] Rows: `ignoredBankTransactions(itemId, accountId)` for the selected
       account, the latest excluded first (gl-node's order), loaded when the
       tab opens, 1,000 a page until `total` (search works over them all;
       the pager shows 50)
-- [ ] Columns (QuickBooks' and the old app's): checkbox, *Date* (the
+- [x] Columns (QuickBooks' and the old app's): checkbox, *Date* (the
       bank's, `MM/DD/YYYY`), *Bank description* (the payee, with the bank's
       description in the small red uppercase line, as Pending), *Amount*
       (signed: money out negative), *Action*: *Undo*. When, by whom and why
       it was excluded (`ignoredAt`, `ignoredBy`, `reason`): **left out**
-- [ ] *Undo*: `restoreBankTransactions` for the row; it goes back to
+- [x] *Undo*: `restoreBankTransactions` for the row; it goes back to
       Pending (the inbox and the counts reload); toast *1 transaction moved
       back to Pending* (the old app's). A refusal shows gl-node's message
       (`BANK_INBOX_FULL`, `BANK_NOT_CONNECTED`, …). Shown where `me` allows
       `restoreBankTransactions`
-- [ ] A row gl-node kept no details of (excluded by a node before 0.7.0;
+- [x] A row gl-node kept no details of (excluded by a node before 0.7.0;
       `transaction` null, refused `NO_DETAILS`): its date, description and
       amount show a dash and it has no *Undo*. gl-node lists those only
       without `accountId`, so an account's tab shouldn't show any
-- [ ] Empty: *No excluded transactions.* (the old app's); loading: skeleton
+- [x] Empty: *No excluded transactions.* (the old app's); loading: skeleton
       rows; failure: the connection message with *Try again*, as Posted
 - [x] *Delete* (local rows in the old app): **left out**
 
@@ -206,7 +206,7 @@ columns).
 - [x] Posted: *Undo* (**waiting:** corrections), *Edit* and *New message*
       (**left out**, disabled in the old app): no selection on Posted until
       *Undo*
-- [ ] Excluded: the same summary; *Undo* (one `restoreBankTransactions`
+- [x] Excluded: the same summary; *Undo* (one `restoreBankTransactions`
       call for up to 200): *N transactions moved back to Pending* (the old
       app's); some refused: *K couldn't be moved back:* and gl-node's
       message; none restored: *Nothing was moved back* with gl-node's
@@ -239,19 +239,21 @@ Approved by the maintainer (2026-12-02).
 
 ## Proof
 
-On gl-node 0.7.0 (to build):
+On gl-node 0.7.0 (built 2026-12-02):
 
-- [ ] bun test: the counts from `waitingByAccount` (an account it doesn't
+- [x] bun test: the counts from `waitingByAccount` (an account it doesn't
       list has 0); the selected account's rows from the first page, and
       when its own pages are needed; the Posted pages until `total`; the
       Excluded rows (a row with no details); the Undo toasts (all, some,
       none)
-- [ ] Playwright against a 0.7.0 build with Plaid's sandbox: a card's
+- [x] Playwright against a 0.7.0 build with Plaid's sandbox: a card's
       count and *Pending (N)* from gl-node; *Exclude* then the Excluded tab
       lists it, *Undo* puts it back in Pending with its count; the
       selection bar's *Undo* on two; Posted lists what the feed booked,
       newest first, and not a hand entry to the same account; a read key
-      sees no Excluded tab. Budget: one request when the screen opens
+      sees no Excluded tab; the card's *Bank: $x* and its hover. Budget:
+      one request when the screen opens; first-load JavaScript 249.2 KB
+      (after the generated client was split per `.graphql` file)
 
 Built before:
 

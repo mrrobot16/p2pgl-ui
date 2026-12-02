@@ -1,14 +1,5 @@
-import {
-  AcceptLedgerDocument,
-  InviteLedgerDocument,
-  JoinLedgerDocument,
-  NodeLedgersDocument,
-  RemoveLedgerDocument,
-  RestartLedgerDocument,
-  type AcceptLedgerMutation,
-  type JoinLedgerMutation,
-  type NodeLedgersQuery
-} from "@/graphql/generated/node";
+import { NodeLedgersDocument, type NodeLedgersQuery } from "@/graphql/generated/node/ledgers";
+import { AcceptLedgerDocument, InviteLedgerDocument, JoinLedgerDocument, RemoveLedgerDocument, RestartLedgerDocument, type AcceptLedgerMutation, type JoinLedgerMutation } from "@/graphql/generated/node/node-companies";
 import { NEW_MESH_PORTS } from "@/lib/companies/create-company";
 import { nodeEndpointUrl, requestGraphql } from "@/lib/gl-node/client";
 

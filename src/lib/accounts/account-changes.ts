@@ -1,6 +1,7 @@
 import Big from "big.js";
 
-import { AppendJournalEntryDocument, OpenAccountDocument } from "@/graphql/generated/ledger";
+import { OpenAccountDocument } from "@/graphql/generated/ledger/accounts";
+import { AppendJournalEntryDocument } from "@/graphql/generated/ledger/journal-entry";
 import { ACCOUNT_METADATA_KEYS, newAccountMetadata, type AccountDetails } from "@/lib/accounts/account-details";
 import { shortName } from "@/lib/accounts/account-messages";
 import { BALANCE_SHEET_ROOTS } from "@/lib/accounts/account-types";

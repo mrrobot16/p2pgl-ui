@@ -1,4 +1,4 @@
-import type { VerifyBooksQuery } from "@/graphql/generated/ledger";
+import type { VerifyBooksQuery } from "@/graphql/generated/ledger/node-status";
 
 export type BooksCheck = VerifyBooksQuery["verify"];
 

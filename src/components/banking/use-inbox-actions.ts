@@ -3,14 +3,7 @@
 import { useState } from "react";
 
 import { useToast } from "@/components/ui/toast/toast-context";
-import {
-  ClassifyBankTransactionsDocument,
-  FetchBankTransactionsDocument,
-  IgnoreBankTransactionsDocument,
-  type ClassifyBankTransactionsMutation,
-  type FetchBankTransactionsMutation,
-  type IgnoreBankTransactionsMutation
-} from "@/graphql/generated/ledger";
+import { ClassifyBankTransactionsDocument, FetchBankTransactionsDocument, IgnoreBankTransactionsDocument, type ClassifyBankTransactionsMutation, type FetchBankTransactionsMutation, type IgnoreBankTransactionsMutation } from "@/graphql/generated/ledger/banking";
 import type { ConnectedBank } from "@/lib/banking/banks";
 import { transactionsWord, type InboxDraft, type InboxEntry } from "@/lib/banking/inbox";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
@@ -18,8 +11,8 @@ import { useCompanies } from "@/lib/companies/use-companies";
 import { GlNodeError } from "@/lib/gl-node/client";
 import { sendLedgerRequests } from "@/lib/gl-node/use-ledger-query";
 
-/** gl-node books or excludes up to this many in one call. */
-const PER_CALL = 200;
+/** gl-node books, excludes or restores up to this many in one call. */
+export const PER_CALL = 200;
 
 /** What a key that isn't an admin's is told when it presses *Update* (fetching is an admin's). */
 export const UPDATE_NEEDS_ADMIN = "Update needs an admin key.";
@@ -62,7 +55,8 @@ export function useInboxDrafts(company: string) {
 /**
  * Posting, excluding and *Update* (docs/parity/bank-transactions.md), each
  * said in a toast. `onChanged` reloads the screen after something went
- * through; `onDone` hears which transactions left the inbox.
+ * through; `onDone` hears which transactions left the inbox. *Undo* on
+ * Excluded is `useRestoreAction`, in the inbox's own code.
  */
 export function useInboxActions(onChanged: () => void, onDone: (transactionIds: string[]) => void) {
   const { active } = useCompanies();

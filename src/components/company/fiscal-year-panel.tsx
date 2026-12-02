@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { SidePanel } from "@/components/ui/side-panel";
-import { SetFiscalYearStartDocument, type SetFiscalYearStartMutation } from "@/graphql/generated/ledger";
+import { SetFiscalYearStartDocument, type SetFiscalYearStartMutation } from "@/graphql/generated/ledger/company-label";
 import { MONTH_NAMES, daysIn, fiscalYearStartValue, withMonth, type FiscalYearStart } from "@/lib/company/fiscal-year";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";

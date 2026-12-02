@@ -1,4 +1,4 @@
-import type { IncomeStatementFiguresFragment } from "@/graphql/generated/ledger";
+import type { IncomeStatementFiguresFragment } from "@/graphql/generated/ledger/profit-and-loss";
 import type { Amount } from "@/lib/money/amounts";
 import { linesFromColumns, statementSection, type ReportSection } from "@/lib/reports/account-tree";
 

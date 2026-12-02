@@ -2,14 +2,7 @@
 
 import { BANKS_NEED_ADMIN } from "@/components/banking/use-bank-actions";
 import { useToast } from "@/components/ui/toast/toast-context";
-import {
-  ConnectSandboxBankDocument,
-  FireSandboxWebhookDocument,
-  ResetSandboxLoginDocument,
-  UpdateBankWebhooksDocument,
-  type ConnectSandboxBankMutation,
-  type UpdateBankWebhooksMutation
-} from "@/graphql/generated/ledger";
+import { ConnectSandboxBankDocument, FireSandboxWebhookDocument, ResetSandboxLoginDocument, UpdateBankWebhooksDocument, type ConnectSandboxBankMutation, type UpdateBankWebhooksMutation } from "@/graphql/generated/ledger/bank-sandbox";
 import { bankName, type ConnectedBank } from "@/lib/banking/banks";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";

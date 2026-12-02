@@ -176,7 +176,8 @@ release build; measured on 0.7.0.
   *Done (`6ea3feb`):* `ignoredBankTransactions(itemId, accountId,
   first, offset)` and `restoreBankTransactions(transactionIds)`; *Undo*
   hidden or disabled where the transaction is null (`NO_DETAILS`) or the
-  bank is disconnected (`BANK_NOT_CONNECTED`).
+  bank is disconnected (`BANK_NOT_CONNECTED`). *Built in the UI
+  (2026-12-02):* the Excluded tab and its *Undo*.
 - **5. The bank feed's entries of an account.** The Posted tab lists what
   was booked from the feed for one account. `journal(link:)` (0.6.0)
   matches one link exactly, and each booked bank transaction has its own
@@ -188,7 +189,8 @@ release build; measured on 0.7.0.
   newest first.
   *Done (`eb674e5`):* `journalPage(account: <mapped account>,
   linkPrefix: "plaid-", newestFirst: true)`; imports carry flag `!`,
-  bookings flag `*`.
+  bookings flag `*`. *Built in the UI (2026-12-02):* the Posted tab reads
+  only the feed's entries.
 - **2. The inbox by bank account.** The account cards and picker show each
   account's waiting count, and the table one account's transactions.
   `bankInbox` filters by bank (`itemId`), not by account. Wanted: an
@@ -197,7 +199,9 @@ release build; measured on 0.7.0.
   *Done (the commit after `eb674e5`):* `bankInbox(accountId:)` for
   one account's table, and `waitingByAccount { itemId accountId waiting }`
   for the cards in the same answer; an account missing from the counts has
-  0 waiting.
+  0 waiting. *Built in the UI (2026-12-02):* the counts from
+  `waitingByAccount`; past the first page, only the selected account's
+  pages are asked for.
 
 - **3. The bank's own balance.** Each account card shows *Bank: $x* beside
   *Posted: $y*. Plaid returns balances; gl-node doesn't pass them on.
@@ -213,7 +217,9 @@ release build; measured on 0.7.0.
   lists accounts with transactions on it, and Plaid's figures may be
   cached), so the card shows `balanceReadAt` and offers *Refresh*
   (`refreshBankAccounts`, admin). All four are null until Plaid has sent
-  one.
+  one. *Built in the UI (2026-12-02):* *Bank: $x* on the cards, when it
+  was read on hover; no refresh on the card (the maintainer: *Update* and
+  the ▾'s *Refresh* bring new balances).
 - **19. P&L Detail in one request.** P&L Detail (step 16) lists every
   line of the income and expense accounts. `register` takes one exact
   account and is weighed like `journal`, so one aliased `register` per

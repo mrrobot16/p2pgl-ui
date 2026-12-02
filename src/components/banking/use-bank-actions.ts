@@ -4,16 +4,7 @@ import type { DocumentTypeDecoration } from "@graphql-typed-document-node/core";
 
 import { requestConfirmation } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast/toast-context";
-import {
-  ConnectBankDocument,
-  CreatePlaidLinkTokenDocument,
-  DisconnectBankDocument,
-  MapBankAccountDocument,
-  RefreshBankAccountsDocument,
-  UnmapBankAccountDocument,
-  type ConnectBankMutation,
-  type CreatePlaidLinkTokenMutation
-} from "@/graphql/generated/ledger";
+import { ConnectBankDocument, CreatePlaidLinkTokenDocument, DisconnectBankDocument, MapBankAccountDocument, RefreshBankAccountsDocument, UnmapBankAccountDocument, type ConnectBankMutation, type CreatePlaidLinkTokenMutation } from "@/graphql/generated/ledger/banking";
 import { mappingChanges, type ConnectedBank, type MappingDraft } from "@/lib/banking/banks";
 import { keepLinkSession, openPlaidLink } from "@/lib/banking/plaid-link";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";

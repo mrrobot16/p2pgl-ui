@@ -1,6 +1,6 @@
 import Big from "big.js";
 
-import type { InboxEntryFiguresFragment } from "@/graphql/generated/ledger";
+import type { InboxEntryFiguresFragment } from "@/graphql/generated/ledger/banking";
 import { addAmounts, type Amount, type Amounts } from "@/lib/money/amounts";
 import { isoDateOf, type IsoDate } from "@/lib/reports/dates";
 
@@ -17,11 +17,9 @@ export function sameBankAccount(entry: Pick<InboxEntry, "itemId" | "accountId">,
   return entry.itemId === card.itemId && entry.accountId === card.accountId;
 }
 
-/** Waiting transactions per bank account (`itemId:accountId`), for the cards' counts. */
-export function waitingCounts(entries: readonly InboxEntry[]): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const entry of entries) counts.set(`${entry.itemId}:${entry.accountId}`, (counts.get(`${entry.itemId}:${entry.accountId}`) ?? 0) + 1);
-  return counts;
+/** Waiting transactions per bank account (`itemId:accountId`), for the cards' counts: gl-node's `waitingByAccount`; an account it doesn't list has none. */
+export function waitingCounts(waiting: readonly { itemId: string; accountId: string; waiting: number }[]): Map<string, number> {
+  return new Map(waiting.map((count) => [`${count.itemId}:${count.accountId}`, count.waiting]));
 }
 
 /** A count as the cards write it: 99 at most, then `99+` (the old app's). */
@@ -90,31 +88,49 @@ export function transactionsWord(count: number): string {
   return count === 1 ? "transaction" : "transactions";
 }
 
+/**
+ * What *Undo* on Excluded says (the old app's words, and gl-node's for a
+ * refusal): how many went back to Pending and how many couldn't, or that
+ * none did; nothing when nothing was answered.
+ */
+export function restoreMessage(restored: number, refusals: readonly string[]): { variant: "success" | "error"; title: string; description?: string } | null {
+  if (restored > 0) {
+    return { variant: "success", title: `${restored} ${transactionsWord(restored)} moved back to Pending`, ...(refusals.length > 0 ? { description: `${refusals.length} couldn't be moved back: ${refusals[0]}` } : {}) };
+  }
+  return refusals.length > 0 ? { variant: "error", title: "Nothing was moved back", description: refusals[0] } : null;
+}
+
 /** A Posted row: an entry booked from the bank feed (its `plaid-` link), as seen from the selected ledger account. */
 export type PostedRow = { txid: string; date: string; texts: (string | null)[]; payee: string | null; description: string | null; amount: Amounts; other: string | null };
 
-type JournalEntry = { txid: string; date: string; payee: string | null; narration: string | null; links: string[]; postings: { account: string; amount: Amount }[] };
+type FeedEntry = { txid: string; date: string; payee: string | null; narration: string | null; postings: { account: string; amount: Amount }[] };
 
 /**
- * The selected account's entries booked from the feed, newest first: its
- * own postings (the bank side) and the account on the other side (null
+ * The selected account's entries booked from the feed, in gl-node's order
+ * (newest first, `journalPage(linkPrefix: "plaid-", newestFirst: true)`):
+ * its own postings (the bank side) and the account on the other side (null
  * when there are several, *Split*).
  */
-export function postedRows(entries: readonly JournalEntry[], ledgerAccount: string): PostedRow[] {
-  return entries
-    .filter((entry) => entry.links.some((link) => link.startsWith("plaid-")))
-    .map((entry) => {
-      const own = entry.postings.filter((posting) => posting.account === ledgerAccount);
-      const others = [...new Set(entry.postings.filter((posting) => posting.account !== ledgerAccount).map((posting) => posting.account))];
-      return {
-        txid: entry.txid,
-        date: entry.date,
-        texts: [entry.payee, entry.narration],
-        payee: entry.payee,
-        description: entry.narration,
-        amount: addAmounts(own.map((posting) => posting.amount)),
-        other: others.length === 1 ? others[0] : null
-      };
-    })
-    .reverse();
+export function postedRows(entries: readonly FeedEntry[], ledgerAccount: string): PostedRow[] {
+  return entries.map((entry) => {
+    const own = entry.postings.filter((posting) => posting.account === ledgerAccount);
+    const others = [...new Set(entry.postings.filter((posting) => posting.account !== ledgerAccount).map((posting) => posting.account))];
+    return {
+      txid: entry.txid,
+      date: entry.date,
+      texts: [entry.payee, entry.narration],
+      payee: entry.payee,
+      description: entry.narration,
+      amount: addAmounts(own.map((posting) => posting.amount)),
+      other: others.length === 1 ? others[0] : null
+    };
+  });
+}
+
+/** An Excluded row: the transaction as it waited, or null when gl-node kept none (no date, description or amount, and no *Undo*). */
+export type ExcludedRow = { transactionId: string; entry: InboxEntry | null; date: string; texts: (string | null)[] };
+
+/** The excluded transactions as the search sees them, in gl-node's order (the latest excluded first). */
+export function excludedRows(excluded: readonly { transactionId: string; transaction: InboxEntry | null }[]): ExcludedRow[] {
+  return excluded.map(({ transactionId, transaction }) => ({ transactionId, entry: transaction, date: transaction?.date ?? "", texts: transaction ? [transaction.payee, transaction.description] : [] }));
 }

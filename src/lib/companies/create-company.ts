@@ -1,5 +1,6 @@
-import { GrantAccessDocument, MeDocument } from "@/graphql/generated/ledger";
-import { AddLedgerDocument } from "@/graphql/generated/node";
+import { GrantAccessDocument } from "@/graphql/generated/ledger/grant-access";
+import { MeDocument } from "@/graphql/generated/ledger/me";
+import { AddLedgerDocument } from "@/graphql/generated/node/add-ledger";
 import { companyInputProblems, hasProblems, labelProblem, makeCompany, type Company, type FieldErrors } from "@/lib/companies/company";
 import { companyWithKeyHolder } from "@/lib/companies/company-store";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";

@@ -10,7 +10,7 @@ import { InputField } from "@/components/ui/input-field";
 import { NumberField } from "@/components/ui/number-field";
 import { Select, type SelectOption } from "@/components/ui/select";
 import { SidePanel } from "@/components/ui/side-panel";
-import { UpdateAccountDocument } from "@/graphql/generated/ledger";
+import { UpdateAccountDocument } from "@/graphql/generated/ledger/accounts";
 import { openNewAccount, type LedgerAsk } from "@/lib/accounts/account-changes";
 import { accountDetails, detailChanges, type AccountDetails, type Metadata } from "@/lib/accounts/account-details";
 import { accountNameProblem, fullAccountName, mostUsedCurrency } from "@/lib/accounts/account-names";

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { IncomeStatementFiguresFragmentDoc } from "@/graphql/generated/ledger";
+import { IncomeStatementFiguresFragmentDoc } from "@/graphql/generated/ledger/profit-and-loss";
 import { FIELDS_PER_REQUEST, aliasedAnswers, aliasedRequests } from "@/lib/gl-node/aliased-requests";
 
 const PROFIT_AND_LOSS = { operationName: "ProfitAndLossColumns", field: "incomeStatement", fragment: IncomeStatementFiguresFragmentDoc, arguments: [{ name: "from", type: "Date!" }, { name: "to", type: "Date!" }] } as const;

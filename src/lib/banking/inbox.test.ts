@@ -2,8 +2,9 @@ import { describe, expect, test } from "bun:test";
 
 import { GlNodeError } from "@/lib/gl-node/client";
 import type { LedgerRequest } from "@/lib/gl-node/use-ledger-query";
-import { bankPage, countText, dateFilterStart, matching, pendingRows, postedRows, selectionSummary, spentAndReceived, waitingCounts, type InboxEntry } from "@/lib/banking/inbox";
+import { bankPage, countText, dateFilterStart, excludedRows, matching, pendingRows, postedRows, restoreMessage, selectionSummary, spentAndReceived, waitingCounts, type InboxEntry } from "@/lib/banking/inbox";
 import { INBOX_PAGE_SIZE, loadBanking } from "@/lib/banking/inbox-load";
+import { FEED_PAGE_SIZE, loadAccountInbox, loadExcluded, loadFeedEntries } from "@/lib/banking/inbox-pages";
 
 const usd = (number: string) => ({ number, currency: "USD" });
 
@@ -12,10 +13,14 @@ function entry(transactionId: string, number: string, extra: Partial<InboxEntry>
 }
 
 describe("the inbox's rows", () => {
-  test("spent and received from the sign; counts per bank account, 99+ at most", () => {
+  test("spent and received from the sign; counts per bank account from gl-node, 99+ at most", () => {
     expect(spentAndReceived(usd("-4.33"))).toEqual({ spent: usd("4.33"), received: null });
     expect(spentAndReceived(usd("500"))).toEqual({ spent: null, received: usd("500") });
-    expect(waitingCounts([entry("a", "-1"), entry("b", "-2"), entry("c", "3", { accountId: "saving" })])).toEqual(new Map([["item:checking", 2], ["item:saving", 1]]));
+    const counts = waitingCounts([
+      { itemId: "item", accountId: "checking", waiting: 1240 },
+      { itemId: "item", accountId: "saving", waiting: 1 }
+    ]);
+    expect([counts.get("item:checking"), counts.get("item:saving"), counts.get("item:card")]).toEqual([1240, 1, undefined]);
     expect([countText(12), countText(100)]).toEqual(["12", "99+"]);
   });
 
@@ -47,17 +52,22 @@ describe("the inbox's rows", () => {
 });
 
 describe("postedRows", () => {
-  test("the account's entries booked from the feed, newest first, with the account on the other side", () => {
-    const booked = (txid: string, date: string, links: string[], others: [string, string][]) => ({
+  test("the feed's entries in gl-node's order (newest first), with the account on the other side, or Split", () => {
+    const booked = (txid: string, date: string, others: [string, string][]) => ({
       txid,
       date,
       payee: "FUN",
       narration: "SparkFun",
-      links,
       postings: [{ account: "Assets:Bank:Checking", amount: usd("-89.4") }, ...others.map(([account, number]) => ({ account, amount: usd(number) }))]
     });
     const rows = postedRows(
-      [booked("first", "2026-09-07", ["plaid-1"], [["Expenses:Office", "89.4"]]), booked("hand", "2026-09-08", [], [["Expenses:Office", "89.4"]]), booked("split", "2026-09-09", ["plaid-2"], [["Expenses:Office", "50"], ["Expenses:Meals", "39.4"]])],
+      [
+        booked("split", "2026-09-09", [
+          ["Expenses:Office", "50"],
+          ["Expenses:Meals", "39.4"]
+        ]),
+        booked("first", "2026-09-07", [["Expenses:Office", "89.4"]])
+      ],
       "Assets:Bank:Checking"
     );
     expect(rows.map((row) => [row.txid, row.other, row.amount])).toEqual([
@@ -67,28 +77,101 @@ describe("postedRows", () => {
   });
 });
 
+describe("Undo on Excluded", () => {
+  test("says how many went back, how many couldn't, or that none did", () => {
+    expect(restoreMessage(1, [])).toEqual({ variant: "success", title: "1 transaction moved back to Pending" });
+    expect(restoreMessage(3, ["The bank inbox is full."])).toEqual({ variant: "success", title: "3 transactions moved back to Pending", description: "1 couldn't be moved back: The bank inbox is full." });
+    expect(restoreMessage(0, ["The bank was disconnected.", "The bank was disconnected."])).toEqual({ variant: "error", title: "Nothing was moved back", description: "The bank was disconnected." });
+    expect(restoreMessage(0, [])).toBeNull();
+  });
+});
+
+describe("excludedRows", () => {
+  test("in gl-node's order; one it kept no details of has nothing to search or show", () => {
+    const rows = excludedRows([
+      { transactionId: "late", transaction: entry("late", "-4.33") },
+      { transactionId: "old", transaction: null }
+    ]);
+    expect(rows.map((row) => [row.transactionId, row.date, row.texts])).toEqual([
+      ["late", "2026-09-08", ["Starbucks", "STARBUCKS 123"]],
+      ["old", "", []]
+    ]);
+    expect(matching(rows, "starbucks", "all").map((row) => row.transactionId)).toEqual(["late"]);
+  });
+});
+
+/** An answer to aliased pages of a list of `total` items: each alias's page from its `offset{n}` variable. */
+function pagesAnswer(request: LedgerRequest, total: number, page: (offset: number, length: number) => unknown) {
+  const answer: Record<string, unknown> = {};
+  for (let index = 0; `offset${index}` in request.variables; index += 1) {
+    const offset = request.variables[`offset${index}`] as number;
+    answer[`field${index}`] = page(offset, Math.max(0, Math.min(INBOX_PAGE_SIZE, total - offset)));
+  }
+  return answer;
+}
+
+describe("one bank account's pages", () => {
+  test("nothing is asked when the screen's first page was the whole inbox", async () => {
+    const send = async (): Promise<unknown[]> => {
+      throw new Error("asked");
+    };
+    expect(await loadAccountInbox(send, "null")).toBeNull();
+  });
+
+  test("an account's waiting transactions: the first page, then the rest together, seven to a request", async () => {
+    const sent: LedgerRequest[][] = [];
+    const total = INBOX_PAGE_SIZE * 8 + 3;
+    const send = async (requests: LedgerRequest[]) => {
+      sent.push(requests);
+      return requests.map((request) => pagesAnswer(request, total, (offset, length) => ({ total, transactions: Array.from({ length }, (unused, position) => entry(String(offset + position), "-1")) })));
+    };
+    const entries = await loadAccountInbox(send, JSON.stringify({ itemId: "item", accountId: "checking" }));
+    expect(entries).toHaveLength(total);
+    expect(sent.map((requests) => requests.length)).toEqual([1, 2]);
+    expect(sent[0][0].variables).toEqual({ itemId0: "item", accountId0: "checking", first0: INBOX_PAGE_SIZE, offset0: 0 });
+  });
+
+  test("an account's excluded transactions, as gl-node lists them", async () => {
+    const send = async (requests: LedgerRequest[]) =>
+      requests.map((request) => {
+        expect(request.operation).toContain("ignoredBankTransactions(itemId: $itemId0, accountId: $accountId0");
+        return pagesAnswer(request, 2, () => ({ total: 2, transactions: [{ transactionId: "a", itemId: "item", transaction: entry("a", "-1") }, { transactionId: "b", itemId: "item", transaction: null }] }));
+      });
+    expect((await loadExcluded(send, JSON.stringify({ itemId: "item", accountId: "checking" }))).map((excluded) => excluded.transactionId)).toEqual(["a", "b"]);
+  });
+
+  test("what the feed booked: a page a request until gl-node's total", async () => {
+    const offsets: number[] = [];
+    const total = FEED_PAGE_SIZE + 2;
+    const send = async (requests: LedgerRequest[]) => {
+      const offset = requests[0].variables.offset as number;
+      offsets.push(offset);
+      expect(requests[0].variables).toMatchObject({ account: "Assets:Bank:Checking", limit: FEED_PAGE_SIZE });
+      const length = Math.min(FEED_PAGE_SIZE, total - offset);
+      return [{ journalPage: { total, entries: Array.from({ length }, (unused, position) => ({ txid: String(offset + position), date: "2026-09-08", payee: null, narration: null, postings: [] })) } }];
+    };
+    expect(await loadFeedEntries(send, "Assets:Bank:Checking")).toHaveLength(total);
+    expect(offsets).toEqual([0, FEED_PAGE_SIZE]);
+  });
+});
+
 describe("loadBanking", () => {
   const figures = { connectedBanks: [], accounts: [], balanceSheet: { exact: true, assets: [], liabilities: [] } };
 
-  test("one request when the inbox fits a page; its other pages, seven to a request, when it doesn't", async () => {
-    const sent: LedgerRequest[] = [];
-    const total = INBOX_PAGE_SIZE * 2 + 5;
-    const send = async (requests: LedgerRequest[]) => {
-      sent.push(...requests);
-      if (requests[0].operation.includes("query BankingWithInbox")) return [{ ...figures, bankInbox: { total, transactions: Array.from({ length: INBOX_PAGE_SIZE }, (unused, index) => entry(String(index), "-1")) } }];
-      return requests.map((request) => {
-        const answer: Record<string, unknown> = {};
-        for (let index = 0; `offset${index}` in request.variables; index += 1) {
-          const offset = request.variables[`offset${index}`] as number;
-          answer[`field${index}`] = { total, transactions: Array.from({ length: Math.min(INBOX_PAGE_SIZE, total - offset) }, (unused, position) => entry(String(offset + position), "-1")) };
-        }
-        return answer;
-      });
-    };
-    const loaded = await loadBanking(send, "2026-11-29");
-    expect(loaded.inbox).toHaveLength(total);
-    expect(loaded.inbox?.at(-1)?.transactionId).toBe(String(total - 1));
-    expect(sent).toHaveLength(2);
+  test("one request, the inbox's first page with gl-node's counts; past a page, still one: the rest is asked per account", async () => {
+    const waiting = [{ itemId: "item", accountId: "checking", waiting: 2 }];
+    for (const total of [2, INBOX_PAGE_SIZE * 2 + 5]) {
+      const sent: LedgerRequest[] = [];
+      const length = Math.min(total, INBOX_PAGE_SIZE);
+      const send = async (requests: LedgerRequest[]) => {
+        sent.push(...requests);
+        return [{ ...figures, bankInbox: { total, waitingByAccount: waiting, transactions: Array.from({ length }, (unused, index) => entry(String(index), "-1")) } }];
+      };
+      const loaded = await loadBanking(send, "2026-11-29");
+      expect(sent).toHaveLength(1);
+      expect(sent[0].operation).toContain("waitingByAccount");
+      expect([loaded.inbox?.entries.length, loaded.inbox?.complete, loaded.inbox?.waiting]).toEqual([length, total === length, waiting]);
+    }
   });
 
   test("a key that may not see the inbox: the screen's figures without it", async () => {

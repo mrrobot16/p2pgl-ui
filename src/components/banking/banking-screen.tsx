@@ -129,7 +129,7 @@ function BankingContent() {
   const banks = answer.data?.connectedBanks ?? [];
   const cards = answer.data ? bankCards(banks, postedBalances(answer.data.balanceSheet), answer.data.accounts) : [];
   const inbox = loaded.data?.inbox ?? null;
-  const counts = inbox ? waitingCounts(inbox) : null;
+  const counts = inbox ? waitingCounts(inbox.waiting) : null;
   // What a waiting transaction can be booked to: the open Income and Expenses accounts, the root beside each.
   const categories = (answer.data?.accounts ?? [])
     .filter((account) => account.closedOn === null && /^(Income|Expenses)(:|$)/.test(account.name))

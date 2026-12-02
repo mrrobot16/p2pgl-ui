@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
-import { TransactionDocument } from "@/graphql/generated/ledger";
+import { TransactionDocument } from "@/graphql/generated/ledger/transactions";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
 import { formatAmount } from "@/lib/money/format-amount";

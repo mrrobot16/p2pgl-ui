@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { NodeStatusDocument, VerifyBooksDocument } from "@/graphql/generated/ledger";
+import { NodeStatusDocument, VerifyBooksDocument } from "@/graphql/generated/ledger/node-status";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { useAllows } from "@/lib/companies/use-key-holder";

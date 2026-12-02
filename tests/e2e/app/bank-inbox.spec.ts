@@ -6,7 +6,8 @@ import { seedCompanies, type TestCompany } from "@tests/e2e/companies";
 // The bank inbox (docs/parity/bank-transactions.md) against Plaid's sandbox:
 // each test has a company of its own with Plaid on, connects the sandbox
 // bank, maps Plaid Checking and fetches its transactions through gl-node,
-// then works the inbox from the page.
+// then works the inbox from the page. On gl-node 0.7.0: counts per account,
+// the feed's own Posted entries, the Excluded tab and the bank's balance.
 
 const SKIP_REASON = "Plaid's sandbox credentials aren't in .env (E2E_PLAID_CLIENT_ID, E2E_PLAID_SECRET)";
 
@@ -62,6 +63,15 @@ test("the inbox lists the account's waiting transactions oldest first; Post book
   await expect(page.getByRole("listitem", { name: "Assets › Bank › Checking" }).getByLabel(`${count} waiting`)).toBeVisible();
   await expect(inbox.getByRole("navigation", { name: "Pages" })).toContainText(`1-${count} of ${count}`);
 
+  // The bank's own balance leads the card, as gl-node read it from Plaid; hovering it says when.
+  const banks = (await askBank(company.writer, "{ connectedBanks { accounts { ledgerAccount currentBalance { number } } } }")).connectedBanks as { accounts: { ledgerAccount: string | null; currentBalance: { number: string } | null }[] }[];
+  const checking = banks[0].accounts.find((account) => account.ledgerAccount === "Assets:Bank:Checking");
+  const card = page.getByRole("listitem", { name: "Assets › Bank › Checking" });
+  const shownBalance = `Bank: $${Number(checking?.currentBalance?.number).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  await expect(card.getByText(shownBalance, { exact: true })).toBeVisible();
+  await expect(card.getByText(/^Posted: /)).toBeVisible();
+  await expect(card.getByRole("tooltip")).toHaveText(/^As of \d{2}\/\d{2}\/\d{4}, \d{1,2}:\d{2} [AP]M, from First Platypus Bank$/);
+
   const waiting = await waitingOnNode(company.writer);
   const rows = inbox.locator("tbody tr");
   await expect(rows).toHaveCount(count);
@@ -81,9 +91,46 @@ test("the inbox lists the account's waiting transactions oldest first; Post book
   expect(booked.links).toEqual([`plaid-${waiting[0].transactionId}`]);
   expect(booked.postings.map((posting) => posting.account).sort()).toEqual(["Assets:Bank:Checking", "Expenses:Office"]);
 
+  // An entry written by hand to the same account isn't the feed's: Posted leaves it out.
+  await askBank(company.writer, 'mutation { appendTransaction(input: { date: "2026-09-10", payee: "Petty", narration: "By hand", postings: [{ account: "Expenses:Office", amount: { number: "5", currency: "USD" } }, { account: "Assets:Bank:Checking", amount: { number: "-5", currency: "USD" } }] }) { txid } }');
   await inbox.getByRole("tab", { name: "Posted" }).click();
   await expect(inbox.locator("tbody tr")).toHaveCount(1);
   await expect(inbox.locator("tbody tr").first()).toContainText("Expenses › Office");
+});
+
+test("Exclude, then Excluded lists it; Undo puts it back in Pending, on its row or for the selection", async ({ page }) => {
+  const { company, count } = await filledCompany("inbox-excluded");
+  const inbox = await openInbox(page, company.writer);
+  const rows = inbox.locator("tbody tr");
+  await expect(rows).toHaveCount(count);
+
+  await rows.first().getByRole("button", { name: /^More actions, / }).click();
+  await page.getByRole("menuitem", { name: "Exclude" }).click();
+  await expect(page.getByText("Transaction excluded")).toBeVisible();
+  const bar = page.getByRole("region", { name: "Selected transactions" });
+  for (const index of [0, 1]) await rows.nth(index).getByRole("checkbox").check();
+  await bar.getByRole("button", { name: "Exclude" }).click();
+  await expect(page.getByText("2 transactions excluded")).toBeVisible();
+  await expect(inbox.getByRole("tab", { name: `Pending (${count - 3})` })).toBeVisible();
+
+  // QuickBooks' columns; the search only, no date or category filter.
+  await inbox.getByRole("tab", { name: "Excluded" }).click();
+  await expect(rows).toHaveCount(3);
+  await expect(inbox.getByRole("columnheader")).toHaveText(["", "Date", "Bank description", "Amount", "Action"]);
+  await expect(inbox.getByLabel("Filter by date")).toHaveCount(0);
+
+  await rows.first().getByRole("button", { name: /^Undo / }).click();
+  await expect(page.getByText("1 transaction moved back to Pending")).toBeVisible();
+  await expect(rows).toHaveCount(2);
+  await expect(inbox.getByRole("tab", { name: `Pending (${count - 2})` })).toBeVisible();
+
+  await inbox.getByRole("checkbox", { name: "Select all on this page" }).check();
+  await expect(bar).toContainText(/^2 (money out |money in )?transactions/);
+  await bar.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByText("2 transactions moved back to Pending")).toBeVisible();
+  await expect(inbox.getByText("No excluded transactions.")).toBeVisible();
+  await expect(inbox.getByRole("tab", { name: `Pending (${count})` })).toBeVisible();
+  expect(((await askBank(company.writer, "{ ignoredBankTransactions { total } }")).ignoredBankTransactions as { total: number }).total).toBe(0);
 });
 
 test("the detail form sends its memo as the narration; search and the category filter narrow the rows", async ({ page }) => {
@@ -154,6 +201,7 @@ test("a write key posts but has no Update; a read key sees the cards but not the
   const { company } = await filledCompany("inbox-roles");
   const writerInbox = await openInbox(page, company.writer);
   await expect(writerInbox.getByRole("button", { name: /^Post/ }).first()).toBeVisible();
+  await expect(writerInbox.getByRole("tab", { name: "Excluded" })).toBeVisible();
   // `me` leaves out what an admin alone may run: Update, Link account and its menu, the cards' pencil.
   await expect(page.getByRole("button", { name: "Update", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Link account" })).toHaveCount(0);
@@ -163,4 +211,6 @@ test("a write key posts but has no Update; a read key sees the cards but not the
   const inbox = await openInbox(reader, company.reader);
   await expect(reader.getByRole("listitem", { name: "Assets › Bank › Checking" })).toBeVisible();
   await expect(inbox.getByRole("alert")).toHaveText("Your key can't do this.");
+  // What was excluded is a write key's to see (`me`).
+  await expect(inbox.getByRole("tab", { name: "Excluded" })).toHaveCount(0);
 });

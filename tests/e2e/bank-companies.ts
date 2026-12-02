@@ -27,7 +27,8 @@ export const BANK_COMPANY_NAMES = [
   "inbox-post",
   "inbox-bulk",
   "inbox-update",
-  "inbox-roles"
+  "inbox-roles",
+  "inbox-excluded"
 ] as const;
 export type BankCompanyName = (typeof BANK_COMPANY_NAMES)[number];
 export type BankTestCompany = { admin: TestCompany; writer: TestCompany; reader: TestCompany };

@@ -1,4 +1,4 @@
-import { MeDocument } from "@/graphql/generated/ledger";
+import { MeDocument } from "@/graphql/generated/ledger/me";
 import { companyInputProblems, hasProblems, makeCompany, type Company, type CompanyInput, type FieldErrors } from "@/lib/companies/company";
 import { connectionErrorMessage, NO_SUCH_COMPANY_MESSAGE } from "@/lib/companies/connection-messages";
 import { companyWithKeyHolder } from "@/lib/companies/company-store";

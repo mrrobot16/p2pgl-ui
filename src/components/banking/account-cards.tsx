@@ -4,7 +4,8 @@ import { ChevronDown, ChevronUp, CreditCard, Landmark, Pencil, RefreshCw, Search
 import { useRef, useState } from "react";
 
 import { useDismiss } from "@/hooks/use-dismiss";
-import type { BankCard } from "@/lib/banking/banks";
+import { Tooltip } from "@/components/ui/tooltip";
+import { balanceReadText, type BankCard } from "@/lib/banking/banks";
 import { countText } from "@/lib/banking/inbox";
 import { formatAmount } from "@/lib/money/format-amount";
 import { formatShortDate, isoDateOf } from "@/lib/reports/dates";
@@ -37,6 +38,22 @@ function syncedOn(lastSyncedAt: string | null): string | null {
   if (lastSyncedAt === null) return null;
   const moment = new Date(lastSyncedAt);
   return Number.isNaN(moment.getTime()) ? null : formatShortDate(isoDateOf(moment));
+}
+
+/** The bank's own balance, leading the card (QuickBooks' *Bank: $47.40*); hovering or focusing it says when gl-node read it. */
+function BankBalance({ card }: { card: BankCard }) {
+  if (card.bankBalance === null) return null;
+  const figure = <span className="text-2xl font-semibold leading-[30px] text-[var(--color-text-global)]">{`Bank: ${formatAmount(card.bankBalance)}`}</span>;
+  const readText = balanceReadText(card.balanceReadAt, card.bankName);
+  if (readText === null) return figure;
+  return (
+    <Tooltip label={readText} side="bottom">
+      {/* Focusable, so the keyboard reaches the time too. */}
+      <span tabIndex={0} className="rounded outline-offset-2">
+        {figure}
+      </span>
+    </Tooltip>
+  );
 }
 
 type AccountCardsProperties = {
@@ -158,7 +175,7 @@ export function AccountCards({ cards, counts, selected, onSelect, onEdit, onLogI
               <li
                 key={`${card.itemId}:${card.accountId}`}
                 aria-label={accountTitle(card.ledgerAccount)}
-                className={`overflow-hidden rounded-lg bg-[var(--color-container-background-primary)] ${isSelected ? "border-2 border-[var(--color-ui-primary)]" : "border border-[var(--color-divider-tertiary)] hover:border-[var(--color-icon-secondary)]"}`}
+                className={`rounded-lg bg-[var(--color-container-background-primary)] ${isSelected ? "border-2 border-[var(--color-ui-primary)]" : "border border-[var(--color-divider-tertiary)] hover:border-[var(--color-icon-secondary)]"}`}
               >
                 <button type="button" onClick={() => onSelect(card)} aria-pressed={isSelected} className="block w-full px-4 pb-1 pt-3 text-left">
                   <span className="flex items-center justify-between gap-3">
@@ -174,22 +191,29 @@ export function AccountCards({ cards, counts, selected, onSelect, onEdit, onLogI
                   <span className="block truncate text-xs text-[var(--color-icon-secondary)]">{`${card.bankName} · ${card.accountLabel}`}</span>
                 </button>
                 <div className="flex items-center justify-between gap-3 px-4">
-                  <p className="text-sm leading-[21px] text-[var(--color-text-primary)]">{`Posted: ${postedText(card)}`}</p>
+                  {card.bankBalance ? <BankBalance card={card} /> : <p className="text-sm leading-[21px] text-[var(--color-text-primary)]">{`Posted: ${postedText(card)}`}</p>}
                   {onEdit ? (
                     <button type="button" onClick={() => onEdit(card)} aria-label={`Edit ${shortName(card.ledgerAccount)}`} className="text-[var(--color-icon-secondary)] hover:text-[var(--color-text-global)]">
                       <Pencil className="h-4 w-4" aria-hidden="true" />
                     </button>
                   ) : null}
                 </div>
-                {synced ? (
-                  <div className="flex items-center justify-end gap-1.5 px-4 pt-1 text-xs text-[var(--color-text-primary)]" title="Last synced">
-                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                    {synced}
+                {/* With the bank's balance leading, Posted sits below it with the last sync beside it (QuickBooks', the old app's). */}
+                {card.bankBalance || synced ? (
+                  <div className={`flex items-center gap-3 px-4 pt-1 text-[var(--color-text-primary)] ${card.bankBalance ? "justify-between" : "justify-end"}`}>
+                    {card.bankBalance ? <p className="text-sm leading-[21px]">{`Posted: ${postedText(card)}`}</p> : null}
+                    {synced ? (
+                      <span className="flex items-center gap-1.5 text-xs" title="Last synced">
+                        <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                        {synced}
+                      </span>
+                    ) : null}
                   </div>
                 ) : null}
                 <div className="pb-3" aria-hidden="true" />
                 {card.needsLogin ? (
-                  <div className="flex items-center justify-between gap-3 border-t border-[var(--color-divider-tertiary)] bg-[var(--color-warning-bg)] px-4 py-2 text-xs text-[var(--color-warning-text)]">
+                  // Rounded itself, not clipped by the card: the bank balance's hover reaches past the card.
+                  <div className="flex items-center justify-between gap-3 rounded-b-[7px] border-t border-[var(--color-divider-tertiary)] bg-[var(--color-warning-bg)] px-4 py-2 text-xs text-[var(--color-warning-text)]">
                     <span>{`${card.bankName} needs you to log in again`}</span>
                     {onLogIn ? (
                       <button type="button" onClick={() => onLogIn(card)} className="shrink-0 font-semibold underline">

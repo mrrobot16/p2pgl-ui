@@ -1,4 +1,4 @@
-import type { MeQuery } from "@/graphql/generated/ledger";
+import type { MeQuery } from "@/graphql/generated/ledger/me";
 
 /**
  * Who a company's key is, as gl-node's `me` said (docs/parity/me.md): kept

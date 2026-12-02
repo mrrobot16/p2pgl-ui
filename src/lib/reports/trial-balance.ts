@@ -1,4 +1,4 @@
-import type { TrialBalanceQuery } from "@/graphql/generated/ledger";
+import type { TrialBalanceQuery } from "@/graphql/generated/ledger/trial-balance";
 import type { Amount } from "@/lib/money/amounts";
 import { buildReportSections, type ReportLine, type ReportSection } from "@/lib/reports/account-tree";
 

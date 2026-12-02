@@ -1,4 +1,4 @@
-import type { ChartOfAccountsQuery } from "@/graphql/generated/ledger";
+import type { ChartOfAccountsQuery } from "@/graphql/generated/ledger/chart-of-accounts";
 import { accountDetails } from "@/lib/accounts/account-details";
 import type { AccountTypeKey } from "@/lib/accounts/account-types";
 import { addAmounts, type Amounts } from "@/lib/money/amounts";

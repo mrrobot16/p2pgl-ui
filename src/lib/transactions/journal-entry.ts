@@ -1,6 +1,6 @@
 import Big from "big.js";
 
-import type { JournalEntryAccountsQuery, TransactionInput } from "@/graphql/generated/ledger";
+import type { JournalEntryAccountsQuery, TransactionInput } from "@/graphql/generated/ledger/journal-entry";
 import { entryReference, journalEntryMetadata, REFERENCE_MAXIMUM_LENGTH, reversalReference } from "@/lib/transactions/entry-metadata";
 import { formatAmount } from "@/lib/money/format-amount";
 import { isIsoDate, isoDateOf, type IsoDate } from "@/lib/reports/dates";

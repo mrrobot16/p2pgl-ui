@@ -13,7 +13,8 @@ import { DropdownMenu, type DropdownMenuItem } from "@/components/ui/dropdown-me
 import { FilterSelect } from "@/components/ui/filter-select";
 import { InputField } from "@/components/ui/input-field";
 import { useToast } from "@/components/ui/toast/toast-context";
-import { ChartOfAccountsDocument, CloseAccountDocument } from "@/graphql/generated/ledger";
+import { CloseAccountDocument } from "@/graphql/generated/ledger/accounts";
+import { ChartOfAccountsDocument } from "@/graphql/generated/ledger/chart-of-accounts";
 import { inactiveRefusal, type LedgerAsk } from "@/lib/accounts/account-changes";
 import { savedMessage, shortName } from "@/lib/accounts/account-messages";
 import { accountDetails } from "@/lib/accounts/account-details";

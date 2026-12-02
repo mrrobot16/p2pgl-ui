@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { bankAccountKind, bankAccountLabel, bankCards, draftsOf, importTargets, mappingChanges, needsLogin, postedBalances, type ConnectedBank } from "@/lib/banking/banks";
+import { balanceReadText, bankAccountKind, bankAccountLabel, bankBalanceShown, bankCards, draftsOf, importTargets, mappingChanges, needsLogin, postedBalances, type ConnectedBank } from "@/lib/banking/banks";
 
 const usd = (number: string) => ({ number, currency: "USD" });
 
@@ -12,9 +12,9 @@ const bank: ConnectedBank = {
   lastErrorCode: null,
   lastNotice: null,
   accounts: [
-    { accountId: "checking", name: "Plaid Checking", mask: "0000", type: "depository", subtype: "checking", ledgerAccount: "Assets:Bank:Checking", importFrom: null },
-    { accountId: "card", name: "Plaid Credit Card", mask: "3333", type: "credit", subtype: "credit card", ledgerAccount: "Liabilities:Card:Visa", importFrom: "2026-01-01" },
-    { accountId: "saving", name: "Plaid Saving", mask: "1111", type: "depository", subtype: "savings", ledgerAccount: null, importFrom: null }
+    { accountId: "checking", name: "Plaid Checking", mask: "0000", type: "depository", subtype: "checking", ledgerAccount: "Assets:Bank:Checking", importFrom: null, currentBalance: usd("110"), balanceReadAt: "2026-12-01T20:04:00Z" },
+    { accountId: "card", name: "Plaid Credit Card", mask: "3333", type: "credit", subtype: "credit card", ledgerAccount: "Liabilities:Card:Visa", importFrom: "2026-01-01", currentBalance: usd("-410"), balanceReadAt: "2026-12-01T20:04:00Z" },
+    { accountId: "saving", name: "Plaid Saving", mask: "1111", type: "depository", subtype: "savings", ledgerAccount: null, importFrom: null, currentBalance: null, balanceReadAt: null }
   ]
 };
 
@@ -55,6 +55,24 @@ describe("bankCards", () => {
     expect(cards[0].posted).toEqual([]);
     expect(cards.map((card) => card.zeroCurrency)).toEqual(["USD", null]);
     expect(cards.every((card) => card.needsLogin)).toBe(true);
+  });
+
+  test("the bank's own balance, a card's owed shown positive as Posted is; none until Plaid has sent one", () => {
+    const cards = bankCards([bank], balances);
+    expect(cards.map((card) => [card.bankBalance, card.balanceReadAt])).toEqual([
+      [usd("110"), "2026-12-01T20:04:00Z"],
+      [usd("410"), "2026-12-01T20:04:00Z"]
+    ]);
+    expect(bankBalanceShown(null, "Assets:Bank:Checking")).toBeNull();
+    expect(bankBalanceShown(usd("-25.50"), "Assets:Bank:Checking")).toEqual(usd("-25.50"));
+    expect(bankBalanceShown(usd("-25.50"), "Liabilities")).toEqual(usd("25.5"));
+  });
+
+  test("when it was read, for its hover, in the browser's time", () => {
+    const read = new Date(2026, 11, 1, 15, 4).toISOString();
+    expect(balanceReadText(read, "First Platypus Bank")).toBe("As of 12/01/2026, 3:04 PM, from First Platypus Bank");
+    expect(balanceReadText(null, "First Platypus Bank")).toBeNull();
+    expect(balanceReadText("not a time", "First Platypus Bank")).toBeNull();
   });
 });
 

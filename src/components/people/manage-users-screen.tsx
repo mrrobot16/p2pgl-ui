@@ -9,14 +9,7 @@ import { requestConfirmation } from "@/components/ui/confirm-dialog";
 import { DropdownMenu, type DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast/toast-context";
-import {
-  AccessListDocument,
-  GrantPersonAccessDocument,
-  RenamePersonDocument,
-  RevokePersonAccessDocument,
-  type GrantPersonAccessMutation,
-  type GrantPersonAccessMutationVariables
-} from "@/graphql/generated/ledger";
+import { AccessListDocument, GrantPersonAccessDocument, RenamePersonDocument, RevokePersonAccessDocument, type GrantPersonAccessMutation, type GrantPersonAccessMutationVariables } from "@/graphql/generated/ledger/people";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { forgetCompany, rememberCompany, rememberKeyHolder, useCompanies } from "@/lib/companies/use-companies";
 import { useAllows } from "@/lib/companies/use-key-holder";
