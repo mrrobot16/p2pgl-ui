@@ -82,8 +82,12 @@ main, and `docs/api/schema.graphql` there has every field). 0.7.0 is cut
 from main once item 19's `periodBalance` is in, then prepared (version,
 CHANGELOG, docs), built, tagged `v0.7.0` and published with its binaries
 and installer; the gl-node session says when it's out. It carries 13, 14,
-1, 5, 2, 18, 19 and 3. The UI builds on them once 0.7.0 ships; until then
-each part stays as it is.
+1, 5, 2, 18, 19 and 3. The UI builds on them once 0.7.0 is on the nodes;
+until then each part stays as it is. The first release build stopped at
+its security audit (2026-12-02: an advisory against curve25519-dalek,
+whose flawed AVX-512 path isn't compiled into gl-node's builds); the fix
+goes through the gate, then the build runs again. No API change: the
+schema on main is 0.7.0's.
 
 **A behaviour change in 0.7.0** (gl-node session, 2026-12-02): the
 request timeout (`http.requestTimeoutSeconds`, 30 s by default) ends a
@@ -196,7 +200,7 @@ release build; measured on 0.7.0.
   `incomeStatement` (512), the two registers share 3,584: with
   `periodBalance` the multiplier is about 24, so about 7,400 lines per
   root in one request; past that, page with `total`. *On main
-  (`e87d784`, 2026-12-02), the last unit before 0.7.0:*
+  (`701b161`, 2026-12-02), the last unit before 0.7.0:*
   `RegisterRow.periodBalance`,
   the account's running sum from `from`: zero just before it, so the
   period's first row carries its own amount, per currency and sorted;

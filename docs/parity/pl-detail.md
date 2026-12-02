@@ -8,7 +8,7 @@ The wording below approved by the maintainer (2026-12-01); the
 questions at the end sent to the gl-node session and answered the same
 day. **Not built until gl-node 0.7.0 ships** (the query and
 `periodBalance`, which step 16 is built on, are on main: `9045b66`,
-`e87d784`).
+`701b161`).
 
 Old app: `src/components/reports/pl-detail-page.tsx` (its frame, filters,
 *Account* select, account blocks, *Total for*, *Net Operating Income* and
@@ -113,7 +113,7 @@ Asked 2026-12-01 and answered the same day (`docs/api-gaps.md` item 19):
 - [x] **Order:** `oldestFirst: true` works with `subaccounts: true`; rows
       grouped by account in tree order, oldest first within each
 - [x] **Balance from the period's start:** `RegisterRow.periodBalance`
-      (`e87d784`, in 0.7.0); `balance` keeps its meaning; a currency with
+      (`701b161`, in 0.7.0); `balance` keeps its meaning; a currency with
       no line since `from` isn't listed, so pair by currency
 - [x] **Each row's fields:** `account` (new), `otherAccounts`,
       `entryMetadata`, `lineMetadata`, `flag`, `exact`
