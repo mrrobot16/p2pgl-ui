@@ -140,6 +140,14 @@ function BankingContent() {
   const panelBank = banks.find((bank) => bank.itemId === panelItemId) ?? null;
   const plaidOff = isPlaidOff(answer.error);
 
+  // One operation to the open company's ledger, refused in gl-node's words (New account, Add to chart of accounts).
+  async function askLedger(operation: string, variables: Record<string, unknown>): Promise<unknown> {
+    if (!active) throw new Error("No company is open.");
+    const [result] = await sendLedgerRequests(active, [{ operation, variables }], new AbortController().signal);
+    return result;
+  }
+  const describe = (error: unknown) => connectionErrorMessage(error, active?.nodeUrl ?? "");
+
   async function busyWhile(work: () => Promise<void>) {
     setBusy(true);
     try {
@@ -287,18 +295,15 @@ function BankingContent() {
           onClose={() => setPanelItemId(null)}
           onSave={(drafts) => actions.saveMappings(panelBank, drafts)}
           onAddAccount={allows("openAccount") ? (type, choose) => setAdding({ type, choose }) : undefined}
+          chart={allows("openAccount") ? { accounts: answer.data.accounts, ask: askLedger, describe, onOpened: answer.retry } : undefined}
         />
       ) : null}
       {adding && answer.data ? (
         <AccountPanel
           mode={{ kind: "new", type: adding.type, detailType: adding.type === "bank" ? "Checking" : "Credit Card" }}
           accounts={answer.data.accounts}
-          ask={async (operation, variables) => {
-            if (!active) throw new Error("No company is open.");
-            const [result] = await sendLedgerRequests(active, [{ operation, variables }], new AbortController().signal);
-            return result;
-          }}
-          describe={(error) => connectionErrorMessage(error, active?.nodeUrl ?? "")}
+          ask={askLedger}
+          describe={describe}
           onClose={() => setAdding(null)}
           onSaved={(fullName) => {
             adding.choose(fullName);

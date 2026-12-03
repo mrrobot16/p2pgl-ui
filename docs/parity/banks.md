@@ -2,7 +2,8 @@
 
 Status: checklist written 2026-11-29, its wording approved; built 2026-11-29.
 Adding a bank's accounts to the chart in one go: checklist written
-2026-12-02 (*Adding a bank's accounts to the chart of accounts*). Built
+2026-12-02 (*Adding a bank's accounts to the chart of accounts*), built
+the same day. Built
 before the bank inbox (`docs/parity/bank-transactions.md`), so the inbox
 can be filled from the app itself (the maintainer, 2026-11-29).
 
@@ -32,7 +33,7 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       tabs and the inbox below them
 - [x] Page header: *Accounting / Bank transactions*, title *Bank
       transactions*
-- [ ] *Update*: **step 7** (`fetchBankTransactions`)
+- [x] *Update*: built in step 7 (`fetchBankTransactions`, `docs/parity/bank-transactions.md`)
 - [x] *Link account* split button (QuickBooks): opens Plaid Link to connect
       a bank; its ▾ lists each connected bank with *Log in again*, *Refresh
       accounts*, *Choose accounts* (the mapping panel) and *Disconnect*
@@ -88,14 +89,14 @@ transactions from* (when connecting) is the model for the date. gl-node
 0.7.0 has what it needs: `openAccount` and `mapBankAccount`. Decisions
 and wording approved by the maintainer (2026-12-02).
 
-- [ ] *Add to chart of accounts* at the top of the accounts panel, for a
+- [x] *Add to chart of accounts* at the top of the accounts panel, for a
       key `me` lets run `openAccount` (an admin's), when the bank has an
       account not matched: it shows a list in the panel's place
-- [ ] The list: heading *Add to chart of accounts*; *Each account ticked
+- [x] The list: heading *Add to chart of accounts*; *Each account ticked
       opens in your chart of accounts and is chosen for Import to. Save
       starts importing.*; every account not matched (not *Import to*
       already, in the chart or in the panel's choices), ticked
-- [ ] Per account: its label (*Plaid Checking ••0000*), its type and detail
+- [x] Per account: its label (*Plaid Checking ••0000*), its type and detail
       type (*Bank · Checking*), and *Name* (Plaid's name, editable) with the
       full name it makes under the root (*Assets › Plaid-Checking*), as
       *New account* makes names (`nameSegment`). A name already taken (closed
@@ -104,7 +105,7 @@ and wording approved by the maintainer (2026-12-02).
       empty, says the *New account* form's words: *Enter the account's
       name.*, *Use letters or digits in the name.*, *There's already an
       account named …*
-- [ ] Types from Plaid's (the chart's own types and detail types):
+- [x] Types from Plaid's (the chart's own types and detail types):
       depository checking, savings, money market → *Bank* with *Checking*,
       *Savings*, *Money Market*; another depository → *Bank*, *Checking*;
       credit → *Credit Card*; loan → *Long Term Liabilities*, *Notes
@@ -112,23 +113,30 @@ and wording approved by the maintainer (2026-12-02).
       *Investments - Other*; other → *Other Current Assets*, *Other Current
       Assets*. Each account's metadata as *New account* writes it (`ui-id`,
       `ui-type`, `ui-detail-type`)
-- [ ] *Get transactions from*: *This year (January 1, 2026)* (the default),
+- [x] *Get transactions from*: *This year (January 1, 2026)* (the default),
       *Last year (January 1, 2025)*, *Today*, *Custom date* with a date:
       the accounts open on that day, and *Import from* stays empty (gl-node
       imports from the day the account opened)
-- [ ] Currency: the one Plaid gives with the account's balance, else the
+- [x] Currency: the one Plaid gives with the account's balance, else the
       company's most used (`mostUsedCurrency`)
-- [ ] *Cancel* goes back to the panel; *Add 4 accounts* (*Add 1 account*)
+- [x] *Cancel* goes back to the panel; *Add 4 accounts* (*Add 1 account*)
       opens each ticked account (`openAccount`), then fills its row's *Import
       to*; the panel is back, and its *Save* starts importing. Toast *4
       accounts added to your chart of accounts*; some refused: *3 accounts
       added to your chart of accounts*, *Plaid Saving wasn't: <gl-node's
-      message>*, those left unticked in the list to try again
-- [ ] Proof: bun test, the types and detail types from Plaid's, the names
+      message>*; those refused stay in the list, to try again
+- [x] Proof: bun test, the types and detail types from Plaid's, the names
       and the mask on a taken one, the dates of *Get transactions from*;
       Playwright with Plaid's sandbox: connect, *Add to chart of accounts*,
       the accounts in the chart with their types, *Save*, then their
-      transactions in the inbox; a write key sees no button
+      transactions in the inbox; a write key sees no button. Built
+      2026-12-02: bun test (`bank-to-chart.test.ts`) as listed;
+      Playwright on Plaid's sandbox, one account matched beforehand left
+      out, two of the rest added (one renamed, from last year), each
+      opened on that day with its type and detail type, matched, and on a
+      card after *Save*. A write key can't open the panel at all (no
+      *Choose accounts*), so it can't reach the button. Budget: Bank
+      transactions 249.3 KB, the list's code in the panel's own file
 
 ## Disconnecting
 

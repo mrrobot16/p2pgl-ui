@@ -14,13 +14,16 @@ type FilterSelectProperties = {
   label: string;
   className?: string;
   disabled?: boolean;
+  /** For a visible <label> elsewhere (a form's field, not a toolbar's filter). */
+  id?: string;
 };
 
 /** A bordered native select with a chevron: the list screens' toolbar filters. */
-export function FilterSelect({ value, onChange, children, icon: Icon, label, className, disabled = false }: FilterSelectProperties) {
+export function FilterSelect({ value, onChange, children, icon: Icon, label, className, disabled = false, id }: FilterSelectProperties) {
   return (
     <div className={`relative ${className ?? ""}`}>
       <select
+        id={id}
         aria-label={label}
         value={value}
         disabled={disabled}

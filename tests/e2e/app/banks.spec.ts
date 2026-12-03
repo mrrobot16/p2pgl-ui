@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { SANDBOX_INSTITUTION_NAME, askBank, bankCompany, type BankCompanyName, type BankTestCompany } from "@tests/e2e/bank-companies";
+import { SANDBOX_INSTITUTION_NAME, askBank, bankCompany, fillInbox, type BankCompanyName, type BankTestCompany } from "@tests/e2e/bank-companies";
 import { seedCompanies, type TestCompany } from "@tests/e2e/companies";
 import { seededCompany } from "@tests/e2e/seeded-books";
 
@@ -111,6 +111,64 @@ test("choosing a connected bank's accounts gives a card each; Stop importing tak
   await panel.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("listitem", { name: "Assets › Bank › Checking" })).toHaveCount(0);
   expect((await banksOnNode(company.admin))[0].accounts.find((account) => account.name === "Plaid Checking")?.ledgerAccount).toBeNull();
+});
+
+test("Add to chart of accounts opens the bank's accounts in the chart and chooses them; Save starts importing", async ({ page }) => {
+  const company = companyFor("bank-chart");
+  const bank = await connectSandboxBank(company);
+  // One already matched stays out of the list.
+  await mapAccount(company, bank, "Plaid Saving", "Assets:Bank:Savings");
+  await openBanking(page, company.admin);
+  await page.getByRole("button", { name: "Edit Savings" }).click();
+  const panel = page.getByRole("dialog", { name: `${SANDBOX_INSTITUTION_NAME} accounts` });
+  await panel.getByRole("button", { name: "Add to chart of accounts" }).click();
+
+  const list = panel.getByRole("region", { name: "Add to chart of accounts" });
+  await expect(list.getByRole("listitem")).toHaveCount(bank.accounts.length - 1);
+  await expect(list.getByRole("listitem", { name: "Plaid Saving ••1111" })).toHaveCount(0);
+  const checking = list.getByRole("listitem", { name: "Plaid Checking ••0000" });
+  await expect(checking).toContainText("Bank · Checking");
+  await expect(checking).toContainText("Assets › Plaid-Checking");
+  await expect(list.getByRole("listitem", { name: "Plaid Credit Card ••3333" })).toContainText("Credit Card · Credit Card");
+  await expect(list.getByRole("listitem", { name: "Plaid Credit Card ••3333" })).toContainText("Liabilities › Plaid-Credit-Card");
+
+  // Two of them, one renamed, their transactions from last year.
+  for (const box of await list.getByRole("checkbox").all()) await box.uncheck();
+  await list.getByRole("checkbox", { name: "Plaid Checking ••0000" }).check();
+  await list.getByRole("checkbox", { name: "Plaid Credit Card ••3333" }).check();
+  await checking.getByLabel("Name, Plaid Checking ••0000").fill("Operating");
+  await expect(checking).toContainText("Assets › Operating");
+  await panel.getByLabel("Get transactions from").selectOption("last_year");
+  await panel.getByRole("button", { name: "Add 2 accounts" }).click();
+  await expect(page.getByText("2 accounts added to your chart of accounts")).toBeVisible();
+  await expect(list).toHaveCount(0);
+  await panel.getByRole("button", { name: "Save" }).click();
+  await expect(panel).toHaveCount(0);
+
+  const lastYear = `${new Date().getFullYear() - 1}-01-01`;
+  const accounts = (await askBank(company.admin, "{ accounts { name openedOn metadata { key value } } }")).accounts as { name: string; openedOn: string; metadata: { key: string; value: string }[] }[];
+  // The keys the app writes (gl-node adds its own, such as entered-by).
+  const details = (name: string) => {
+    const account = accounts.find((each) => each.name === name);
+    const metadata = Object.fromEntries((account?.metadata ?? []).map((entry) => [entry.key, entry.value]));
+    return [account?.openedOn, metadata["ui-type"], metadata["ui-detail-type"]];
+  };
+  expect(details("Assets:Operating")).toEqual([lastYear, "bank", "Checking"]);
+  expect(details("Liabilities:Plaid-Credit-Card")).toEqual([lastYear, "credit-card", "Credit Card"]);
+  const [connected] = await banksOnNode(company.admin);
+  expect(connected.accounts.filter((account) => account.ledgerAccount !== null).map((account) => [account.name, account.ledgerAccount])).toEqual([
+    ["Plaid Checking", "Assets:Operating"],
+    ["Plaid Saving", "Assets:Bank:Savings"],
+    ["Plaid Credit Card", "Liabilities:Plaid-Credit-Card"]
+  ]);
+  await expect(page.getByRole("listitem", { name: "Assets › Operating" })).toBeVisible();
+
+  // Save started importing: the bank's transactions since last year wait for the new account.
+  await fillInbox(company, bank);
+  const waiting = ((await askBank(company.admin, "{ bankInbox(first: 1000) { transactions { ledgerAccount } } }")).bankInbox as { transactions: { ledgerAccount: string | null }[] }).transactions;
+  expect(waiting.filter((transaction) => transaction.ledgerAccount === "Assets:Operating").length).toBeGreaterThan(0);
+  await page.reload();
+  await expect(page.getByRole("listitem", { name: "Assets › Operating" }).getByLabel(/^[1-9]\d* waiting$/)).toBeVisible();
 });
 
 test("Refresh accounts keeps the accounts chosen and opens the panel", async ({ page }) => {
