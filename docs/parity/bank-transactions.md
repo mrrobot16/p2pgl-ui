@@ -133,6 +133,19 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       (a choice kept from before) says *Coding Services opens on
       12/02/2026, after this transaction (09/07/2026).* in place of
       gl-node's *Validation: Account … not open at …*
+- [ ] **waiting:** `openAccountEarlier` in a gl-node release (a135d30;
+      the maintainer, 2026-12-02, wording approved). Once it ships, an
+      account that opens after the row's date can be chosen (when the
+      key's `allowedFields` has `openAccountEarlier`; otherwise it stays
+      greyed), still with *Opens 12/02/2026*. Choosing it asks, in a
+      confirm dialog titled *Open Coding Services earlier?*: *Coding
+      Services opens on 12/02/2026, after this transaction (09/07/2026).*,
+      with *Cancel* and *Open from 01/03/2026*. The date is the oldest of
+      the bank account's rows on *For review*, or this row's if older, so
+      one call covers the feed. *Open from …* calls `openAccountEarlier`,
+      then the account is chosen; `OPEN_NOT_EARLIER` counts as done;
+      `CLOSED_BEFORE_OPENED` shows gl-node's message and nothing is
+      chosen. A refusal for a kept choice offers the same button
 - [ ] Category suggestions and the new-vendor marker: **waiting:** bank
       rules and suggestions
 - [x] *Post*: `classifyBankTransactions` with the account and the memo as

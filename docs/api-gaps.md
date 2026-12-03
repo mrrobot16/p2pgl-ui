@@ -35,7 +35,20 @@ decision on how it works on an append-only ledger.
   meaning (no entry, balance assertion or close on the account is
   affected), e.g. `reopenAccount(name, date)`. New income and expense
   accounts now open on January 1, 1970 (`docs/parity/chart-of-accounts.md`),
-  so this is for accounts already made
+  so this is for accounts already made.
+  *Decided and built (gl-node session, 2026-12-02; 011 unit 3c, a135d30;
+  not yet in a release):* `openAccountEarlier(name: String!, date: Date!):
+  Boolean!`, a WRITE field listed in `me { allowedFields }`. It writes a
+  second `open` of the account dated `date`, with the currencies of its
+  first; nothing already written changes, and `accounts { openedOn }`
+  returns the new date. The account's `ui-` keys stay; its `entered-by`
+  names whoever called it. Refusals, none of which writes anything:
+  `OPEN_NOT_EARLIER` (`date` on or after the current opening: already
+  open early enough, not a failure), `NO_SUCH_ACCOUNT`,
+  `INVALID_ACCOUNT_NAME`, `CLOSED_BEFORE_OPENED` (a close dated before
+  the opening: the user needs another account), `DATE_OUT_OF_RANGE`,
+  `RESOURCE_LIMIT_EXCEEDED`. `openAccount` is unchanged
+  (`ACCOUNT_ALREADY_OPEN`). The UI builds on it once it's in a release
 
 ## Blocked: needs an endpoint
 
@@ -73,8 +86,13 @@ answers, and Node status reads the node's health through GraphQL.
   *Planned (gl-node session, 2026-12-02), the unit after 21:* the 408
   carries the same CORS headers as any other answer, with the body
   `{"errors":[{"message":…,"extensions":{"code":"REQUEST_TIMEOUT"}}]}`.
-  The UI builds its timeout message on that code once it ships (the
-  part of step 18 still waiting).
+  *Built (gl-node session, 2026-12-02; aaeb76c, not yet in a release):*
+  the answer is now **504**, not 408 (browsers silently resend a request
+  answered 408, a POST included, and never a 504), with the CORS headers
+  and that body. The work may still be running and a write may still
+  land, so on `REQUEST_TIMEOUT` the UI re-reads before offering a retry
+  and never retries by itself. It builds its timeout message on that
+  code once it's in a release (the part of step 18 still waiting).
 - **21. Restart can leave a company stopped.** Seen in the UI's tests on
   a release build of `v0.7.0` (2026-12-02; a 0.6.0 debug build fails the
   same test, its log not kept): `restartLedger` on a company with its own

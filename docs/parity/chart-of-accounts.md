@@ -185,6 +185,9 @@ key: `bank`, `credit-card`, …), `ui-detail-type` (the detail type's words),
     Sold, Expenses and Other Expense accounts open on January 1, 1970,
     with no *As of* field and no *We'll start tracking from* line, so any
     entry, however old, can use them
+  - [ ] Moving an existing account's opening date earlier
+    (`openAccountEarlier`): not in the chart of accounts for now (the
+    maintainer, 2026-12-02); Bank Transactions offers it where it's needed
   - *Currency*: the currencies the books' accounts use, each a checkbox
     (the most used one ticked; *USD* for empty books), *Another currency*
     (a code such as `CAD`, added to the list), and *Any currency*, which
