@@ -19,6 +19,8 @@ export type SelectOption = {
   group?: string;
   /** Help text behind a (?) button beside the option. */
   description?: string;
+  /** Shown greyed and can't be chosen (its right label says why). */
+  disabled?: boolean;
 };
 
 type SelectProperties = {
@@ -111,13 +113,14 @@ export function Select({
   useDismiss(containerReference, isOpen, close);
 
   function choose(option: SelectOption) {
+    if (option.disabled) return;
     onChange(option.value);
     close();
   }
 
   const optionTextClasses = optionSize === "sm" ? "text-[13px]" : "text-sm";
-  const optionLabelClasses = optionSize === "sm" ? "text-[13px] text-[var(--color-text-primary)]" : "text-left text-[var(--color-text-primary)]";
-  const optionRightLabelClasses = optionSize === "sm" ? "text-[13px] text-[var(--color-icon-secondary)]" : "text-right text-[var(--color-icon-secondary)]";
+  const optionLabelClasses = optionSize === "sm" ? "text-[13px]" : "text-left";
+  const optionRightLabelClasses = optionSize === "sm" ? "text-[13px]" : "text-right";
 
   const listShown = isOpen && !disabled && (visibleOptions.length > 0 || emptyMessage !== null || onAddNew !== undefined);
 
@@ -205,7 +208,9 @@ export function Select({
               const isSelected = option.value === value;
               const startsGroup = option.group !== undefined && option.group !== visibleOptions[index - 1]?.group;
               const isDescriptionOpen = openDescriptionValue === option.value;
-              const rowClasses = isSelected
+              const rowClasses = option.disabled
+                ? ""
+                : isSelected
                 ? showCheckmark
                   ? "bg-[var(--color-action-passive-subtle-hover)]"
                   : "bg-[var(--color-action-passive-subtle-active)] hover:bg-[var(--color-action-passive-subtle-hover)]"
@@ -221,15 +226,17 @@ export function Select({
                       role="option"
                       tabIndex={-1}
                       aria-selected={isSelected}
+                      aria-disabled={option.disabled ? true : undefined}
+                      disabled={option.disabled}
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => choose(option)}
                       className={joinClasses(
-                        "grid flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-2 pl-4 text-left",
+                        "grid flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-2 pl-4 text-left disabled:cursor-not-allowed",
                         optionTextClasses,
                         option.description ? "pr-2" : "pr-4"
                       )}
                     >
-                      <span className={joinClasses("flex min-w-0 items-center gap-2 whitespace-nowrap", optionLabelClasses, isSelected && !showCheckmark && "font-bold")}>
+                      <span className={joinClasses("flex min-w-0 items-center gap-2 whitespace-nowrap", optionLabelClasses, isSelected && !showCheckmark && "font-bold", option.disabled ? "text-[var(--color-text-disabled)]" : "text-[var(--color-text-primary)]")}>
                         {showCheckmark ? (
                           isSelected ? (
                             <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -239,7 +246,7 @@ export function Select({
                         ) : null}
                         <span className="truncate">{option.label}</span>
                       </span>
-                      {option.rightLabel ? <span className={`shrink-0 ${optionRightLabelClasses}`}>{option.rightLabel}</span> : null}
+                      {option.rightLabel ? <span className={joinClasses("shrink-0", optionRightLabelClasses, option.disabled ? "text-[var(--color-text-disabled)]" : "text-[var(--color-icon-secondary)]")}>{option.rightLabel}</span> : null}
                     </button>
                     {option.description ? (
                       <button

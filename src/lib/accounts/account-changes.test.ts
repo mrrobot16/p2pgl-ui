@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { inactiveRefusal, openNewAccount, OPENING_BALANCE_EQUITY, type LedgerAsk } from "@/lib/accounts/account-changes";
+import { inactiveRefusal, openingDay, openNewAccount, OPENING_BALANCE_EQUITY, type LedgerAsk } from "@/lib/accounts/account-changes";
 import { accountDetails, detailChanges, newAccountMetadata } from "@/lib/accounts/account-details";
 import { accountNameProblem, fullAccountName, isCurrencyCode, mostUsedCurrency, nameSegment } from "@/lib/accounts/account-names";
 import { accountType, typesUnder } from "@/lib/accounts/account-types";
@@ -136,5 +136,11 @@ describe("inactiveRefusal", () => {
     expect(inactiveRefusal("Assets:Bank", [], ["Assets:Bank:Main"])).toBe("Make its subaccounts inactive first.");
     expect(inactiveRefusal("Expenses:Office", [usd("70")], ["Expenses:Office-Supplies"])).toBeNull();
     expect(inactiveRefusal("Assets:Bank", [usd("0")], ["Assets:Banking"])).toBeNull();
+  });
+});
+
+describe("the day a new account opens", () => {
+  test("a balance sheet account on As of; income and expense accounts on January 1, 1970, for entries however old", () => {
+    expect(["Assets", "Liabilities", "Equity", "Income", "Expenses"].map((root) => openingDay(root, "2026-12-02"))).toEqual(["2026-12-02", "2026-12-02", "2026-12-02", "1970-01-01", "1970-01-01"]);
   });
 });

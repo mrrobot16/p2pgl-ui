@@ -11,12 +11,12 @@ import { PostedTable } from "@/components/banking/posted-table";
 import { useInboxActions, useInboxDrafts } from "@/components/banking/use-inbox-actions";
 import { Button } from "@/components/ui/button";
 import { FilterSelect } from "@/components/ui/filter-select";
-import type { SelectOption } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { BankCard } from "@/lib/banking/banks";
 import { DATE_FILTERS, bankPage, matching, pendingRows, postedRows, sameBankAccount, waitingCounts, type CategoryFilter, type DateFilter, type InboxEntry } from "@/lib/banking/inbox";
 import type { BankingInbox } from "@/lib/banking/inbox-load";
 import { loadAccountInbox, loadFeedEntries, type FeedEntry } from "@/lib/banking/inbox-pages";
+import type { InboxCategory } from "@/lib/banking/inbox-categories";
 import { FORBIDDEN_MESSAGE, connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { useAllows } from "@/lib/companies/use-key-holder";
@@ -65,7 +65,7 @@ type BankInboxProperties = {
   /** The inbox as the screen's request brought it, with its counts; null when the key may not see it. */
   inbox: BankingInbox | null;
   card: BankCard;
-  categories: readonly SelectOption[];
+  categories: readonly InboxCategory[];
   onChanged: () => void;
 };
 
@@ -125,7 +125,7 @@ export function BankInbox({ inbox, card, categories, onChanged }: BankInboxPrope
       setBusy(false);
     }
   }
-  const post = (entries: readonly InboxEntry[]) => busyWhile(() => actions.post(entries.map((entry) => ({ entry, draft: drafts.drafts[entry.transactionId] }))));
+  const post = (entries: readonly InboxEntry[]) => busyWhile(() => actions.post(entries.map((entry) => ({ entry, draft: drafts.drafts[entry.transactionId] })), categories));
   const exclude = (entries: readonly InboxEntry[]) => busyWhile(() => actions.exclude(entries));
 
   const tabClass = (current: boolean) =>

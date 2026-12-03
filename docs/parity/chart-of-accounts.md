@@ -178,7 +178,7 @@ key: `bank`, `credit-card`, …), `ui-detail-type` (the detail type's words),
     today by default), with *We'll start tracking from 03/01/2026
     onwards.*; the account opens on that date, and entries before it can't
     use it
-  - [ ] **changed** (the maintainer, 2026-12-02, approved; after a bank transaction
+  - [x] **changed** (the maintainer, 2026-12-02, approved; after a bank transaction
     of September couldn't be posted to an income account made in
     December): *As of* for balance sheet types only, as QuickBooks asks it
     only with an opening balance. Income, Other Income, Cost of Goods

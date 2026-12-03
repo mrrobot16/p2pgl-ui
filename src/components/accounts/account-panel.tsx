@@ -11,7 +11,7 @@ import { NumberField } from "@/components/ui/number-field";
 import { Select, type SelectOption } from "@/components/ui/select";
 import { SidePanel } from "@/components/ui/side-panel";
 import { UpdateAccountDocument } from "@/graphql/generated/ledger/accounts";
-import { openNewAccount, type LedgerAsk } from "@/lib/accounts/account-changes";
+import { openingDay, openNewAccount, type LedgerAsk } from "@/lib/accounts/account-changes";
 import { accountDetails, detailChanges, type AccountDetails, type Metadata } from "@/lib/accounts/account-details";
 import { accountNameProblem, fullAccountName, mostUsedCurrency } from "@/lib/accounts/account-names";
 import { ACCOUNT_TYPE_GROUPS, BALANCE_SHEET_ROOTS, accountType, type AccountTypeKey } from "@/lib/accounts/account-types";
@@ -91,7 +91,7 @@ export function AccountPanel({ mode, accounts, ask, describe, onClose, onSaved }
       const nameProblem = accountNameProblem(typed, fullName, new Set(accounts.map((account) => account.name)));
       if (nameProblem) found.name = nameProblem;
       if (isSubaccount && !parent) found.parent = "Choose the parent account.";
-      if (!isIsoDate(asOf)) found.asOf = "Enter a date.";
+      if (takesOpeningBalance && !isIsoDate(asOf)) found.asOf = "Enter a date.";
       if (!pick.any && pick.currencies.length === 0) found.currency = "Choose a currency, or Any currency.";
       if (takesOpeningBalance && openingBalance.trim() !== "" && !AMOUNT_PATTERN.test(openingBalance.trim().replaceAll(",", ""))) found.openingBalance = "Enter an amount, such as 50.00.";
     }
@@ -120,7 +120,7 @@ export function AccountPanel({ mode, accounts, ask, describe, onClose, onSaved }
     const amount = openingBalance.trim().replaceAll(",", "");
     const result = await openNewAccount(
       ask,
-      { fullName, asOf, currencies: pick.any ? [] : pick.currencies, details, openingBalance: takesOpeningBalance && amount !== "" ? { number: amount, currency: chosenOpeningCurrency } : null },
+      { fullName, asOf: openingDay(root ?? "", asOf), currencies: pick.any ? [] : pick.currencies, details, openingBalance: takesOpeningBalance && amount !== "" ? { number: amount, currency: chosenOpeningCurrency } : null },
       new Set(accounts.map((account) => account.name)),
       () => crypto.randomUUID(),
       describe
@@ -186,25 +186,22 @@ export function AccountPanel({ mode, accounts, ask, describe, onClose, onSaved }
             ) : null}
           </div>
         )}
-        {editing ? null : (
+        {/* *As of* only with a balance sheet account's opening balance; the others open on January 1, 1970. */}
+        {takesOpeningBalance ? (
           <div className="grid grid-cols-2 gap-3">
-            {takesOpeningBalance ? (
-              <div className="flex items-start gap-2">
-                <NumberField label="Opening balance" placeholder="0.00" value={openingBalance} error={problems.openingBalance} onChange={(event) => setOpeningBalance(event.target.value)} className="flex-1" />
-                <FilterSelect label="Opening balance currency" value={chosenOpeningCurrency} onChange={setOpeningCurrency} className="mt-5 w-28">
-                  {openingCurrencies.map((code) => (
-                    <option key={code} value={code}>
-                      {code}
-                    </option>
-                  ))}
-                </FilterSelect>
-              </div>
-            ) : (
-              <div />
-            )}
+            <div className="flex items-start gap-2">
+              <NumberField label="Opening balance" placeholder="0.00" value={openingBalance} error={problems.openingBalance} onChange={(event) => setOpeningBalance(event.target.value)} className="flex-1" />
+              <FilterSelect label="Opening balance currency" value={chosenOpeningCurrency} onChange={setOpeningCurrency} className="mt-5 w-28">
+                {openingCurrencies.map((code) => (
+                  <option key={code} value={code}>
+                    {code}
+                  </option>
+                ))}
+              </FilterSelect>
+            </div>
             <InputField label="As of" type="date" value={asOf} error={problems.asOf} hint={isIsoDate(asOf) ? `We'll start tracking from ${formatShortDate(asOf)} onwards.` : undefined} onChange={(event) => setAsOf(event.target.value)} />
           </div>
-        )}
+        ) : null}
         {editing ? null : <CurrencyChoice known={knownCurrencies} pick={pick} error={problems.currency} onChange={setPick} />}
         <InputField label="Description" value={description} onChange={(event) => setDescription(event.target.value)} />
         {problems.save ? (

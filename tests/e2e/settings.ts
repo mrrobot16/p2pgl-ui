@@ -1,5 +1,5 @@
-/** Where the exported app is served during the end-to-end tests. */
-export const APP_PORT = 3000;
+/** Where the exported app is served during the end-to-end tests: 3000, or `E2E_APP_PORT` when 3000 is busy (`E2E_APP_PORT=3001 bun run test:e2e`). */
+export const APP_PORT = Number(process.env.E2E_APP_PORT ?? 3000);
 export const APP_ORIGIN = `http://localhost:${APP_PORT}`;
 
 /** Where `next dev` serves the development-only UI kit page during the tests. */

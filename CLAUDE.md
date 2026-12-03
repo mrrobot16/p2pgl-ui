@@ -169,7 +169,8 @@ decisions behind it are in openledger-v2's
   and `kit` and one at a time: since gl-node 0.7.0 a heavy read no longer
   holds up the node (`docs/api-gaps.md` item 18), but beside the other
   tests the load still pushed some of their 5-second waits over; tag every
-  new test on `seeded-large`. Stop any dev server on 3000 or 3101 first.
+  new test on `seeded-large`. Stop any dev server on 3101 first; with
+  3000 busy, `E2E_APP_PORT=3001 bun run test:e2e` serves the app on 3001.
 - `DESIGN.md` and `PRODUCT.md` are the old app's, carried over for the
   impeccable skill (PRODUCT.md with gl-node's facts); the old app stays the
   reference.

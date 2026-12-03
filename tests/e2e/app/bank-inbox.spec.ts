@@ -98,6 +98,39 @@ test("the inbox lists the account's waiting transactions oldest first; Post book
   await expect(inbox.locator("tbody tr").first()).toContainText("Expenses › Office");
 });
 
+test("an account that opens after a row's date is greyed in its list; a choice kept from before is refused in our words", async ({ page }) => {
+  const { company, count } = await filledCompany("inbox-not-open");
+  const today = new Date();
+  const opened = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  await askBank(company.writer, `mutation { openAccount(name: "Income:Coding-Services", date: "${opened}", currencies: ["USD"]) }`);
+  const waiting = await waitingOnNode(company.writer);
+  expect(waiting[1].date < opened).toBe(true);
+  // The second row's category was chosen before (kept for the browser session), as if the account had been open then.
+  await page.addInitScript(
+    ({ key, drafts }) => {
+      if (window.sessionStorage.getItem(key) === null) window.sessionStorage.setItem(key, JSON.stringify(drafts));
+    },
+    { key: `newgl:bank-inbox-drafts:${company.writer.nodeUrl}|${company.writer.ledgerName}`, drafts: { [waiting[1].transactionId]: { account: "Income:Coding-Services", memo: "" } } }
+  );
+  const inbox = await openInbox(page, company.writer);
+  const rows = inbox.locator("tbody tr");
+  await expect(rows).toHaveCount(count);
+  const shortDate = (date: string) => `${date.slice(5, 7)}/${date.slice(8, 10)}/${date.slice(0, 4)}`;
+
+  const field = rows.first().getByLabel(/^Category, /);
+  await field.click();
+  const list = page.getByRole("listbox");
+  await expect(list.getByRole("option", { name: "Coding-Services" })).toContainText(`Opens ${shortDate(opened)}`);
+  await expect(list.getByRole("option", { name: "Coding-Services" })).toBeDisabled();
+  await expect(list.getByRole("option", { name: "Office" })).toBeEnabled();
+  await page.keyboard.press("Escape");
+  await expect(field).toHaveValue("");
+
+  await rows.nth(1).getByRole("button", { name: /^Post / }).click();
+  await expect(page.getByText(`Coding-Services opens on ${shortDate(opened)}, after this transaction (${shortDate(waiting[1].date)}).`)).toBeVisible();
+  await expect(inbox.getByRole("tab", { name: `Pending (${count})` })).toBeVisible();
+});
+
 test("Exclude, then Excluded lists it; Undo puts it back in Pending, on its row or for the selection", async ({ page }) => {
   const { company, count } = await filledCompany("inbox-excluded");
   const inbox = await openInbox(page, company.writer);

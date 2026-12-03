@@ -7,8 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { InputField } from "@/components/ui/input-field";
-import { Select, type SelectOption } from "@/components/ui/select";
+import { Select } from "@/components/ui/select";
 import { spentAndReceived, type InboxDraft, type InboxEntry } from "@/lib/banking/inbox";
+import { rowCategories, type InboxCategory } from "@/lib/banking/inbox-categories";
 import { formatAmount } from "@/lib/money/format-amount";
 import { formatShortDate } from "@/lib/reports/dates";
 
@@ -23,7 +24,7 @@ export function rowName(entry: InboxEntry): string {
 type PendingTableProperties = {
   entries: readonly InboxEntry[];
   drafts: Readonly<Record<string, InboxDraft>>;
-  categories: readonly SelectOption[];
+  categories: readonly InboxCategory[];
   selected: ReadonlySet<string>;
   expanded: string | null;
   busy: boolean;
@@ -40,7 +41,8 @@ type PendingTableProperties = {
  * The Pending tab's table (docs/parity/bank-transactions.md): a waiting
  * transaction per row, oldest first, its category chosen in place and
  * *Post*ed or excluded; a row's description opens its detail form below
- * it, with the memo sent as the entry's narration.
+ * it, with the memo sent as the entry's narration. An account that opens
+ * after the row's date is greyed in that row's lists.
  */
 export function PendingTable({ entries, drafts, categories, selected, expanded, busy, onSelect, onExpand, onDraft, onPost, onExclude, bankAccountLabel }: PendingTableProperties) {
   const ids = entries.map((entry) => entry.transactionId);
@@ -79,6 +81,7 @@ export function PendingTable({ entries, drafts, categories, selected, expanded, 
           const { spent, received } = spentAndReceived(entry.amount);
           const open = expanded === entry.transactionId;
           const name = rowName(entry);
+          const options = rowCategories(categories, entry.date);
           return (
             <Fragment key={entry.transactionId}>
               <tr className={`border-t border-[var(--color-table-divider)] ${open ? "bg-[var(--color-container-background-accent)]" : "hover:bg-[var(--color-table-row-hover)]"}`}>
@@ -99,7 +102,7 @@ export function PendingTable({ entries, drafts, categories, selected, expanded, 
                   <Select
                     value={draft?.account ?? ""}
                     onChange={(account) => onDraft(entry.transactionId, { account })}
-                    options={[...categories]}
+                    options={options}
                     placeholder="Select a category"
                     size="sm"
                     allowCustomValue={false}
@@ -140,7 +143,7 @@ export function PendingTable({ entries, drafts, categories, selected, expanded, 
                           label="Category"
                           value={draft?.account ?? ""}
                           onChange={(account) => onDraft(entry.transactionId, { account })}
-                          options={[...categories]}
+                          options={options}
                           placeholder="Select a category"
                           size="sm"
                           allowCustomValue={false}

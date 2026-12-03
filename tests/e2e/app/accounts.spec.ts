@@ -58,12 +58,14 @@ function row(table: Locator, label: string): Locator {
   return table.getByRole("row").filter({ has: table.page().getByText(label, { exact: true }) });
 }
 
-test("New account: its full name from what's typed, its type in metadata, opened on As of", async ({ page }) => {
+test("New account: its full name from what's typed, its type in metadata; an expense account opens on January 1, 1970, with no As of", async ({ page }) => {
   const company = await createCompanyOnNode();
   const table = await openChart(page, company);
-  const panel = await newAccount(page, { name: "Office Supplies", type: "Expenses", detailType: "Supplies & Materials", asOf: "2026-01-15" });
+  const panel = await newAccount(page, { name: "Office Supplies", type: "Expenses", detailType: "Supplies & Materials" });
   await expect(panel.getByText("Full name: Expenses:Office-Supplies")).toBeVisible();
-  await expect(panel.getByText("We'll start tracking from 01/15/2026 onwards.")).toBeVisible();
+  // As of comes only with a balance sheet account's opening balance: any entry, however old, can use this one.
+  await expect(panel.getByLabel("As of")).toHaveCount(0);
+  await expect(panel.getByText(/^We'll start tracking from/)).toHaveCount(0);
   // The preview: the statement it lands on, the new one marked.
   await expect(panel.getByRole("region", { name: "New account preview" })).toContainText("Profit and Loss");
   // An expense account takes no opening balance.
@@ -75,7 +77,7 @@ test("New account: its full name from what's typed, its type in metadata, opened
 
   await expect.poll(async () => (await row(table, "Office-Supplies").getByRole("cell").allInnerTexts()).slice(0, 4).map((text) => text.trim())).toEqual(["Office-Supplies", "Expenses", "Supplies & Materials", "USD"]);
   const opened = await nodeAccount(company, "Expenses:Office-Supplies");
-  expect(opened?.openedOn).toBe("2026-01-15");
+  expect(opened?.openedOn).toBe("1970-01-01");
   expect(opened?.currencies).toEqual(["USD"]);
   expect(Object.fromEntries((opened?.metadata ?? []).map((entry) => [entry.key, entry.value]))).toMatchObject({
     "ui-type": "expenses",
@@ -97,6 +99,7 @@ test("an opening balance is booked against Opening Balance Equity; Any currency 
   const company = await createCompanyOnNode();
   const table = await openChart(page, company);
   const panel = await newAccount(page, { name: "Main", type: "Bank", detailType: "Checking", opening: "1250.00", asOf: "2026-01-01" });
+  await expect(panel.getByText("We'll start tracking from 01/01/2026 onwards.")).toBeVisible();
   await panel.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Main created")).toBeVisible();
   await expect(row(table, "Main").getByRole("cell").nth(4)).toHaveText("$1,250.00");

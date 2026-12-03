@@ -12,6 +12,20 @@ import type { IsoDate } from "@/lib/reports/dates";
 /** Where an opening balance's other side goes, as QuickBooks' *Opening Balance Equity*. */
 export const OPENING_BALANCE_EQUITY = "Equity:Opening-Balances";
 
+/**
+ * The day an Income, Other Income, Cost of Goods Sold, Expenses or Other
+ * Expense account opens: early enough for any entry, however old (a bank
+ * transaction of September can use an account made in December). QuickBooks
+ * asks *As of* only with a balance sheet account's opening balance
+ * (docs/parity/chart-of-accounts.md, the maintainer, 2026-12-02).
+ */
+export const PROFIT_AND_LOSS_OPENS_ON: IsoDate = "1970-01-01";
+
+/** The day a new account under `root` opens: *As of* for a balance sheet account, else January 1, 1970. */
+export function openingDay(root: string, asOf: IsoDate): IsoDate {
+  return BALANCE_SHEET_ROOTS.includes(root) ? asOf : PROFIT_AND_LOSS_OPENS_ON;
+}
+
 /** Sends one operation to the open company's ledger; throws gl-node's refusal. */
 export type LedgerAsk = (operation: string, variables: Record<string, unknown>) => Promise<unknown>;
 

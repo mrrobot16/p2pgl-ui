@@ -125,7 +125,7 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       Other Income categories; **waiting:** categories to match it exactly)
       with each account's root as its right label; the choice (and the memo)
       is kept for the browser session until posted
-- [ ] An account that opens after the row's date (the maintainer,
+- [x] An account that opens after the row's date (the maintainer,
       2026-12-02, wording approved): in that row's list and its detail form's *Category*,
       greyed with *Opens 12/02/2026* as its right label, and it can't be
       chosen (gl-node would refuse it: `ACCOUNT_NOT_OPEN`). The screen's

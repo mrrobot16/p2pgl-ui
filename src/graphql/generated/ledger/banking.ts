@@ -21,7 +21,7 @@ export type IgnoreInput = {
   transactionId: string;
 };
 
-export type BankingFiguresFragment = { connectedBanks: Array<{ itemId: string, institutionName: string | null, connectedOn: string | null, lastSyncedAt: string | null, lastErrorCode: string | null, lastNotice: string | null, accounts: Array<{ accountId: string, name: string, mask: string | null, type: string, subtype: string | null, ledgerAccount: string | null, importFrom: string | null, balanceReadAt: string | null, currentBalance: { number: string, currency: string } | null }> }>, accounts: Array<{ name: string, closedOn: string | null, currencies: Array<string> }>, balanceSheet: { exact: boolean, assets: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, liabilities: Array<{ account: string, balances: Array<{ number: string, currency: string }> }> } };
+export type BankingFiguresFragment = { connectedBanks: Array<{ itemId: string, institutionName: string | null, connectedOn: string | null, lastSyncedAt: string | null, lastErrorCode: string | null, lastNotice: string | null, accounts: Array<{ accountId: string, name: string, mask: string | null, type: string, subtype: string | null, ledgerAccount: string | null, importFrom: string | null, balanceReadAt: string | null, currentBalance: { number: string, currency: string } | null }> }>, accounts: Array<{ name: string, openedOn: string, closedOn: string | null, currencies: Array<string> }>, balanceSheet: { exact: boolean, assets: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, liabilities: Array<{ account: string, balances: Array<{ number: string, currency: string }> }> } };
 
 export type InboxEntryFiguresFragment = { transactionId: string, itemId: string, accountId: string, accountName: string | null, accountMask: string | null, ledgerAccount: string | null, date: string, payee: string | null, description: string | null, category: string | null, amount: { number: string, currency: string } };
 
@@ -32,7 +32,7 @@ export type BankingWithInboxQueryVariables = Exact<{
 }>;
 
 
-export type BankingWithInboxQuery = { bankInbox: { total: number, waitingByAccount: Array<{ itemId: string, accountId: string, waiting: number }>, transactions: Array<{ transactionId: string, itemId: string, accountId: string, accountName: string | null, accountMask: string | null, ledgerAccount: string | null, date: string, payee: string | null, description: string | null, category: string | null, amount: { number: string, currency: string } }> }, connectedBanks: Array<{ itemId: string, institutionName: string | null, connectedOn: string | null, lastSyncedAt: string | null, lastErrorCode: string | null, lastNotice: string | null, accounts: Array<{ accountId: string, name: string, mask: string | null, type: string, subtype: string | null, ledgerAccount: string | null, importFrom: string | null, balanceReadAt: string | null, currentBalance: { number: string, currency: string } | null }> }>, accounts: Array<{ name: string, closedOn: string | null, currencies: Array<string> }>, balanceSheet: { exact: boolean, assets: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, liabilities: Array<{ account: string, balances: Array<{ number: string, currency: string }> }> } };
+export type BankingWithInboxQuery = { bankInbox: { total: number, waitingByAccount: Array<{ itemId: string, accountId: string, waiting: number }>, transactions: Array<{ transactionId: string, itemId: string, accountId: string, accountName: string | null, accountMask: string | null, ledgerAccount: string | null, date: string, payee: string | null, description: string | null, category: string | null, amount: { number: string, currency: string } }> }, connectedBanks: Array<{ itemId: string, institutionName: string | null, connectedOn: string | null, lastSyncedAt: string | null, lastErrorCode: string | null, lastNotice: string | null, accounts: Array<{ accountId: string, name: string, mask: string | null, type: string, subtype: string | null, ledgerAccount: string | null, importFrom: string | null, balanceReadAt: string | null, currentBalance: { number: string, currency: string } | null }> }>, accounts: Array<{ name: string, openedOn: string, closedOn: string | null, currencies: Array<string> }>, balanceSheet: { exact: boolean, assets: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, liabilities: Array<{ account: string, balances: Array<{ number: string, currency: string }> }> } };
 
 export type BankFeedEntriesQueryVariables = Exact<{
   account: string;
@@ -50,7 +50,7 @@ export type BankingQueryVariables = Exact<{
 }>;
 
 
-export type BankingQuery = { connectedBanks: Array<{ itemId: string, institutionName: string | null, connectedOn: string | null, lastSyncedAt: string | null, lastErrorCode: string | null, lastNotice: string | null, accounts: Array<{ accountId: string, name: string, mask: string | null, type: string, subtype: string | null, ledgerAccount: string | null, importFrom: string | null, balanceReadAt: string | null, currentBalance: { number: string, currency: string } | null }> }>, accounts: Array<{ name: string, closedOn: string | null, currencies: Array<string> }>, balanceSheet: { exact: boolean, assets: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, liabilities: Array<{ account: string, balances: Array<{ number: string, currency: string }> }> } };
+export type BankingQuery = { connectedBanks: Array<{ itemId: string, institutionName: string | null, connectedOn: string | null, lastSyncedAt: string | null, lastErrorCode: string | null, lastNotice: string | null, accounts: Array<{ accountId: string, name: string, mask: string | null, type: string, subtype: string | null, ledgerAccount: string | null, importFrom: string | null, balanceReadAt: string | null, currentBalance: { number: string, currency: string } | null }> }>, accounts: Array<{ name: string, openedOn: string, closedOn: string | null, currencies: Array<string> }>, balanceSheet: { exact: boolean, assets: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, liabilities: Array<{ account: string, balances: Array<{ number: string, currency: string }> }> } };
 
 export type CreatePlaidLinkTokenMutationVariables = Exact<{
   itemId?: string | null | undefined;
@@ -170,6 +170,7 @@ export const BankingFiguresFragmentDoc = new TypedDocumentString(`
   }
   accounts {
     name
+    openedOn
     closedOn
     currencies
   }
@@ -297,6 +298,7 @@ export const BankingWithInboxDocument = new TypedDocumentString(`
   }
   accounts {
     name
+    openedOn
     closedOn
     currencies
   }
@@ -395,6 +397,7 @@ export const BankingDocument = new TypedDocumentString(`
   }
   accounts {
     name
+    openedOn
     closedOn
     currencies
   }

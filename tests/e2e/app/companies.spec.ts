@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { createCompanyOnNode, readStoredCompanies, seedCompanies, uniqueLedgerName, type TestCompany } from "@tests/e2e/companies";
-import { runningGlNode } from "@tests/e2e/settings";
+import { APP_ORIGIN, runningGlNode } from "@tests/e2e/settings";
 
 // Companies and sign-in (docs/parity/companies.md), against the real node.
 
@@ -52,7 +52,7 @@ test.describe("sign-in", () => {
   test("a node that doesn't answer is named, with the CORS hint", async ({ page }) => {
     await page.goto("/sign-in");
     await fillSignIn(page, { nodeUrl: "http://127.0.0.1:9", ledgerName: "acme", key: "some-key" });
-    await expect(page.getByText(/Can't reach http:\/\/127\.0\.0\.1:9\..*cors\.allowedOrigins includes http:\/\/localhost:3000/)).toBeVisible();
+    await expect(page.getByText(`Can't reach http://127.0.0.1:9. Check the address, that the node is running, and that its cors.allowedOrigins includes ${APP_ORIGIN}.`)).toBeVisible();
   });
 
   test("with the operator key, a company the node doesn't have is named under the company field", async ({ page }) => {

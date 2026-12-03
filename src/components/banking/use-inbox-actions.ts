@@ -6,6 +6,7 @@ import { useToast } from "@/components/ui/toast/toast-context";
 import { ClassifyBankTransactionsDocument, FetchBankTransactionsDocument, IgnoreBankTransactionsDocument, type ClassifyBankTransactionsMutation, type FetchBankTransactionsMutation, type IgnoreBankTransactionsMutation } from "@/graphql/generated/ledger/banking";
 import type { ConnectedBank } from "@/lib/banking/banks";
 import { transactionsWord, type InboxDraft, type InboxEntry } from "@/lib/banking/inbox";
+import { bookingRefusal, type InboxCategory } from "@/lib/banking/inbox-categories";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { GlNodeError } from "@/lib/gl-node/client";
@@ -76,9 +77,10 @@ export function useInboxActions(onChanged: () => void, onDone: (transactionIds: 
   /**
    * Books each waiting transaction to the account chosen for it (with its
    * memo as the narration); one without a category is left. One toast says
-   * what happened, the old app's words.
+   * what happened, the old app's words; a refusal for an account that opens
+   * after the transaction says so in ours.
    */
-  async function post(rows: readonly { entry: InboxEntry; draft: InboxDraft | undefined }[]): Promise<void> {
+  async function post(rows: readonly { entry: InboxEntry; draft: InboxDraft | undefined }[], categories: readonly InboxCategory[]): Promise<void> {
     const ready = rows.filter((row) => (row.draft?.account ?? "") !== "");
     const waiting = rows.length - ready.length;
     if (rows.length === 1 && ready.length === 0) {
@@ -93,7 +95,10 @@ export function useInboxActions(onChanged: () => void, onDone: (transactionIds: 
         const { classifyBankTransactions } = await ask<ClassifyBankTransactionsMutation>(ClassifyBankTransactionsDocument.toString(), { items });
         for (const booking of classifyBankTransactions) {
           if (booking.ok) posted.push(booking.transactionId);
-          else refusals.push(booking.message ?? booking.code ?? "Not posted.");
+          else {
+            const row = ready.find(({ entry }) => entry.transactionId === booking.transactionId);
+            refusals.push(row ? bookingRefusal(booking, row.entry.date, row.draft?.account ?? "", categories) : (booking.message ?? booking.code ?? "Not posted."));
+          }
         }
       }
     } catch (error) {

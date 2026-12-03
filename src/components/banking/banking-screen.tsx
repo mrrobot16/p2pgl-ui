@@ -19,6 +19,7 @@ import { bankCards, bankName, importTargets, postedBalances, type BankCard, type
 import { waitingCounts } from "@/lib/banking/inbox";
 import { loadBanking, type BankingData } from "@/lib/banking/inbox-load";
 import { savedMessage } from "@/lib/accounts/account-messages";
+import { inboxCategories } from "@/lib/banking/inbox-categories";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { useAllows } from "@/lib/companies/use-key-holder";
@@ -130,11 +131,8 @@ function BankingContent() {
   const cards = answer.data ? bankCards(banks, postedBalances(answer.data.balanceSheet), answer.data.accounts) : [];
   const inbox = loaded.data?.inbox ?? null;
   const counts = inbox ? waitingCounts(inbox.waiting) : null;
-  // What a waiting transaction can be booked to: the open Income and Expenses accounts, the root beside each.
-  const categories = (answer.data?.accounts ?? [])
-    .filter((account) => account.closedOn === null && /^(Income|Expenses)(:|$)/.test(account.name))
-    .map((account) => ({ value: account.name, label: account.name.split(":").slice(1).join(" › ") || account.name, rightLabel: account.name.split(":")[0] }))
-    .sort((first, second) => first.value.localeCompare(second.value));
+  // What a waiting transaction can be booked to: the open Income and Expenses accounts, the root beside each, and the day each opens.
+  const categories = inboxCategories(answer.data?.accounts ?? []);
   const requested = searchParameters.get("account");
   const selected = cards.find((card) => card.ledgerAccount === requested) ?? cards[0] ?? null;
   const panelBank = banks.find((bank) => bank.itemId === panelItemId) ?? null;

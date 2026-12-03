@@ -1,6 +1,7 @@
 # The Bank transactions screen (docs/parity/banks.md, bank-transactions.md):
 # the company's connected banks, the accounts their transactions can import
-# to and be booked to, and today's balances for the cards' Posted figure.
+# to and be booked to (with the day each opens, so a transaction older than
+# that can't choose it), and today's balances for the cards' Posted figure.
 # On a node that doesn't hold the company's banks, connectedBanks is refused
 # (PLAID_NOT_ENABLED).
 fragment BankingFigures on QueryRoot {
@@ -28,6 +29,7 @@ fragment BankingFigures on QueryRoot {
   }
   accounts {
     name
+    openedOn
     closedOn
     currencies
   }
