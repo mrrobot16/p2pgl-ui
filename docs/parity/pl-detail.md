@@ -9,6 +9,8 @@ questions at the end sent to the gl-node session and answered the same
 day. The query and `periodBalance` it's built on (`9045b66`, `701b161`)
 shipped in gl-node 0.7.0 (2026-12-02); built third of the 0.7.0 screens,
 after Bank Transactions and the Transactions list (`docs/plan.md`).
+Revisited 2026-12-03 against the 0.7.0 schema (no change to the query);
+the layout changed to QuickBooks' one table (below).
 
 Old app: `src/components/reports/pl-detail-page.tsx` (its frame, filters,
 *Account* select, account blocks, *Total for*, *Net Operating Income* and
@@ -60,10 +62,17 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 
 - [ ] Sections as the Profit and Loss: *Income*, *Expenses*; accounts
       nested by their `:` parts as there, each collapsible
-- [ ] Each account with lines: its heading, then a table of its lines,
-      oldest first (QuickBooks), then *Total for <account>* with the
-      report's own figure for it (`incomeStatement`), never the lines added
-      up
+- [ ] **changed** (the maintainer, 2026-12-03, wording approved): one
+      table for the whole report, QuickBooks' (the old app gave each
+      account its own table with its own headings): the column headings
+      once at the top; each account a heading row, then its lines, oldest
+      first, then *Total for <account>* with the report's own figure for it
+      (`incomeStatement`), never the lines added up. Columns line up across
+      every account
+- [ ] Its columns resize with the mouse, with the grey lines between them,
+      as every table's (`docs/parity/app-shell.md`): *Memo* takes what's
+      left; one set of widths for the whole report, kept for the tab's
+      session
 - [ ] Columns, QuickBooks': *Date* (`MM/DD/YYYY`, a link that opens the
       entry), *No.* (the entry's `ui-ref`), *Payee*, *Memo* (the
       narration), *Split* (the entry's other account, or *-Split-* when it
