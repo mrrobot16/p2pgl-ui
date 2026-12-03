@@ -133,6 +133,21 @@ screen shows yet, on the development-only UI kit page `/dev/ui-kit`
 - [x] Toasts: success, error (an alert, 7s), info (4s); title and
       description; top right
 
+- [x] **new** (the maintainer, 2026-12-03; the old app has none): every
+      table's columns resize with the mouse (`column-resize.tsx`): a
+      handle on each heading's right edge, a green line on hover, drag or
+      focus; double-click puts the column back; once focused, the arrow
+      keys widen or narrow it by 16px. A column is never under 48px. One
+      column takes what's left (Bank description, Description, Memo, Name,
+      Account, Status): a widened column takes its room first, down to
+      160px, then the table grows and scrolls sideways. Widths last for the
+      tab's session (sessionStorage), per table; each report keeps its own,
+      and a report shown with other columns starts over. On Bank
+      Transactions (three tabs), Transactions, the register, the chart of
+      accounts, the reports and their drill-down, a transaction's details,
+      a journal entry's lines (Account, Debits, Credits), Node status,
+      Manage users and the node's companies
+
 ## Proof
 
 - [x] Playwright `app`: the shell, hidden areas, the theme menu and its

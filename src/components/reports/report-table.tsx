@@ -1,8 +1,10 @@
 "use client";
 
 import { ChevronDown, ChevronRight } from "lucide-react";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { useColumnResize } from "@/components/ui/column-resize";
 import { figuresWithChange, nodesWithChange } from "@/lib/reports/change-columns";
 import { negateAmounts, type Amounts } from "@/lib/money/amounts";
 import { formatAmount } from "@/lib/money/format-amount";
@@ -311,16 +313,28 @@ type ReportTableProperties = {
 export function ReportTable({ columnLabels, blocks, showTotals, collapsedNames, onToggle, closingRows, onDrill, drillableColumns = columnLabels.length }: ReportTableProperties) {
   const columnCount = columnLabels.length;
   const shared = { columnLabels, showTotals, collapsedNames, onToggle, onDrill, drillableColumns };
+  // Each heading's right edge resizes its column, per report (a report with other columns starts over); Account takes what's left.
+  const columns = useColumnResize(`report:${usePathname()}`, columnCount + 1, 0);
   return (
     // Many period columns scroll sideways inside the card.
     <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-sm">
+      <table style={columns.tableStyle} className="w-full border-collapse text-sm">
+        <colgroup>
+          <col style={columns.columnStyle(0)} />
+          {columnLabels.map((label, index) => (
+            <col key={`${index}:${label}`} style={columns.columnStyle(index + 1)} />
+          ))}
+        </colgroup>
         <thead>
           <tr className="border-y border-[var(--color-divider-tertiary)] bg-[var(--color-container-background-accent)]">
-            <th className={`${CELL_CLASSES} text-left font-medium`}>Account</th>
+            <th className={`${CELL_CLASSES} relative overflow-hidden text-ellipsis whitespace-nowrap text-left font-medium`}>
+              Account
+              {columns.handle(0, "Account")}
+            </th>
             {columnLabels.map((label, index) => (
-              <th key={index} className={`${CELL_CLASSES} whitespace-nowrap text-right font-medium`}>
+              <th key={index} className={`${CELL_CLASSES} relative overflow-hidden text-ellipsis whitespace-nowrap text-right font-medium`}>
                 {label}
+                {columns.handle(index + 1, label)}
               </th>
             ))}
           </tr>

@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
+import { useColumnResize } from "@/components/ui/column-resize";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NodeStatusDocument, VerifyBooksDocument } from "@/graphql/generated/ledger/node-status";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
@@ -15,7 +16,7 @@ import { assertionsLine, quarantineLine, statusWord, structureLine, truncatedLin
 import { accountTitle } from "@/lib/transactions/transaction-rows";
 
 const SECTION_HEADING = "mb-3 text-lg font-semibold text-[var(--color-text-global)]";
-const HEADER_CELL = "h-10 px-3 text-left text-sm font-semibold text-[var(--color-text-global)]";
+const HEADER_CELL = "relative h-10 overflow-hidden text-ellipsis whitespace-nowrap px-3 text-left text-sm font-semibold text-[var(--color-text-global)]";
 const CELL = "px-3 py-2 text-sm text-[var(--color-text-primary)]";
 
 function Failure({ error, onRetry }: { error: unknown; onRetry: () => void }) {
@@ -43,6 +44,8 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 function BooksCheck() {
   const answer = useLedgerQuery(VerifyBooksDocument, {});
   const check = answer.data?.verify ?? null;
+  // Each heading's right edge resizes its column; Account takes what's left.
+  const columns = useColumnResize("balance-assertions", 4, 0);
   return (
     <div className="flex flex-col gap-4" aria-busy={answer.loading}>
       <div>
@@ -70,13 +73,31 @@ function BooksCheck() {
           <div>
             <p className={`text-base font-semibold ${check.balanceAssertions.ok ? "text-[var(--color-text-global)]" : "text-[var(--color-negative)]"}`}>{assertionsLine(check.balanceAssertions)}</p>
             {check.balanceAssertions.failures.length > 0 ? (
-              <table className="mt-2 w-full max-w-3xl border-collapse">
+              <table style={columns.tableStyle} className="mt-2 w-full max-w-3xl border-collapse">
+                <colgroup>
+                  <col style={columns.columnStyle(0)} />
+                  <col style={columns.columnStyle(1)} />
+                  <col style={columns.columnStyle(2)} />
+                  <col style={columns.columnStyle(3)} />
+                </colgroup>
                 <thead className="border-b border-[var(--color-table-divider-strong)]">
                   <tr>
-                    <th className={HEADER_CELL}>Account</th>
-                    <th className={HEADER_CELL}>Date</th>
-                    <th className={`${HEADER_CELL} text-right`}>Expected</th>
-                    <th className={`${HEADER_CELL} text-right`}>Actual</th>
+                    <th className={HEADER_CELL}>
+                      Account
+                      {columns.handle(0, "Account")}
+                    </th>
+                    <th className={HEADER_CELL}>
+                      Date
+                      {columns.handle(1, "Date")}
+                    </th>
+                    <th className={`${HEADER_CELL} text-right`}>
+                      Expected
+                      {columns.handle(2, "Expected")}
+                    </th>
+                    <th className={`${HEADER_CELL} text-right`}>
+                      Actual
+                      {columns.handle(3, "Actual")}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>

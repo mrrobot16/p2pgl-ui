@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { requestConfirmation } from "@/components/ui/confirm-dialog";
 import { DropdownMenu, type DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useColumnResize } from "@/components/ui/column-resize";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { AccessListDocument, GrantPersonAccessDocument, RenamePersonDocument, RevokePersonAccessDocument, type GrantPersonAccessMutation, type GrantPersonAccessMutationVariables } from "@/graphql/generated/ledger/people";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
@@ -21,7 +22,7 @@ import { formatShortDate } from "@/lib/reports/dates";
 /** What a key that isn't an admin's is told (the maintainer, 2026-11-29). */
 const NEEDS_ADMIN = "Managing users needs an admin key.";
 
-const HEADER_CELL = "h-12 px-4 text-left text-sm font-semibold text-[var(--color-text-global)]";
+const HEADER_CELL = "relative h-12 overflow-hidden text-ellipsis whitespace-nowrap px-4 text-left text-sm font-semibold text-[var(--color-text-global)]";
 const CELL = "px-4 py-3 text-sm text-[var(--color-text-primary)]";
 
 function isForbidden(error: unknown): boolean {
@@ -43,6 +44,8 @@ export function ManageUsersScreen() {
   const answer = useLedgerQuery(AccessListDocument, {});
   const [search, setSearch] = useState("");
   const [panel, setPanel] = useState<PanelMode | null>(null);
+  // Each heading's right edge resizes its column; Name takes what's left.
+  const columns = useColumnResize("users", 5, 0);
 
   async function ask<Result>(operation: string, variables: Record<string, unknown>): Promise<Result> {
     if (!active) throw new Error("No company is open.");
@@ -156,21 +159,36 @@ export function ManageUsersScreen() {
     );
   } else {
     body = (
-      <table className="w-full min-w-[760px] table-fixed border-collapse">
+      <table style={columns.tableStyle} className="w-full min-w-[760px] table-fixed border-collapse">
         <colgroup>
-          <col />
-          <col className="w-40" />
-          <col className="w-40" />
-          <col className="w-32" />
-          <col className="w-32" />
+          <col  style={columns.columnStyle(0)} />
+          <col className="w-40" style={columns.columnStyle(1)} />
+          <col className="w-40" style={columns.columnStyle(2)} />
+          <col className="w-32" style={columns.columnStyle(3)} />
+          <col className="w-32" style={columns.columnStyle(4)} />
         </colgroup>
         <thead className="border-b border-[var(--color-table-divider-strong)]">
           <tr>
-            <th className={HEADER_CELL}>Name</th>
-            <th className={HEADER_CELL}>Role</th>
-            <th className={HEADER_CELL}>Key expires</th>
-            <th className={HEADER_CELL}>Status</th>
-            <th className={`${HEADER_CELL} text-right`}>Action</th>
+            <th className={HEADER_CELL}>
+              Name
+              {columns.handle(0, "Name")}
+            </th>
+            <th className={HEADER_CELL}>
+              Role
+              {columns.handle(1, "Role")}
+            </th>
+            <th className={HEADER_CELL}>
+              Key expires
+              {columns.handle(2, "Key expires")}
+            </th>
+            <th className={HEADER_CELL}>
+              Status
+              {columns.handle(3, "Status")}
+            </th>
+            <th className={`${HEADER_CELL} text-right`}>
+              Action
+              {columns.handle(4, "Action")}
+            </th>
           </tr>
         </thead>
         <tbody>

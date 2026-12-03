@@ -10,13 +10,14 @@ import { requestConfirmation } from "@/components/ui/confirm-dialog";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { InputField } from "@/components/ui/input-field";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useColumnResize } from "@/components/ui/column-resize";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { nodeHost, nodeLedgers, removeLedger, restartLedger, type NodeLedger, type OperatorSession } from "@/lib/companies/node-companies";
 import { keepCompany, useCompanies } from "@/lib/companies/use-companies";
 import { useNodeEndpoint } from "@/lib/companies/use-node-endpoint";
 
-const HEADER_CELL = "h-12 px-4 text-left text-sm font-semibold text-[var(--color-text-global)]";
+const HEADER_CELL = "relative h-12 overflow-hidden text-ellipsis whitespace-nowrap px-4 text-left text-sm font-semibold text-[var(--color-text-global)]";
 const CELL = "px-4 py-3 text-sm text-[var(--color-text-primary)]";
 
 type Panel = { kind: "add" } | { kind: "invite"; company: string; shown: string } | { kind: "join" } | { kind: "accept" };
@@ -74,6 +75,8 @@ export function NodeCompaniesScreen() {
   const [session, setSession] = useState<OperatorSession | null>(null);
   const [ledgers, setLedgers] = useState<NodeLedger[]>([]);
   const [panel, setPanel] = useState<Panel | null>(null);
+  // Each heading's right edge resizes its column; Status takes what's left.
+  const columns = useColumnResize("node-companies", 5, 1);
 
   async function reload(current: OperatorSession) {
     try {
@@ -139,21 +142,36 @@ export function NodeCompaniesScreen() {
           </Button>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] table-fixed border-collapse">
+          <table style={columns.tableStyle} className="w-full min-w-[820px] table-fixed border-collapse">
             <colgroup>
-              <col className="w-56" />
-              <col />
-              <col className="w-64" />
-              <col className="w-28" />
-              <col className="w-20" />
+              <col className="w-56" style={columns.columnStyle(0)} />
+              <col  style={columns.columnStyle(1)} />
+              <col className="w-64" style={columns.columnStyle(2)} />
+              <col className="w-28" style={columns.columnStyle(3)} />
+              <col className="w-20" style={columns.columnStyle(4)} />
             </colgroup>
             <thead className="border-b border-[var(--color-table-divider-strong)]">
               <tr>
-                <th className={HEADER_CELL}>Company</th>
-                <th className={HEADER_CELL}>Status</th>
-                <th className={HEADER_CELL}>Node id</th>
-                <th className={HEADER_CELL}>P2P port</th>
-                <th className={`${HEADER_CELL} text-right`}>Action</th>
+                <th className={HEADER_CELL}>
+                  Company
+                  {columns.handle(0, "Company")}
+                </th>
+                <th className={HEADER_CELL}>
+                  Status
+                  {columns.handle(1, "Status")}
+                </th>
+                <th className={HEADER_CELL}>
+                  Node id
+                  {columns.handle(2, "Node id")}
+                </th>
+                <th className={HEADER_CELL}>
+                  P2P port
+                  {columns.handle(3, "P2P port")}
+                </th>
+                <th className={`${HEADER_CELL} text-right`}>
+                  Action
+                  {columns.handle(4, "Action")}
+                </th>
               </tr>
             </thead>
             <tbody>

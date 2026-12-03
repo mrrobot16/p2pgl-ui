@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { InputField } from "@/components/ui/input-field";
+import { useColumnResize } from "@/components/ui/column-resize";
 import { Skeleton } from "@/components/ui/skeleton";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
@@ -27,7 +28,7 @@ import { ROWS_PER_PAGE, accountTitle, entryAmount, filterEntries, listPage, need
 const PATH = "/app/transactions";
 const ACCOUNT_LINES = 3;
 const SKELETON_ROWS = 8;
-const HEADER_CELL = "h-12 px-[10px] py-0 text-left text-[15px] font-semibold";
+const HEADER_CELL = "relative h-12 overflow-hidden text-ellipsis whitespace-nowrap px-[10px] py-0 text-left text-[15px] font-semibold";
 const CELL = "px-[10px] py-2 align-top text-sm leading-[21px]";
 
 // Each load is asked with `null` while the other is the one in use, and then asks nothing.
@@ -138,6 +139,8 @@ function TransactionsContent() {
   // The page goes back to the first when the range or the filter changes.
   const listKey = JSON.stringify([range, text]);
   const [paging, setPaging] = useState({ listKey, pageIndex: 0 });
+  // Each heading's right edge resizes its column; Description takes what's left.
+  const columns = useColumnResize("transactions", 6, 3);
   const pageIndex = paging.listKey === listKey ? paging.pageIndex : 0;
   // Without a filter, gl-node's page; while one loads, the page shown stays (dimmed). With one, the whole range.
   const pageLoad = useLedgerLoad(loadPage, JSON.stringify(filtering ? null : { range, offset: pageIndex * ROWS_PER_PAGE }), { keepPrevious: true });
@@ -188,23 +191,41 @@ function TransactionsContent() {
       </div>
 
       <div className={`overflow-x-auto transition-opacity motion-reduce:transition-none ${loaded.loading && loaded.data !== null ? "opacity-60" : ""}`} aria-busy={loaded.loading}>
-        <table className="w-full min-w-[900px] table-fixed border-collapse">
+        <table style={columns.tableStyle} className="w-full min-w-[900px] table-fixed border-collapse">
           <colgroup>
-            <col style={{ width: "10%" }} />
-            <col style={{ width: "7%" }} />
-            <col style={{ width: "17%" }} />
-            <col style={{ width: "25%" }} />
-            <col style={{ width: "28%" }} />
-            <col style={{ width: "13%" }} />
+            <col style={columns.columnStyle(0, { width: "10%" })} />
+            <col style={columns.columnStyle(1, { width: "7%" })} />
+            <col style={columns.columnStyle(2, { width: "17%" })} />
+            <col style={columns.columnStyle(3, { width: "25%" })} />
+            <col style={columns.columnStyle(4, { width: "28%" })} />
+            <col style={columns.columnStyle(5, { width: "13%" })} />
           </colgroup>
           <thead className="text-[var(--color-text-global)]">
             <tr className="border-b border-[var(--color-table-divider-strong)]">
-              <th className={HEADER_CELL}>Date</th>
-              <th className={HEADER_CELL}>No.</th>
-              <th className={HEADER_CELL}>Payee</th>
-              <th className={HEADER_CELL}>Description</th>
-              <th className={HEADER_CELL}>Accounts</th>
-              <th className={`${HEADER_CELL} text-right`}>Amount</th>
+              <th className={HEADER_CELL}>
+                Date
+                {columns.handle(0, "Date")}
+              </th>
+              <th className={HEADER_CELL}>
+                No.
+                {columns.handle(1, "No.")}
+              </th>
+              <th className={HEADER_CELL}>
+                Payee
+                {columns.handle(2, "Payee")}
+              </th>
+              <th className={HEADER_CELL}>
+                Description
+                {columns.handle(3, "Description")}
+              </th>
+              <th className={HEADER_CELL}>
+                Accounts
+                {columns.handle(4, "Accounts")}
+              </th>
+              <th className={`${HEADER_CELL} text-right`}>
+                Amount
+                {columns.handle(5, "Amount")}
+              </th>
             </tr>
           </thead>
           <tbody>

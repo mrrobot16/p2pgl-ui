@@ -37,12 +37,17 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 30_000
     },
-    {
-      command: `bunx next dev --port ${KIT_PORT}`,
-      url: `${KIT_ORIGIN}/dev/ui-kit`,
-      reuseExistingServer: false,
-      timeout: 120_000
-    }
+    // `E2E_NO_KIT=1` leaves the kit's `next dev` out, for `--project=app` runs while another `next dev` holds this folder.
+    ...(process.env.E2E_NO_KIT
+      ? []
+      : [
+          {
+            command: `bunx next dev --port ${KIT_PORT}`,
+            url: `${KIT_ORIGIN}/dev/ui-kit`,
+            reuseExistingServer: false,
+            timeout: 120_000
+          }
+        ])
   ],
   projects: [
     {

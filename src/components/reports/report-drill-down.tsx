@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 
 import type { SectionBlock } from "@/components/reports/report-table";
 import { Button } from "@/components/ui/button";
+import { useColumnResize } from "@/components/ui/column-resize";
 import { Skeleton } from "@/components/ui/skeleton";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { negateAmounts, type Amount, type Amounts } from "@/lib/money/amounts";
@@ -14,6 +15,7 @@ import { drillAccounts, drillEntries, type DrillAccount } from "@/lib/reports/dr
 import { useDrillEntries, type DrillRange } from "@/lib/reports/use-drill-entries";
 
 const CELL_CLASSES = "px-3 py-1 text-[var(--color-text-primary)]";
+const HEADING_CLASSES = `${CELL_CLASSES} relative overflow-hidden text-ellipsis whitespace-nowrap font-medium`;
 const SKELETON_ROWS = 4;
 
 function shownAmounts(amounts: Amounts, sign: 1 | -1): string[] {
@@ -42,6 +44,8 @@ type AccountBlockProperties = { account: DrillAccount; entries: ReturnType<typeo
 
 /** An account's heading with the report's figure for it, then its entries and their Total (the same figure). */
 function AccountBlock({ account, entries, sign }: AccountBlockProperties) {
+  // Each heading's right edge resizes its column, in every account's table at once; Description takes what's left.
+  const columns = useColumnResize("report-drill-down", 4, 1);
   return (
     <section aria-label={account.title} className="mb-7">
       <div className="mb-1 flex items-baseline justify-between border-b-2 border-[var(--color-divider-tertiary)] pb-1 font-semibold text-[var(--color-text-primary)]">
@@ -53,13 +57,31 @@ function AccountBlock({ account, entries, sign }: AccountBlockProperties) {
       {entries.length === 0 ? (
         <p className="py-2 text-xs text-[var(--color-text-disabled)]">No transactions in this period.</p>
       ) : (
-        <table className="w-full border-collapse text-sm">
+        <table style={columns.tableStyle} className="w-full border-collapse text-sm">
+          <colgroup>
+            <col style={columns.columnStyle(0)} />
+            <col style={columns.columnStyle(1)} />
+            <col style={columns.columnStyle(2)} />
+            <col style={columns.columnStyle(3)} />
+          </colgroup>
           <thead>
             <tr className="border-b border-[var(--color-divider-tertiary)] bg-[var(--color-container-background-accent)]">
-              <th className={`${CELL_CLASSES} text-left font-medium`}>Date</th>
-              <th className={`${CELL_CLASSES} text-left font-medium`}>Description</th>
-              <th className={`${CELL_CLASSES} text-left font-medium`}>Ref #</th>
-              <th className={`${CELL_CLASSES} text-right font-medium`}>Amount</th>
+              <th className={`${HEADING_CLASSES} text-left`}>
+                Date
+                {columns.handle(0, "Date")}
+              </th>
+              <th className={`${HEADING_CLASSES} text-left`}>
+                Description
+                {columns.handle(1, "Description")}
+              </th>
+              <th className={`${HEADING_CLASSES} text-left`}>
+                Ref #
+                {columns.handle(2, "Ref #")}
+              </th>
+              <th className={`${HEADING_CLASSES} text-right`}>
+                Amount
+                {columns.handle(3, "Amount")}
+              </th>
             </tr>
           </thead>
           <tbody>

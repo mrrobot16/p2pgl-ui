@@ -7,6 +7,7 @@ import { rowName } from "@/components/banking/pending-table";
 import { useRestoreAction } from "@/components/banking/use-restore-action";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useColumnResize } from "@/components/ui/column-resize";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { BankCard } from "@/lib/banking/banks";
 import { bankPage, excludedRows, matching, type ExcludedRow, type InboxEntry } from "@/lib/banking/inbox";
@@ -17,7 +18,8 @@ import { useLedgerLoad, type LedgerLoad } from "@/lib/gl-node/use-ledger-load";
 import { formatAmount } from "@/lib/money/format-amount";
 import { formatShortDate } from "@/lib/reports/dates";
 
-const HEADER_CELL = "h-11 px-3 text-left text-sm font-semibold text-[var(--color-text-global)]";
+// Headings stay on one line; the table scrolls sideways before a column gets too narrow for its heading.
+const HEADER_CELL = "relative h-11 overflow-hidden text-ellipsis whitespace-nowrap px-3 text-left text-sm font-semibold text-[var(--color-text-global)]";
 const CELL = "px-3 py-2 align-middle text-sm text-[var(--color-text-primary)]";
 
 const loadExcludedOf: LedgerLoad<ExcludedEntry[]> = (send, asked) => loadExcluded(send, asked);
@@ -37,14 +39,18 @@ function ExcludedTable({ rows, selected, busy, onUndo, onSelect }: ExcludedTable
   const ids = rows.flatMap((row) => (row.entry ? [row.transactionId] : []));
   const allSelected = ids.length > 0 && ids.every((transactionId) => selected.has(transactionId));
   const someSelected = ids.some((transactionId) => selected.has(transactionId));
+  // Each heading's right edge resizes its column; Bank description takes what's left. Without Undo there's
+  // no checkbox column, so the columns count from Date.
+  const first = onUndo ? 1 : 0;
+  const columns = useColumnResize(onUndo ? "bank-excluded" : "bank-excluded-read", first + (onUndo ? 4 : 3), first + 1);
   return (
-    <table className="w-full min-w-[720px] table-fixed border-collapse">
+    <table style={columns.tableStyle} className="w-full min-w-[720px] table-fixed border-collapse">
       <colgroup>
-        {onUndo ? <col className="w-10" /> : null}
-        <col className="w-[7.5rem]" />
-        <col />
-        <col className="w-32" />
-        {onUndo ? <col className="w-28" /> : null}
+        {onUndo ? <col className="w-10" style={columns.columnStyle(0)} /> : null}
+        <col className="w-[7.5rem]" style={columns.columnStyle(first)} />
+        <col style={columns.columnStyle(first + 1)} />
+        <col className="w-32" style={columns.columnStyle(first + 2)} />
+        {onUndo ? <col className="w-28" style={columns.columnStyle(first + 3)} /> : null}
       </colgroup>
       <thead className="bg-[var(--color-container-background-secondary)]">
         <tr>
@@ -53,10 +59,22 @@ function ExcludedTable({ rows, selected, busy, onUndo, onSelect }: ExcludedTable
               <Checkbox aria-label="Select all on this page" checked={allSelected} indeterminate={someSelected && !allSelected} onChange={(event) => onSelect(ids, event.target.checked)} />
             </th>
           ) : null}
-          <th className={HEADER_CELL}>Date</th>
-          <th className={HEADER_CELL}>Bank description</th>
-          <th className={`${HEADER_CELL} text-right`}>Amount</th>
-          {onUndo ? <th className={`${HEADER_CELL} text-right`}>Action</th> : null}
+          <th className={HEADER_CELL}>
+            Date
+            {columns.handle(first + 0, "Date")}
+          </th>
+          <th className={HEADER_CELL}>
+            Bank description
+            {columns.handle(first + 1, "Bank description")}
+          </th>
+          <th className={`${HEADER_CELL} text-right`}>
+            Amount
+            {columns.handle(first + 2, "Amount")}
+          </th>
+          {onUndo ? <th className={`${HEADER_CELL} text-right`}>
+            Action
+            {columns.handle(first + 3, "Action")}
+          </th> : null}
         </tr>
       </thead>
       <tbody>

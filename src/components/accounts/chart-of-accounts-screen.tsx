@@ -12,6 +12,7 @@ import { requestConfirmation } from "@/components/ui/confirm-dialog";
 import { DropdownMenu, type DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { InputField } from "@/components/ui/input-field";
+import { useColumnResize } from "@/components/ui/column-resize";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { CloseAccountDocument } from "@/graphql/generated/ledger/accounts";
 import { ChartOfAccountsDocument } from "@/graphql/generated/ledger/chart-of-accounts";
@@ -33,7 +34,7 @@ import { useCollapsedNames } from "@/lib/reports/use-collapsed-names";
 const AccountPanel = dynamic(() => import("@/components/accounts/account-panel").then((loaded) => loaded.AccountPanel), { ssr: false });
 
 const COLUMN_COUNT = 7;
-const HEADER_CELL = "h-12 border-l border-[var(--color-table-divider)] px-[10px] py-0 text-[15px] font-semibold first:border-l-0";
+const HEADER_CELL = "relative h-12 overflow-hidden text-ellipsis whitespace-nowrap border-l border-[var(--color-table-divider)] px-[10px] py-0 text-[15px] font-semibold first:border-l-0";
 const CELL = "border-l border-[var(--color-table-divider)] px-[10px] py-0 align-middle text-sm leading-[21px] first:border-l-0";
 // Liabilities and Equity are stored negative and shown positive, as on the reports.
 const SHOWN_NEGATED_ROOTS: readonly string[] = ["Liabilities", "Equity"];
@@ -147,6 +148,8 @@ export function ChartOfAccountsScreen() {
   const [filter, setFilter] = useState("");
   const [typeFilter, setTypeFilter] = useState<AccountTypeKey | "">("");
   const [panel, setPanel] = useState<AccountPanelMode | null>(null);
+  // Each heading's right edge resizes its column; Name takes what's left.
+  const columns = useColumnResize("chart-of-accounts", 7, 0);
   const collapsed = useCollapsedNames();
 
   const balances = answer.data ? balancesByAccount(answer.data.balanceSheet) : new Map();
@@ -237,26 +240,47 @@ export function ChartOfAccountsScreen() {
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[1000px] table-fixed border-collapse text-sm">
+        <table style={columns.tableStyle} className="w-full min-w-[1000px] table-fixed border-collapse text-sm">
           <colgroup>
             {/* Every key gets the Action column: View register needs no write key. */}
-            <col style={{ width: "23%" }} />
-            <col style={{ width: "15%" }} />
-            <col style={{ width: "14%" }} />
-            <col style={{ width: "9%" }} />
-            <col style={{ width: "13%" }} />
-            <col style={{ width: "12%" }} />
-            <col style={{ width: "14%" }} />
+            <col style={columns.columnStyle(0, { width: "23%" })} />
+            <col style={columns.columnStyle(1, { width: "15%" })} />
+            <col style={columns.columnStyle(2, { width: "14%" })} />
+            <col style={columns.columnStyle(3, { width: "9%" })} />
+            <col style={columns.columnStyle(4, { width: "13%" })} />
+            <col style={columns.columnStyle(5, { width: "12%" })} />
+            <col style={columns.columnStyle(6, { width: "14%" })} />
           </colgroup>
           <thead className="text-left text-[var(--color-text-global)]">
             <tr className="border-b border-[var(--color-table-divider-strong)]">
-              <th className={HEADER_CELL}>Name</th>
-              <th className={HEADER_CELL}>Account type</th>
-              <th className={HEADER_CELL}>Detail type</th>
-              <th className={HEADER_CELL}>Currency</th>
-              <th className={`${HEADER_CELL} text-right`}>Balance</th>
-              <th className={`${HEADER_CELL} truncate text-right`}>Bank balance</th>
-              <th className={`${HEADER_CELL} text-right`}>Action</th>
+              <th className={HEADER_CELL}>
+                Name
+                {columns.handle(0, "Name")}
+              </th>
+              <th className={HEADER_CELL}>
+                Account type
+                {columns.handle(1, "Account type")}
+              </th>
+              <th className={HEADER_CELL}>
+                Detail type
+                {columns.handle(2, "Detail type")}
+              </th>
+              <th className={HEADER_CELL}>
+                Currency
+                {columns.handle(3, "Currency")}
+              </th>
+              <th className={`${HEADER_CELL} text-right`}>
+                Balance
+                {columns.handle(4, "Balance")}
+              </th>
+              <th className={`${HEADER_CELL} truncate text-right`}>
+                Bank balance
+                {columns.handle(5, "Bank balance")}
+              </th>
+              <th className={`${HEADER_CELL} text-right`}>
+                Action
+                {columns.handle(6, "Action")}
+              </th>
             </tr>
           </thead>
           <tbody>

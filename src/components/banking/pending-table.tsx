@@ -7,13 +7,15 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { InputField } from "@/components/ui/input-field";
+import { useColumnResize } from "@/components/ui/column-resize";
 import { Select } from "@/components/ui/select";
 import { spentAndReceived, type InboxDraft, type InboxEntry } from "@/lib/banking/inbox";
 import { rowCategories, type InboxCategory } from "@/lib/banking/inbox-categories";
 import { formatAmount } from "@/lib/money/format-amount";
 import { formatShortDate } from "@/lib/reports/dates";
 
-const HEADER_CELL = "h-11 px-3 text-left text-sm font-semibold text-[var(--color-text-global)]";
+// Headings stay on one line; the table scrolls sideways before a column gets too narrow for its heading.
+const HEADER_CELL = "relative h-11 overflow-hidden text-ellipsis whitespace-nowrap px-3 text-left text-sm font-semibold text-[var(--color-text-global)]";
 const CELL = "px-3 py-2 align-middle text-sm text-[var(--color-text-primary)]";
 
 /** How a waiting transaction is named where several are side by side: its date and who it was with. */
@@ -49,30 +51,56 @@ export function PendingTable({ entries, drafts, categories, selected, expanded, 
   const allSelected = ids.length > 0 && ids.every((transactionId) => selected.has(transactionId));
   const someSelected = ids.some((transactionId) => selected.has(transactionId));
 
+  // Each heading's right edge resizes its column; Bank description takes what's left.
+  const columns = useColumnResize("bank-pending", 8, 2);
+
+  // The fixed columns take 864px; the description gets the rest, never under 180px (the table's minimum
+  // width): all of it fits a 1280px window, and a narrower one scrolls the table sideways.
   return (
-    <table className="w-full min-w-[960px] table-fixed border-collapse">
+    <table style={columns.tableStyle} className="w-full min-w-[1044px] table-fixed border-collapse">
       <colgroup>
-        <col className="w-10" />
-        <col className="w-[7.5rem]" />
-        <col />
-        <col className="w-28" />
-        <col className="w-28" />
-        <col className="w-44" />
-        <col className="w-64" />
-        <col className="w-32" />
+        <col className="w-10" style={columns.columnStyle(0)} />
+        <col className="w-[7.5rem]" style={columns.columnStyle(1)} />
+        <col  style={columns.columnStyle(2)} />
+        <col className="w-28" style={columns.columnStyle(3)} />
+        <col className="w-28" style={columns.columnStyle(4)} />
+        <col className="w-40" style={columns.columnStyle(5)} />
+        <col className="w-56" style={columns.columnStyle(6)} />
+        <col className="w-24" style={columns.columnStyle(7)} />
       </colgroup>
       <thead className="bg-[var(--color-container-background-secondary)]">
         <tr>
           <th className={HEADER_CELL}>
             <Checkbox aria-label="Select all on this page" checked={allSelected} indeterminate={someSelected && !allSelected} onChange={(event) => onSelect(ids, event.target.checked)} />
           </th>
-          <th className={HEADER_CELL}>Date</th>
-          <th className={HEADER_CELL}>Bank description</th>
-          <th className={`${HEADER_CELL} text-right`}>Spent</th>
-          <th className={`${HEADER_CELL} text-right`}>Received</th>
-          <th className={HEADER_CELL}>From/To</th>
-          <th className={HEADER_CELL}>Match/Categorize</th>
-          <th className={`${HEADER_CELL} text-right`}>Action</th>
+          <th className={HEADER_CELL}>
+            Date
+            {columns.handle(1, "Date")}
+          </th>
+          <th className={HEADER_CELL}>
+            Bank description
+            {columns.handle(2, "Bank description")}
+          </th>
+          <th className={`${HEADER_CELL} text-right`}>
+            Spent
+            {columns.handle(3, "Spent")}
+          </th>
+          <th className={`${HEADER_CELL} text-right`}>
+            Received
+            {columns.handle(4, "Received")}
+          </th>
+          <th className={HEADER_CELL}>
+            From/To
+            {columns.handle(5, "From/To")}
+          </th>
+          <th className={HEADER_CELL}>
+            Match/Categorize
+            {columns.handle(6, "Match/Categorize")}
+          </th>
+          <th className={`${HEADER_CELL} text-right`}>
+            Action
+            {columns.handle(7, "Action")}
+          </th>
         </tr>
       </thead>
       <tbody>

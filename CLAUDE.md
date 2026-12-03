@@ -171,6 +171,9 @@ decisions behind it are in openledger-v2's
   tests the load still pushed some of their 5-second waits over; tag every
   new test on `seeded-large`. Stop any dev server on 3101 first; with
   3000 busy, `E2E_APP_PORT=3001 bun run test:e2e` serves the app on 3001.
+  While another `next dev` runs in this folder, the kit's can't start:
+  `E2E_NO_KIT=1 bun run test:e2e --project=app` runs the app tests
+  without it.
 - `DESIGN.md` and `PRODUCT.md` are the old app's, carried over for the
   impeccable skill (PRODUCT.md with gl-node's facts); the old app stays the
   reference.

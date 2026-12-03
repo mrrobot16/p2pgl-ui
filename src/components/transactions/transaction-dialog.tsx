@@ -4,6 +4,7 @@ import Big from "big.js";
 import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
+import { useColumnResize } from "@/components/ui/column-resize";
 import { Modal } from "@/components/ui/modal";
 import { TransactionDocument } from "@/graphql/generated/ledger/transactions";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
@@ -14,6 +15,7 @@ import { entryReference } from "@/lib/transactions/entry-metadata";
 import { accountTitle, needsReview, type TransactionEntry } from "@/lib/transactions/transaction-rows";
 
 const CELL = "px-3 py-1.5 text-[var(--color-text-primary)]";
+const HEADING = `${CELL} relative overflow-hidden text-ellipsis whitespace-nowrap font-medium`;
 
 type Posting = TransactionEntry["postings"][number];
 
@@ -36,6 +38,8 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
 
 /** One entry, read-only: what gl-node holds of it. The ledger is append-only, so nothing here changes it. */
 function EntryDetails({ entry }: { entry: TransactionEntry }) {
+  // Each heading's right edge resizes its column; Account takes what's left.
+  const columns = useColumnResize("transaction-details", 3, 0);
   return (
     <>
       {needsReview(entry) ? (
@@ -55,12 +59,26 @@ function EntryDetails({ entry }: { entry: TransactionEntry }) {
           <span className="break-all font-mono text-xs">{entry.txid}</span>
         </Detail>
       </dl>
-      <table className="w-full border-collapse text-sm">
+      <table style={columns.tableStyle} className="w-full border-collapse text-sm">
+        <colgroup>
+          <col style={columns.columnStyle(0)} />
+          <col style={columns.columnStyle(1)} />
+          <col style={columns.columnStyle(2)} />
+        </colgroup>
         <thead>
           <tr className="border-y border-[var(--color-divider-tertiary)] bg-[var(--color-container-background-accent)]">
-            <th className={`${CELL} text-left font-medium`}>Account</th>
-            <th className={`${CELL} text-right font-medium`}>Debit</th>
-            <th className={`${CELL} text-right font-medium`}>Credit</th>
+            <th className={`${HEADING} text-left`}>
+              Account
+              {columns.handle(0, "Account")}
+            </th>
+            <th className={`${HEADING} text-right`}>
+              Debit
+              {columns.handle(1, "Debit")}
+            </th>
+            <th className={`${HEADING} text-right`}>
+              Credit
+              {columns.handle(2, "Credit")}
+            </th>
           </tr>
         </thead>
         <tbody>

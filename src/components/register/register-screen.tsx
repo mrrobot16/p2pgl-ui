@@ -10,6 +10,7 @@ import { TransactionDialog } from "@/components/transactions/transaction-dialog"
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
+import { useColumnResize } from "@/components/ui/column-resize";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RegisterAccountsDocument, RegisterDocument, type RegisterQuery } from "@/graphql/generated/ledger/register";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
@@ -35,7 +36,7 @@ import { entryReference } from "@/lib/transactions/entry-metadata";
 import { accountTitle } from "@/lib/transactions/transaction-rows";
 
 const PATH = "/app/register";
-const HEADER_CELL = "px-[10px] text-left text-xs font-semibold uppercase tracking-wide text-[var(--color-text-global)]";
+const HEADER_CELL = "relative overflow-hidden text-ellipsis whitespace-nowrap px-[10px] text-left text-xs font-semibold uppercase tracking-wide text-[var(--color-text-global)]";
 const CELL = "px-[10px] py-1.5 align-top text-sm leading-[21px]";
 const COLUMN_COUNT = 7;
 
@@ -182,6 +183,8 @@ function AccountRegister({ accountName }: { accountName: string }) {
   const openTxid = parameters.get("txid");
   // The page goes back to the first when the account or the dates change.
   const [paging, setPaging] = useState({ query, pageIndex: 0 });
+  // Each heading's right edge resizes its column; Memo takes what's left.
+  const columns = useColumnResize("register", 7, 3);
   const pageIndex = paging.query === query ? paging.pageIndex : 0;
   const answer = useLedgerQuery(RegisterDocument, {
     account: accountName,
@@ -228,25 +231,46 @@ function AccountRegister({ accountName }: { accountName: string }) {
       </div>
 
       <div className={`overflow-x-auto transition-opacity motion-reduce:transition-none ${answer.loading && answer.data !== null ? "opacity-60" : ""}`} aria-busy={answer.loading}>
-        <table className="w-full min-w-[1000px] table-fixed border-collapse">
+        <table style={columns.tableStyle} className="w-full min-w-[1000px] table-fixed border-collapse">
           <colgroup>
-            <col style={{ width: "13%" }} />
-            <col style={{ width: "17%" }} />
-            <col style={{ width: "16%" }} />
-            <col style={{ width: "18%" }} />
-            <col style={{ width: "11%" }} />
-            <col style={{ width: "11%" }} />
-            <col style={{ width: "14%" }} />
+            <col style={columns.columnStyle(0, { width: "13%" })} />
+            <col style={columns.columnStyle(1, { width: "17%" })} />
+            <col style={columns.columnStyle(2, { width: "16%" })} />
+            <col style={columns.columnStyle(3, { width: "18%" })} />
+            <col style={columns.columnStyle(4, { width: "11%" })} />
+            <col style={columns.columnStyle(5, { width: "11%" })} />
+            <col style={columns.columnStyle(6, { width: "14%" })} />
           </colgroup>
           <thead>
             <tr>
-              <th className={`${HEADER_CELL} pt-2`}>Date</th>
-              <th className={`${HEADER_CELL} pt-2`}>Ref No.</th>
-              <th className={`${HEADER_CELL} pt-2`}>Payee</th>
-              <th className={`${HEADER_CELL} pt-2`}>Memo</th>
-              <th className={`${HEADER_CELL} pt-2 text-right`}>{outLabel}</th>
-              <th className={`${HEADER_CELL} pt-2 text-right`}>{inLabel}</th>
-              <th className={`${HEADER_CELL} pt-2 text-right`}>Balance</th>
+              <th className={`${HEADER_CELL} pt-2`}>
+                Date
+                {columns.handle(0, "Date")}
+              </th>
+              <th className={`${HEADER_CELL} pt-2`}>
+                Ref No.
+                {columns.handle(1, "Ref No.")}
+              </th>
+              <th className={`${HEADER_CELL} pt-2`}>
+                Payee
+                {columns.handle(2, "Payee")}
+              </th>
+              <th className={`${HEADER_CELL} pt-2`}>
+                Memo
+                {columns.handle(3, "Memo")}
+              </th>
+              <th className={`${HEADER_CELL} pt-2 text-right`}>
+                {outLabel}
+                {columns.handle(4, outLabel)}
+              </th>
+              <th className={`${HEADER_CELL} pt-2 text-right`}>
+                {inLabel}
+                {columns.handle(5, inLabel)}
+              </th>
+              <th className={`${HEADER_CELL} pt-2 text-right`}>
+                Balance
+                {columns.handle(6, "Balance")}
+              </th>
             </tr>
             <tr className="border-b border-[var(--color-table-divider-strong)]">
               <th className={`${HEADER_CELL} pb-2`} />
