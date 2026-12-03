@@ -178,6 +178,13 @@ key: `bank`, `credit-card`, …), `ui-detail-type` (the detail type's words),
     today by default), with *We'll start tracking from 03/01/2026
     onwards.*; the account opens on that date, and entries before it can't
     use it
+  - [ ] **changed** (the maintainer, 2026-12-02, approved; after a bank transaction
+    of September couldn't be posted to an income account made in
+    December): *As of* for balance sheet types only, as QuickBooks asks it
+    only with an opening balance. Income, Other Income, Cost of Goods
+    Sold, Expenses and Other Expense accounts open on January 1, 1970,
+    with no *As of* field and no *We'll start tracking from* line, so any
+    entry, however old, can use them
   - *Currency*: the currencies the books' accounts use, each a checkbox
     (the most used one ticked; *USD* for empty books), *Another currency*
     (a code such as `CAD`, added to the list), and *Any currency*, which

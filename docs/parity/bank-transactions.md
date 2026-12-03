@@ -125,6 +125,14 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       Other Income categories; **waiting:** categories to match it exactly)
       with each account's root as its right label; the choice (and the memo)
       is kept for the browser session until posted
+- [ ] An account that opens after the row's date (the maintainer,
+      2026-12-02, wording approved): in that row's list and its detail form's *Category*,
+      greyed with *Opens 12/02/2026* as its right label, and it can't be
+      chosen (gl-node would refuse it: `ACCOUNT_NOT_OPEN`). The screen's
+      request asks each account's `openedOn`. A refusal that still comes
+      (a choice kept from before) says *Coding Services opens on
+      12/02/2026, after this transaction (09/07/2026).* in place of
+      gl-node's *Validation: Account … not open at …*
 - [ ] Category suggestions and the new-vendor marker: **waiting:** bank
       rules and suggestions
 - [x] *Post*: `classifyBankTransactions` with the account and the memo as

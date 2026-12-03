@@ -27,6 +27,15 @@ decision on how it works on an append-only ledger.
 - Batch edits (batch actions on several rows at once)
 - The cleared and reconciled flags, and reconciliation itself
 - Overwriting the `.bean`, and restoring an old version
+- Moving an account's opening date earlier (asked 2026-12-02): an account
+  made in December can't take a bank transaction of September
+  (`ACCOUNT_NOT_OPEN`), and nothing moves its `open` date
+  (`updateAccount` changes metadata only; a name can't be opened twice).
+  Wanted: a way to move it earlier when nothing in the books would change
+  meaning (no entry, balance assertion or close on the account is
+  affected), e.g. `reopenAccount(name, date)`. New income and expense
+  accounts now open on January 1, 1970 (`docs/parity/chart-of-accounts.md`),
+  so this is for accounts already made
 
 ## Blocked: needs an endpoint
 
