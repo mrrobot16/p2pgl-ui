@@ -131,6 +131,28 @@ test("an account that opens after a row's date is greyed in its list; a choice k
   await expect(inbox.getByRole("tab", { name: `Pending (${count})` })).toBeVisible();
 });
 
+test("the cards and the selector list the accounts by how many wait, most first; the first is selected", async ({ page }) => {
+  const company = companyFor("inbox-order");
+  const bank = await connectSandboxBank(company);
+  const mapped = [
+    { name: "Plaid Checking", ledger: "Assets:Bank:Checking", title: "Assets › Bank › Checking" },
+    { name: "Plaid Saving", ledger: "Assets:Bank:Savings", title: "Assets › Bank › Savings" },
+    { name: "Plaid Credit Card", ledger: "Liabilities:Card:Visa", title: "Liabilities › Card › Visa" }
+  ];
+  for (const account of mapped) await mapSandboxAccount(company, bank, account.name, account.ledger);
+  await fillInbox(company, bank);
+  const counts = ((await askBank(company.writer, "{ bankInbox(first: 1) { waitingByAccount { accountId waiting } } }")).bankInbox as { waitingByAccount: { accountId: string; waiting: number }[] }).waitingByAccount;
+  const waiting = (name: string) => counts.find((count) => count.accountId === bank.accounts.find((account) => account.name === name)?.accountId)?.waiting ?? 0;
+  // Ties keep the bank's order, by account name (the three names sort as listed above).
+  const expected = [...mapped].sort((first, second) => waiting(second.name) - waiting(first.name)).map((account) => account.title);
+
+  const inbox = await openInbox(page, company.writer);
+  await expect(page.locator("li[aria-label]")).toHaveCount(3);
+  expect(await page.locator("li[aria-label]").evaluateAll((items) => items.map((item) => item.getAttribute("aria-label")))).toEqual(expected);
+  const top = mapped.find((account) => account.title === expected[0]);
+  await expect(inbox.getByRole("tab", { name: `Pending (${waiting(top?.name ?? "")})` })).toBeVisible();
+});
+
 test("Exclude, then Excluded lists it; Undo puts it back in Pending, on its row or for the selection", async ({ page }) => {
   const { company, count } = await filledCompany("inbox-excluded");
   const inbox = await openInbox(page, company.writer);

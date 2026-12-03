@@ -121,6 +121,30 @@ export function bankCards(banks: readonly ConnectedBank[], balances: ReadonlyMap
     .sort((first, second) => first.bankName.localeCompare(second.bankName) || first.accountLabel.localeCompare(second.accountLabel));
 }
 
+/** A card's key, as `waitingCounts` keys its counts: `itemId:accountId`. */
+export function cardKey(card: Pick<BankCard, "itemId" | "accountId">): string {
+  return `${card.itemId}:${card.accountId}`;
+}
+
+/**
+ * The cards by how many transactions wait in each, most first (the
+ * maintainer, 2026-12-03); a tie, or a key that can't see the inbox (no
+ * counts), keeps `bankCards`' order: by bank, then account.
+ */
+export function byWaiting(cards: readonly BankCard[], counts: ReadonlyMap<string, number> | null): BankCard[] {
+  const waiting = (card: BankCard) => counts?.get(cardKey(card)) ?? 0;
+  return [...cards].sort((first, second) => waiting(second) - waiting(first));
+}
+
+/** The cards in an order kept from before (by `cardKey`); a card it doesn't name goes after, in the order given. */
+export function inKeptOrder(cards: readonly BankCard[], order: readonly string[]): BankCard[] {
+  const place = (card: BankCard) => {
+    const index = order.indexOf(cardKey(card));
+    return index === -1 ? order.length : index;
+  };
+  return [...cards].sort((first, second) => place(first) - place(second));
+}
+
 /** The ledger accounts a bank account may import to: the open Assets and Liabilities accounts, by name (until account categories say which are banks and cards). */
 export function importTargets(accounts: readonly Pick<BankingQuery["accounts"][number], "name" | "closedOn">[]): string[] {
   return accounts

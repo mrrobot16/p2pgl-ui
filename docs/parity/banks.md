@@ -161,6 +161,12 @@ and wording approved by the maintainer (2026-12-02).
       name, the bank and `••1234`, *Posted: $y* (the ledger account's
       balance, `account(name)`), the bank's last sync. Its waiting count:
       **step 7**
+- [x] **changed** (the maintainer, 2026-12-03): the cards, and the
+      selector's rows, by how many transactions wait in each, most first;
+      a tie, or a key that can't see the inbox, by bank, then account. The
+      order is the one the page opened with, so posting doesn't move the
+      cards; it's sorted again when the page opens. With no account in the
+      address, the first card (the most waiting) is the one selected
 - [x] *Bank: $x* (gl-node 0.7.0, `docs/api-gaps.md` item 3; the
       maintainer, 2026-12-02): `connectedBanks { accounts { currentBalance
       } }`. Once Plaid has sent one, it leads the card, large (QuickBooks'

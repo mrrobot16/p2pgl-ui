@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { balanceReadText, bankAccountKind, bankAccountLabel, bankBalanceShown, bankCards, draftsOf, importTargets, mappingChanges, needsLogin, postedBalances, type ConnectedBank } from "@/lib/banking/banks";
+import { balanceReadText, bankAccountKind, bankAccountLabel, bankBalanceShown, bankCards, byWaiting, cardKey, draftsOf, inKeptOrder, importTargets, mappingChanges, needsLogin, postedBalances, type ConnectedBank } from "@/lib/banking/banks";
 
 const usd = (number: string) => ({ number, currency: "USD" });
 
@@ -38,6 +38,22 @@ describe("a connected bank", () => {
 
 describe("bankCards", () => {
   const balances = postedBalances({ exact: true, assets: [{ account: "Assets:Bank:Checking", balances: [usd("800.00")] }], liabilities: [{ account: "Liabilities:Card:Visa", balances: [usd("-40.25")] }] });
+
+  test("the most waiting first; a tie or no counts keeps the bank and account order; a kept order holds, a new card after it", () => {
+    const savings = { ...bank.accounts[0], accountId: "savings", name: "Plaid Saving", mask: "1111", ledgerAccount: "Assets:Bank:Savings" };
+    const cards = bankCards([{ ...bank, accounts: [...bank.accounts, savings] }], balances);
+    const labels = (shown: { accountLabel: string }[]) => shown.map((card) => card.accountLabel);
+    expect(labels(cards)).toEqual(["Plaid Checking ••0000", "Plaid Credit Card ••3333", "Plaid Saving ••1111"]);
+    const counts = new Map([
+      ["item-1:card", 12],
+      ["item-1:savings", 3],
+      ["item-1:checking", 3]
+    ]);
+    expect(labels(byWaiting(cards, counts))).toEqual(["Plaid Credit Card ••3333", "Plaid Checking ••0000", "Plaid Saving ••1111"]);
+    expect(labels(byWaiting(cards, null))).toEqual(labels(cards));
+    expect(labels(inKeptOrder(cards, ["item-1:savings", "item-1:checking"]))).toEqual(["Plaid Saving ••1111", "Plaid Checking ••0000", "Plaid Credit Card ••3333"]);
+    expect(cardKey(cards[0])).toBe("item-1:checking");
+  });
 
   test("a card per account chosen to import, liabilities shown positive; none for an account not chosen", () => {
     const cards = bankCards([bank], balances);

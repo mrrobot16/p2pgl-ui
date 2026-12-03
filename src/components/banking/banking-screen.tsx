@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, type DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast/toast-context";
-import { bankCards, bankName, importTargets, postedBalances, type BankCard, type ConnectedBank } from "@/lib/banking/banks";
+import { bankCards, bankName, byWaiting, cardKey, importTargets, inKeptOrder, postedBalances, type BankCard, type ConnectedBank } from "@/lib/banking/banks";
 import { waitingCounts } from "@/lib/banking/inbox";
 import { loadBanking, type BankingData } from "@/lib/banking/inbox-load";
 import { savedMessage } from "@/lib/accounts/account-messages";
@@ -128,9 +128,13 @@ function BankingContent() {
   }, []);
 
   const banks = answer.data?.connectedBanks ?? [];
-  const cards = answer.data ? bankCards(banks, postedBalances(answer.data.balanceSheet), answer.data.accounts) : [];
   const inbox = loaded.data?.inbox ?? null;
   const counts = inbox ? waitingCounts(inbox.waiting) : null;
+  // The cards, most waiting first, in the order the page opened with: posting doesn't move them under the cursor.
+  const [keptOrder, setKeptOrder] = useState<readonly string[] | null>(null);
+  const unordered = answer.data ? bankCards(banks, postedBalances(answer.data.balanceSheet), answer.data.accounts) : [];
+  if (keptOrder === null && counts !== null && unordered.length > 0) setKeptOrder(byWaiting(unordered, counts).map(cardKey));
+  const cards = keptOrder === null ? byWaiting(unordered, counts) : inKeptOrder(unordered, keptOrder);
   // What a waiting transaction can be booked to: the open Income and Expenses accounts, the root beside each, and the day each opens.
   const categories = inboxCategories(answer.data?.accounts ?? []);
   const requested = searchParameters.get("account");
