@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 
 import type { SectionBlock } from "@/components/reports/report-table";
 import { Button } from "@/components/ui/button";
-import { useColumnResize } from "@/components/ui/column-resize";
+import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { Skeleton } from "@/components/ui/skeleton";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { negateAmounts, type Amount, type Amounts } from "@/lib/money/amounts";
@@ -57,7 +57,7 @@ function AccountBlock({ account, entries, sign }: AccountBlockProperties) {
       {entries.length === 0 ? (
         <p className="py-2 text-xs text-[var(--color-text-disabled)]">No transactions in this period.</p>
       ) : (
-        <table style={columns.tableStyle} className="w-full border-collapse text-sm">
+        <table style={columns.tableStyle} className={`${COLUMN_LINES} w-full border-collapse text-sm`}>
           <colgroup>
             <col style={columns.columnStyle(0)} />
             <col style={columns.columnStyle(1)} />

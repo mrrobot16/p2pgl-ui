@@ -134,9 +134,11 @@ screen shows yet, on the development-only UI kit page `/dev/ui-kit`
       description; top right
 
 - [x] **new** (the maintainer, 2026-12-03; the old app has none): every
-      table's columns resize with the mouse (`column-resize.tsx`): a
-      handle on each heading's right edge, a green line on hover, drag or
-      focus; double-click puts the column back; once focused, the arrow
+      table's columns resize with the mouse (`column-resize.tsx`): a thin
+      grey line between the columns, down the headings and every row (the
+      maintainer's example; not on a journal entry's lines, which keep
+      their dotted ones), its handle at each heading's right edge, a darker
+      grey under the mouse, while dragging or focused; double-click puts the column back; once focused, the arrow
       keys widen or narrow it by 16px. A column is never under 48px. One
       column takes what's left (Bank description, Description, Memo, Name,
       Account, Status): a widened column takes its room first, down to

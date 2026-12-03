@@ -4,7 +4,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { useColumnResize } from "@/components/ui/column-resize";
+import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { figuresWithChange, nodesWithChange } from "@/lib/reports/change-columns";
 import { negateAmounts, type Amounts } from "@/lib/money/amounts";
 import { formatAmount } from "@/lib/money/format-amount";
@@ -318,7 +318,7 @@ export function ReportTable({ columnLabels, blocks, showTotals, collapsedNames, 
   return (
     // Many period columns scroll sideways inside the card.
     <div className="overflow-x-auto">
-      <table style={columns.tableStyle} className="w-full border-collapse text-sm">
+      <table style={columns.tableStyle} className={`${COLUMN_LINES} w-full border-collapse text-sm`}>
         <colgroup>
           <col style={columns.columnStyle(0)} />
           {columnLabels.map((label, index) => (

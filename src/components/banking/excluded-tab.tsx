@@ -7,7 +7,7 @@ import { rowName } from "@/components/banking/pending-table";
 import { useRestoreAction } from "@/components/banking/use-restore-action";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useColumnResize } from "@/components/ui/column-resize";
+import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { BankCard } from "@/lib/banking/banks";
 import { bankPage, excludedRows, matching, type ExcludedRow, type InboxEntry } from "@/lib/banking/inbox";
@@ -20,6 +20,8 @@ import { formatShortDate } from "@/lib/reports/dates";
 
 // Headings stay on one line; the table scrolls sideways before a column gets too narrow for its heading.
 const HEADER_CELL = "relative h-11 overflow-hidden text-ellipsis whitespace-nowrap px-3 text-left text-sm font-semibold text-[var(--color-text-global)]";
+// The select-all checkbox's heading: never resized, so nothing to cut off.
+const CHECKBOX_HEADER = "h-11 px-3 text-left";
 const CELL = "px-3 py-2 align-middle text-sm text-[var(--color-text-primary)]";
 
 const loadExcludedOf: LedgerLoad<ExcludedEntry[]> = (send, asked) => loadExcluded(send, asked);
@@ -44,7 +46,7 @@ function ExcludedTable({ rows, selected, busy, onUndo, onSelect }: ExcludedTable
   const first = onUndo ? 1 : 0;
   const columns = useColumnResize(onUndo ? "bank-excluded" : "bank-excluded-read", first + (onUndo ? 4 : 3), first + 1);
   return (
-    <table style={columns.tableStyle} className="w-full min-w-[720px] table-fixed border-collapse">
+    <table style={columns.tableStyle} className={`${COLUMN_LINES} w-full min-w-[720px] table-fixed border-collapse`}>
       <colgroup>
         {onUndo ? <col className="w-10" style={columns.columnStyle(0)} /> : null}
         <col className="w-[7.5rem]" style={columns.columnStyle(first)} />
@@ -55,7 +57,7 @@ function ExcludedTable({ rows, selected, busy, onUndo, onSelect }: ExcludedTable
       <thead className="bg-[var(--color-container-background-secondary)]">
         <tr>
           {onUndo ? (
-            <th className={HEADER_CELL}>
+            <th className={CHECKBOX_HEADER}>
               <Checkbox aria-label="Select all on this page" checked={allSelected} indeterminate={someSelected && !allSelected} onChange={(event) => onSelect(ids, event.target.checked)} />
             </th>
           ) : null}

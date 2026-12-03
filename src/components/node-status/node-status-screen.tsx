@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
-import { useColumnResize } from "@/components/ui/column-resize";
+import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NodeStatusDocument, VerifyBooksDocument } from "@/graphql/generated/ledger/node-status";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
@@ -73,7 +73,7 @@ function BooksCheck() {
           <div>
             <p className={`text-base font-semibold ${check.balanceAssertions.ok ? "text-[var(--color-text-global)]" : "text-[var(--color-negative)]"}`}>{assertionsLine(check.balanceAssertions)}</p>
             {check.balanceAssertions.failures.length > 0 ? (
-              <table style={columns.tableStyle} className="mt-2 w-full max-w-3xl border-collapse">
+              <table style={columns.tableStyle} className={`${COLUMN_LINES} mt-2 w-full max-w-3xl border-collapse`}>
                 <colgroup>
                   <col style={columns.columnStyle(0)} />
                   <col style={columns.columnStyle(1)} />

@@ -12,7 +12,7 @@ import { requestConfirmation } from "@/components/ui/confirm-dialog";
 import { DropdownMenu, type DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { InputField } from "@/components/ui/input-field";
-import { useColumnResize } from "@/components/ui/column-resize";
+import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { CloseAccountDocument } from "@/graphql/generated/ledger/accounts";
 import { ChartOfAccountsDocument } from "@/graphql/generated/ledger/chart-of-accounts";
@@ -240,7 +240,7 @@ export function ChartOfAccountsScreen() {
       </div>
 
       <div className="overflow-x-auto">
-        <table style={columns.tableStyle} className="w-full min-w-[1000px] table-fixed border-collapse text-sm">
+        <table style={columns.tableStyle} className={`${COLUMN_LINES} w-full min-w-[1000px] table-fixed border-collapse text-sm`}>
           <colgroup>
             {/* Every key gets the Action column: View register needs no write key. */}
             <col style={columns.columnStyle(0, { width: "23%" })} />

@@ -4,7 +4,7 @@ import Big from "big.js";
 import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
-import { useColumnResize } from "@/components/ui/column-resize";
+import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { Modal } from "@/components/ui/modal";
 import { TransactionDocument } from "@/graphql/generated/ledger/transactions";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
@@ -59,7 +59,7 @@ function EntryDetails({ entry }: { entry: TransactionEntry }) {
           <span className="break-all font-mono text-xs">{entry.txid}</span>
         </Detail>
       </dl>
-      <table style={columns.tableStyle} className="w-full border-collapse text-sm">
+      <table style={columns.tableStyle} className={`${COLUMN_LINES} w-full border-collapse text-sm`}>
         <colgroup>
           <col style={columns.columnStyle(0)} />
           <col style={columns.columnStyle(1)} />

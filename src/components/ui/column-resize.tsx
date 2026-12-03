@@ -4,7 +4,7 @@ import { useRef, useSyncExternalStore, type CSSProperties } from "react";
 
 /**
  * Columns resized with the mouse (the maintainer, 2026-12-03): a handle on
- * a heading's right edge to drag, double-clicked to put the column back,
+ * the line at a heading's right edge (`COLUMN_LINES`) to drag, double-clicked to put the column back,
  * and the arrow keys once it's focused. Until a column is resized the table
  * lays itself out as before; from then on every column has its width in
  * pixels, except one that takes whatever is left (`filler`): a widened
@@ -75,8 +75,17 @@ function columnStyleOf(sizes: ColumnWidths, filler: number, index: number): CSSP
   return { width: index === filler ? "auto" : `${sizes.widths[index]}px` };
 }
 
+/**
+ * A thin grey line between the columns, down the headings and every row
+ * (the maintainer's example, 2026-12-03): give it to a resizable table's
+ * class. A cell spanning the whole row (a detail form) has none.
+ */
+export const COLUMN_LINES =
+  "[&>thead>tr>th+th]:border-l [&>thead>tr>th+th]:border-l-[color:var(--color-table-divider)] [&>tbody>tr>td+td]:border-l [&>tbody>tr>td+td]:border-l-[color:var(--color-table-divider)]";
+
+// The handle sits on the line at the heading's right edge; under the mouse, while dragging or focused, the line is a darker grey.
 const HANDLE_CLASSES =
-  "absolute right-0 top-0 z-10 flex h-full w-2 cursor-col-resize touch-none select-none justify-end outline-none after:my-2 after:w-0.5 after:rounded-full hover:after:bg-[var(--color-action-standard)] focus-visible:after:bg-[var(--color-action-standard)] active:after:bg-[var(--color-action-standard)]";
+  "absolute right-0 top-0 z-10 flex h-full w-2 cursor-col-resize touch-none select-none justify-end outline-none after:w-0.5 hover:after:bg-[var(--color-icon-secondary)] focus-visible:after:bg-[var(--color-icon-secondary)] active:after:bg-[var(--color-icon-secondary)]";
 
 /**
  * A table's resizable columns: `table` names it for the session's widths,

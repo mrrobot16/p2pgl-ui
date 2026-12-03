@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { InputField } from "@/components/ui/input-field";
-import { useColumnResize } from "@/components/ui/column-resize";
+import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { Skeleton } from "@/components/ui/skeleton";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
@@ -191,7 +191,7 @@ function TransactionsContent() {
       </div>
 
       <div className={`overflow-x-auto transition-opacity motion-reduce:transition-none ${loaded.loading && loaded.data !== null ? "opacity-60" : ""}`} aria-busy={loaded.loading}>
-        <table style={columns.tableStyle} className="w-full min-w-[900px] table-fixed border-collapse">
+        <table style={columns.tableStyle} className={`${COLUMN_LINES} w-full min-w-[900px] table-fixed border-collapse`}>
           <colgroup>
             <col style={columns.columnStyle(0, { width: "10%" })} />
             <col style={columns.columnStyle(1, { width: "7%" })} />

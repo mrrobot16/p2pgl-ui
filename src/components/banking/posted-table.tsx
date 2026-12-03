@@ -1,6 +1,6 @@
 "use client";
 
-import { useColumnResize } from "@/components/ui/column-resize";
+import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { formatAmount } from "@/lib/money/format-amount";
 import { formatShortDate } from "@/lib/reports/dates";
 import { spentAndReceived, type PostedRow } from "@/lib/banking/inbox";
@@ -23,7 +23,7 @@ export function PostedTable({ rows }: { rows: readonly PostedRow[] }) {
   // The fixed columns take 888px; the description gets the rest, never under 180px (the table's minimum
   // width): all of it fits a 1280px window, and a narrower one scrolls the table sideways.
   return (
-    <table style={columns.tableStyle} className="w-full min-w-[1068px] table-fixed border-collapse">
+    <table style={columns.tableStyle} className={`${COLUMN_LINES} w-full min-w-[1068px] table-fixed border-collapse`}>
       <colgroup>
         <col className="w-[7.5rem]" style={columns.columnStyle(0)} />
         <col  style={columns.columnStyle(1)} />

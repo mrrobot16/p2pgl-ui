@@ -10,7 +10,7 @@ import { requestConfirmation } from "@/components/ui/confirm-dialog";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { InputField } from "@/components/ui/input-field";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useColumnResize } from "@/components/ui/column-resize";
+import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { nodeHost, nodeLedgers, removeLedger, restartLedger, type NodeLedger, type OperatorSession } from "@/lib/companies/node-companies";
@@ -142,7 +142,7 @@ export function NodeCompaniesScreen() {
           </Button>
         </div>
         <div className="overflow-x-auto">
-          <table style={columns.tableStyle} className="w-full min-w-[820px] table-fixed border-collapse">
+          <table style={columns.tableStyle} className={`${COLUMN_LINES} w-full min-w-[820px] table-fixed border-collapse`}>
             <colgroup>
               <col className="w-56" style={columns.columnStyle(0)} />
               <col  style={columns.columnStyle(1)} />

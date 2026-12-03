@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { requestConfirmation } from "@/components/ui/confirm-dialog";
 import { DropdownMenu, type DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useColumnResize } from "@/components/ui/column-resize";
+import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { AccessListDocument, GrantPersonAccessDocument, RenamePersonDocument, RevokePersonAccessDocument, type GrantPersonAccessMutation, type GrantPersonAccessMutationVariables } from "@/graphql/generated/ledger/people";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
@@ -159,7 +159,7 @@ export function ManageUsersScreen() {
     );
   } else {
     body = (
-      <table style={columns.tableStyle} className="w-full min-w-[760px] table-fixed border-collapse">
+      <table style={columns.tableStyle} className={`${COLUMN_LINES} w-full min-w-[760px] table-fixed border-collapse`}>
         <colgroup>
           <col  style={columns.columnStyle(0)} />
           <col className="w-40" style={columns.columnStyle(1)} />

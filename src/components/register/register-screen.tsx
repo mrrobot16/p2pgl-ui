@@ -10,7 +10,7 @@ import { TransactionDialog } from "@/components/transactions/transaction-dialog"
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
-import { useColumnResize } from "@/components/ui/column-resize";
+import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RegisterAccountsDocument, RegisterDocument, type RegisterQuery } from "@/graphql/generated/ledger/register";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
@@ -231,7 +231,7 @@ function AccountRegister({ accountName }: { accountName: string }) {
       </div>
 
       <div className={`overflow-x-auto transition-opacity motion-reduce:transition-none ${answer.loading && answer.data !== null ? "opacity-60" : ""}`} aria-busy={answer.loading}>
-        <table style={columns.tableStyle} className="w-full min-w-[1000px] table-fixed border-collapse">
+        <table style={columns.tableStyle} className={`${COLUMN_LINES} w-full min-w-[1000px] table-fixed border-collapse`}>
           <colgroup>
             <col style={columns.columnStyle(0, { width: "13%" })} />
             <col style={columns.columnStyle(1, { width: "17%" })} />

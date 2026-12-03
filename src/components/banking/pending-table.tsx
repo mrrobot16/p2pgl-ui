@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { InputField } from "@/components/ui/input-field";
-import { useColumnResize } from "@/components/ui/column-resize";
+import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { Select } from "@/components/ui/select";
 import { spentAndReceived, type InboxDraft, type InboxEntry } from "@/lib/banking/inbox";
 import { rowCategories, type InboxCategory } from "@/lib/banking/inbox-categories";
@@ -16,6 +16,8 @@ import { formatShortDate } from "@/lib/reports/dates";
 
 // Headings stay on one line; the table scrolls sideways before a column gets too narrow for its heading.
 const HEADER_CELL = "relative h-11 overflow-hidden text-ellipsis whitespace-nowrap px-3 text-left text-sm font-semibold text-[var(--color-text-global)]";
+// The select-all checkbox's heading: never resized, so nothing to cut off.
+const CHECKBOX_HEADER = "h-11 px-3 text-left";
 const CELL = "px-3 py-2 align-middle text-sm text-[var(--color-text-primary)]";
 
 /** How a waiting transaction is named where several are side by side: its date and who it was with. */
@@ -57,7 +59,7 @@ export function PendingTable({ entries, drafts, categories, selected, expanded, 
   // The fixed columns take 864px; the description gets the rest, never under 180px (the table's minimum
   // width): all of it fits a 1280px window, and a narrower one scrolls the table sideways.
   return (
-    <table style={columns.tableStyle} className="w-full min-w-[1044px] table-fixed border-collapse">
+    <table style={columns.tableStyle} className={`${COLUMN_LINES} w-full min-w-[1044px] table-fixed border-collapse`}>
       <colgroup>
         <col className="w-10" style={columns.columnStyle(0)} />
         <col className="w-[7.5rem]" style={columns.columnStyle(1)} />
@@ -70,7 +72,7 @@ export function PendingTable({ entries, drafts, categories, selected, expanded, 
       </colgroup>
       <thead className="bg-[var(--color-container-background-secondary)]">
         <tr>
-          <th className={HEADER_CELL}>
+          <th className={CHECKBOX_HEADER}>
             <Checkbox aria-label="Select all on this page" checked={allSelected} indeterminate={someSelected && !allSelected} onChange={(event) => onSelect(ids, event.target.checked)} />
           </th>
           <th className={HEADER_CELL}>
