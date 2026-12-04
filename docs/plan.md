@@ -346,6 +346,24 @@ On gl-node 0.7.0 (`docs/api-gaps.md`, *Shipped in 0.7.0*), out on
     (8,500 lines a root), the rest paged until `total`; *Run report* on
     the chart.
 
+On gl-node 0.8.0 (`docs/api-gaps.md`, *Shipped in 0.8.0*), out on
+2026-12-04:
+
+19. **Moving to 0.8.0.** A release gl-node built from the `v0.8.0` tag
+    (`f1f562e`); the client regenerated from its schema; every check and
+    test on it. *Done (2026-12-04):* the schema's one change,
+    `openAccountEarlier`, is used by no operation yet, so the generated
+    client didn't change; lint, typecheck, the 313 unit tests, build and
+    budget pass; the app's 139 end-to-end tests passed in three of four
+    runs. In the other run three report drill-downs failed (that run's
+    reasons weren't kept); the same tests, run four times over, were
+    refused by gl-node's limit of 60 requests a minute for the small test
+    company (*Too many requests*), which is the likely cause. The
+    large-books tests and the speed budgets pass. The kit project waits
+    for port 3000. Then the two items waiting on it: opening an account
+    earlier from the bank inbox (`docs/parity/bank-transactions.md`), and
+    the timed-out read's message (`docs/api-gaps.md` item 20).
+
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in
 `docs/api-gaps.md` as **blocked: needs endpoint X**, or as **needs a

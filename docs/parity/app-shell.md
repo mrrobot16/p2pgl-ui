@@ -149,6 +149,15 @@ screen shows yet, on the development-only UI kit page `/dev/ui-kit`
       accounts, the reports and their drill-down, a transaction's details,
       a journal entry's lines (Account, Debits, Credits), Node status,
       Manage users and the node's companies
+- [ ] **new** (the maintainer, 2026-12-04; gl-node 0.8.0's 504
+      `REQUEST_TIMEOUT`, `docs/api-gaps.md` item 20): a request that runs
+      past the node's time limit. A read (a screen opening, a report, a
+      list) says *This took longer than the node allows. It may still be
+      working on it, so wait a moment before trying again.* with *Try
+      again* usable after 10 seconds. A write (posting, excluding, saving)
+      is never sent again by itself: the screen reads again, and a toast
+      says *The node took too long to answer. Your change may still have
+      been saved: the page now shows what was.*
 
 ## Proof
 

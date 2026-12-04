@@ -133,19 +133,25 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       (a choice kept from before) says *Coding Services opens on
       12/02/2026, after this transaction (09/07/2026).* in place of
       gl-node's *Validation: Account … not open at …*
-- [ ] **waiting:** `openAccountEarlier` in a gl-node release (a135d30;
-      the maintainer, 2026-12-02, wording approved). Once it ships, an
-      account that opens after the row's date can be chosen (when the
-      key's `allowedFields` has `openAccountEarlier`; otherwise it stays
-      greyed), still with *Opens 12/02/2026*. Choosing it asks, in a
+- [ ] **changed** (the maintainer, 2026-12-04, wording approved; gl-node
+      0.8.0): an account that opens after the row's date can be chosen
+      (when `me`'s `allowedFields` has `openAccountEarlier`; otherwise it
+      stays greyed), still with *Opens 12/02/2026*. Choosing it asks, in a
       confirm dialog titled *Open Coding Services earlier?*: *Coding
-      Services opens on 12/02/2026, after this transaction (09/07/2026).*,
-      with *Cancel* and *Open from 01/03/2026*. The date is the oldest of
-      the bank account's rows on *For review*, or this row's if older, so
-      one call covers the feed. *Open from …* calls `openAccountEarlier`,
-      then the account is chosen; `OPEN_NOT_EARLIER` counts as done;
+      Services opens on 12/02/2026, after this transaction (09/07/2026).*
+      When the bank account's ledger account opens after the row too, the
+      dialog is titled *Open these accounts earlier?* and adds *Checking
+      opens on 03/01/2026, after it too.* Buttons *Cancel* and *Open from
+      01/03/2026*: the oldest of the bank account's rows on *For review*,
+      or this row's if older, so one call per account covers the feed.
+      *Open from …* calls `openAccountEarlier` for each account named,
+      then the category is chosen; `OPEN_NOT_EARLIER` counts as done;
       `CLOSED_BEFORE_OPENED` shows gl-node's message and nothing is
-      chosen. A refusal for a kept choice offers the same button
+      chosen. *Post* on a row dated before the bank account's ledger
+      account opens asks the same way first (*Open Checking earlier?*),
+      then posts. A refusal for a kept choice offers the same dialog
+      (approved 2026-12-02 for the category; the bank-side account added
+      2026-12-04, as gl-node 0.8.0 needs both open on the row's date)
 - [ ] Category suggestions and the new-vendor marker: **waiting:** bank
       rules and suggestions
 - [x] *Post*: `classifyBankTransactions` with the account and the memo as

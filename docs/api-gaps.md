@@ -48,15 +48,19 @@ decision on how it works on an append-only ledger.
   `INVALID_ACCOUNT_NAME`, `CLOSED_BEFORE_OPENED` (a close dated before
   the opening: the user needs another account), `DATE_OUT_OF_RANGE`,
   `RESOURCE_LIMIT_EXCEEDED`. `openAccount` is unchanged
-  (`ACCOUNT_ALREADY_OPEN`). The UI builds on it once it's in a release
+  (`ACCOUNT_ALREADY_OPEN`). The UI builds on it once it's in a release.
+  *Shipped in 0.8.0* (the maintainer amended the commits: a135d30 is now
+  part of `f1f562e`, the tag's commit), as built. A booking needs both
+  accounts open on the transaction's date: the category, and the ledger
+  account the bank account is mapped to (gl-node session, 2026-12-04)
 
 ## Blocked: needs an endpoint
 
 In the order the UI would like them (2026-12-02, after 0.7.0). Each item
 keeps its number, so earlier notes still point at it.
 
-**The node's next units** (gl-node session, 2026-12-02): 21, then 20,
-then 12 and 7. The next release also changes `/health`: without a key it
+**The node's next units** (gl-node session, 2026-12-04): 12 and 7, after
+0.8.0 shipped 21 and 20 (*Shipped in 0.8.0*). 0.8.0 also changed `/health`: without a key it
 answers `{"status":"ok","version":"…"}` on every node, loopback
 included (a node can leave the version out, `http.healthShowsVersion:
 false`); with a valid key, everything (heads, peers, version, and new
@@ -93,6 +97,11 @@ answers, and Node status reads the node's health through GraphQL.
   land, so on `REQUEST_TIMEOUT` the UI re-reads before offering a retry
   and never retries by itself. It builds its timeout message on that
   code once it's in a release (the part of step 18 still waiting).
+  *Shipped in 0.8.0* (`aaeb76c`), as built: the body's message is *the
+  request ran past the node's request timeout (http.requestTimeoutSeconds);
+  its work may still be running and a write may still land, so look
+  before trying again, and do not retry at once*; no `Retry-After`. The
+  request log writes it as `status=504`, naming the key holder.
 - **21. Restart can leave a company stopped.** Seen in the UI's tests on
   a release build of `v0.7.0` (2026-12-02; a 0.6.0 debug build fails the
   same test, its log not kept): `restartLedger` on a company with its own
@@ -118,6 +127,10 @@ answers, and Node status reads the node's health through GraphQL.
   close and retries the bind briefly before refusing, for
   `restartLedger`, `acceptLedger` and `ledger accept`. Until then a
   second `restartLedger` brings the company back (gl-node session).
+  *Shipped in 0.8.0* (`812b555`): a company on a fixed `p2p.listenPort`
+  waits up to 5 s for its old endpoint to let go of the port before
+  binding, for `restartLedger`, `acceptLedger` and `ledger accept`; a
+  port another program holds still fails with `START_FAILED`.
 - **12 and 7. Several periods from one read of the books.** *Compare to*'s
   *Change ($)* and *Change (%)* take one report from another, and *Display
   columns by* shows a column per week, month, quarter or year. Aliased
@@ -149,6 +162,18 @@ Later units, already in gl-node's plan:
 | Corrections | Bank transactions' Undo on posted rows; chart of accounts' Edit, Make inactive by correction | 014 |
 | Store: vendors, customers, products, attachments | Bank transactions' From/To picker, Product/Service, attachments; the More apps flyout | 015 |
 | Bank rules and suggestions | Bank transactions' Create rule and category suggestions | 011 bank feed |
+
+## Shipped in 0.8.0
+
+Tagged `v0.8.0` on `f1f562e` and published with its binaries (gl-node
+session, 2026-12-04). It carries 3c (`openAccountEarlier`, *Needs a
+decision* above), 20 (the 504, `aaeb76c`) and 21 (the restart, `812b555`).
+`openAccountEarlier` is the only change to `docs/api/schema.graphql`;
+`node-schema.graphql` is unchanged. `/health` changed for monitors (above,
+*The node's next units*), and a new setting, `http.healthShowsVersion`
+(on by default), leaves the version out. Nothing else changed. The UI's
+client is generated from the schema at the tag, and its tests run on a
+release build of it (`docs/plan.md`, step 19).
 
 ## Shipped in 0.7.0
 
