@@ -8,6 +8,8 @@ import { BUILT_REPORTS, type ReportIdentifier } from "@/lib/reports/report-list"
 type ReportFrameProperties = {
   report: ReportIdentifier;
   title: string;
+  /** The card's heading, when it says more than the title (*P&L Detail — Expenses › Office*). */
+  heading?: string;
   /** The filters' query string (`asOf=2026-11-27`), kept by the tabs to reports of the same kind; empty for the defaults. */
   query: string;
   filters: ReactNode;
@@ -19,6 +21,10 @@ type ReportFrameProperties = {
   updating: boolean;
   /** *Expand all* and *Collapse all*; none while the card shows something other than the summary (a drill-down). */
   treeControls: { onExpandAll: () => void; onCollapseAll: () => void } | null;
+  /** A card of many columns (P&L Detail's seven): wider than a statement's. */
+  wide?: boolean;
+  /** What's said under the card (*Loading more lines…*). */
+  after?: ReactNode;
   children: ReactNode;
 };
 
@@ -29,7 +35,7 @@ type ReportFrameProperties = {
  * all, Print), its heading (report, company, date), the table, and the
  * basis line.
  */
-export function ReportFrame({ report, title, query, filters, companyLabel, dateLine, receivedAt, updating, treeControls, children }: ReportFrameProperties) {
+export function ReportFrame({ report, title, heading = title, query, filters, companyLabel, dateLine, receivedAt, updating, treeControls, wide = false, after, children }: ReportFrameProperties) {
   return (
     <main className="min-h-full bg-[var(--color-container-background-primary)] text-sm text-[var(--color-text-primary)]">
       <header className="header-reports flex flex-col items-start justify-center bg-[var(--color-container-background-secondary)] px-7 py-3">
@@ -67,7 +73,7 @@ export function ReportFrame({ report, title, query, filters, companyLabel, dateL
         <section
           aria-label={title}
           aria-busy={updating}
-          className="report-print-card mx-auto mt-8 w-full max-w-[840px] rounded border border-[var(--color-divider-tertiary)] bg-[var(--color-container-background-primary)] p-5 shadow-sm"
+          className={`report-print-card mx-auto mt-8 w-full ${wide ? "max-w-[1120px]" : "max-w-[840px]"} rounded border border-[var(--color-divider-tertiary)] bg-[var(--color-container-background-primary)] p-5 shadow-sm`}
         >
           <div className="no-print mb-4 flex items-center justify-between gap-2">
             <div className="flex items-center gap-1">
@@ -87,7 +93,7 @@ export function ReportFrame({ report, title, query, filters, companyLabel, dateL
             </Button>
           </div>
           <div className="mb-4 text-center">
-            <h2 className="mb-2 text-[28px] font-medium text-[var(--color-text-global)]">{title}</h2>
+            <h2 className="mb-2 text-[28px] font-medium text-[var(--color-text-global)]">{heading}</h2>
             <p className="mb-2 text-base text-[var(--color-text-primary)]">{companyLabel}</p>
             <p className="text-xs text-[var(--color-icon-secondary)]">{dateLine}</p>
           </div>
@@ -98,6 +104,7 @@ export function ReportFrame({ report, title, query, filters, companyLabel, dateL
             </p>
           ) : null}
         </section>
+        {after}
       </div>
     </main>
   );

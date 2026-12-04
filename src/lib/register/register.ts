@@ -2,7 +2,6 @@ import { accountDetails, type Metadata } from "@/lib/accounts/account-details";
 import { BALANCE_SHEET_ROOTS } from "@/lib/accounts/account-types";
 import { negateAmounts, type Amount, type Amounts } from "@/lib/money/amounts";
 import { TRANSACTION_PERIODS, type PeriodChoices } from "@/lib/reports/report-period";
-import { accountTitle } from "@/lib/transactions/transaction-rows";
 
 /** A register's page: 100 rows, newest first (docs/parity/register.md). */
 export const REGISTER_PAGE_SIZE = 100;
@@ -56,12 +55,6 @@ export function amountCell(amount: Amount): { column: 0 | 1; shown: Amount } {
 /** A balance as the register shows it: Liabilities and Equity positive, as on the reports. */
 export function shownBalance(accountName: string, balance: Amounts): Amount[] {
   return accountName.startsWith("Assets:") ? [...balance] : negateAmounts(balance);
-}
-
-/** The *Account* cell: the entry's other account, or *-Split-* when it has several (QuickBooks). */
-export function otherAccountCell(otherAccounts: readonly string[]): string {
-  if (otherAccounts.length === 0) return "";
-  return otherAccounts.length === 1 ? accountTitle(otherAccounts[0]) : "-Split-";
 }
 
 const COUNT = new Intl.NumberFormat("en-US");

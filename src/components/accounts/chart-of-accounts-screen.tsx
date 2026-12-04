@@ -79,10 +79,15 @@ function ChartRowView({ row, collapsed, onToggle, actions }: { row: ChartRow; co
       <td className={`${CELL} text-right text-[var(--color-text-disabled)]`}>{account ? "--" : ""}</td>
       <td className={`${CELL} text-right`}>
         <span className="flex items-center justify-end gap-2">
-          {/* QuickBooks: View register for balance sheet accounts; income and expenses get Run report (step 16). */}
+          {/* QuickBooks: View register for balance sheet accounts; Run report (P&L Detail, for the Profit and Loss's default period) for income and expenses. */}
           {account && ["Assets", "Liabilities", "Equity"].includes(row.name.split(":")[0]) ? (
             <Link href={`/app/register?account=${encodeURIComponent(row.name)}`} aria-label={`View register, ${row.label}`} className="whitespace-nowrap text-sm font-medium text-[var(--color-link-text)] hover:underline">
               View register
+            </Link>
+          ) : null}
+          {account && ["Income", "Expenses"].includes(row.name.split(":")[0]) ? (
+            <Link href={`/app/reports/pl-detail?account=${encodeURIComponent(row.name)}`} aria-label={`Run report, ${row.label}`} className="whitespace-nowrap text-sm font-medium text-[var(--color-link-text)] hover:underline">
+              Run report
             </Link>
           ) : null}
           {account && actions.length > 0 ? (

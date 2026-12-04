@@ -109,9 +109,8 @@ read-only stage.
 ## Row actions
 
 - [x] *View register*: built in step 15 (`docs/parity/register.md`)
-- [ ] *Run report* for income and expense accounts (P&L Detail for that
-      account): step 16 (`docs/parity/pl-detail.md`), **waiting:**
-      `register` with sub-accounts (`docs/api-gaps.md` item 19)
+- [x] *Run report* for income and expense accounts (P&L Detail for that
+      account): built in step 16 (`docs/parity/pl-detail.md`)
 - [ ] ▾ menu: *Link account* (disabled in the old app): **left out**;
       *Edit*, *Create subaccount*, *Make inactive (won't reduce usage)*:
       **later**; *Reconcile*: **waiting:** reconciliation

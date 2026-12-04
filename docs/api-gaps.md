@@ -292,7 +292,10 @@ release build; measured on 0.7.0.
   its own; `exact` covers both figures. A currency with no line since
   `from` isn't listed in it: a row can have `balance` [EUR, GBP, USD] and
   `periodBalance` [EUR, USD], so the two are paired by currency, never by
-  position. Step 16 is built on `periodBalance`.
+  position. Step 16 is built on `periodBalance`. *Built (2026-12-03,
+  `docs/parity/pl-detail.md`):* the UI's row selection weighs 20, so the
+  first request asks for 8,500 lines a root (accepted on 0.7.0); the
+  10,000-entry company's all dates take one more request, for Income.
 - **18. One heavy request holds up every other.** Seen in the UI's tests
   (2026-12-01, on a 0.6.0 debug build, node log kept): a `journal` of a
   year on the 10,000-entry test company took 8,208 ms, and a small request

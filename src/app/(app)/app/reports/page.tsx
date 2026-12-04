@@ -8,8 +8,8 @@ export const metadata: Metadata = {
 };
 
 // The old app's plain list of report names, each with a small trailing
-// icon. QuickBooks' groups, favourites and search wait until there are more
-// than three reports (docs/parity/reports.md).
+// icon. QuickBooks' groups, favourites and search wait while there are
+// four reports (docs/parity/reports.md).
 export default function ReportsIndexPage() {
   return (
     <main className="h-full overflow-auto bg-[var(--color-container-background-primary)] p-5">

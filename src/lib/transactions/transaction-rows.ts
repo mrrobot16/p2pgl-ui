@@ -16,6 +16,12 @@ export function accountTitle(account: string): string {
   return account.split(":").join(" › ");
 }
 
+/** A register line's other side: the entry's other account, or *-Split-* when it has several (QuickBooks' *Account* and *Split*). */
+export function otherAccountCell(otherAccounts: readonly string[]): string {
+  if (otherAccounts.length === 0) return "";
+  return otherAccounts.length === 1 ? accountTitle(otherAccounts[0]) : "-Split-";
+}
+
 /** Whether gl-node marks the entry as needing review (flag `!`). */
 export function needsReview(entry: TransactionEntry): boolean {
   return entry.flag === "!";

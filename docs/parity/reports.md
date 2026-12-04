@@ -38,7 +38,8 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       every `/app/reports` page
 - [x] QuickBooks' Standard reports page (collapsible groups, favourite
       stars, a search box, the Custom and Management reports sub-menu):
-      **left out** while there are three reports; the old plain list stays
+      **left out** while there are four reports (P&L Detail the fourth,
+      2026-12-03); the old plain list stays
 
 ## Shared report frame
 

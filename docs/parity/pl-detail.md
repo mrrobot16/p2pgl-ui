@@ -10,7 +10,7 @@ day. The query and `periodBalance` it's built on (`9045b66`, `701b161`)
 shipped in gl-node 0.7.0 (2026-12-02); built third of the 0.7.0 screens,
 after Bank Transactions and the Transactions list (`docs/plan.md`).
 Revisited 2026-12-03 against the 0.7.0 schema (no change to the query);
-the layout changed to QuickBooks' one table (below).
+the layout changed to QuickBooks' one table (below). Built 2026-12-03.
 
 Old app: `src/components/reports/pl-detail-page.tsx` (its frame, filters,
 *Account* select, account blocks, *Total for*, *Net Operating Income* and
@@ -37,43 +37,44 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 
 ## Route and frame
 
-- [ ] `/app/reports/pl-detail` (the old app's `/reports/pl-detail`, under
+- [x] `/app/reports/pl-detail` (the old app's `/reports/pl-detail`, under
       `/app` with every report since 2026-12-02), in the shared report
       frame: *‹ Standard Reports*, the tab row, the title *P&L Detail*, the
       filter row, the report card with *Expand all* / *Collapse all* and
-      *Print*
-- [ ] Standard Reports: a *P&L Detail* row (`FileSearch`) after Trial
+      *Print*; the card is wider than a statement's (1,120px, not 840px)
+      for its seven columns
+- [x] Standard Reports: a *P&L Detail* row (`FileSearch`) after Trial
       Balance, and a *P&L Detail* tab; the tabs keep the period
-- [ ] Card heading: *P&L Detail*, the company's label, the date line; with
+- [x] Card heading: *P&L Detail*, the company's label, the date line; with
       an account, *P&L Detail — Expenses › Office*
 
 ## Filters
 
-- [ ] *Report period*, *From*, *To*: the Profit and Loss's choices and
+- [x] *Report period*, *From*, *To*: the Profit and Loss's choices and
       default, in the address
-- [ ] *Account*: *All accounts*, then the income and expense accounts the
+- [x] *Account*: *All accounts*, then the income and expense accounts the
       Profit and Loss shows (by name, ` › ` between parts); one account
       shows it and the accounts under it; in the address (`?account=`)
-- [ ] An address naming an account that isn't an income or expense account
+- [x] An address naming an account that isn't an income or expense account
       the report shows: *All accounts*, as the old app ignored one it
       didn't know
 
 ## The report
 
-- [ ] Sections as the Profit and Loss: *Income*, *Expenses*; accounts
+- [x] Sections as the Profit and Loss: *Income*, *Expenses*; accounts
       nested by their `:` parts as there, each collapsible
-- [ ] **changed** (the maintainer, 2026-12-03, wording approved): one
+- [x] **changed** (the maintainer, 2026-12-03, wording approved): one
       table for the whole report, QuickBooks' (the old app gave each
       account its own table with its own headings): the column headings
       once at the top; each account a heading row, then its lines, oldest
       first, then *Total for <account>* with the report's own figure for it
       (`incomeStatement`), never the lines added up. Columns line up across
       every account
-- [ ] Its columns resize with the mouse, with the grey lines between them,
+- [x] Its columns resize with the mouse, with the grey lines between them,
       as every table's (`docs/parity/app-shell.md`): *Memo* takes what's
       left; one set of widths for the whole report, kept for the tab's
       session
-- [ ] Columns, QuickBooks': *Date* (`MM/DD/YYYY`, a link that opens the
+- [x] Columns, QuickBooks': *Date* (`MM/DD/YYYY`, a link that opens the
       entry), *No.* (the entry's `ui-ref`), *Payee*, *Memo* (the
       narration), *Split* (the entry's other account, or *-Split-* when it
       has several), *Amount*, *Balance* (the running total within the
@@ -84,36 +85,39 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       positive, as on the Profit and
       Loss; a refund shows negative. *Transaction type*: **left out**
       (entries have none)
-- [ ] *Needs review* beside the date of an entry flagged `!`, as on the
+- [x] *Needs review* beside the date of an entry flagged `!`, as on the
       Transactions list and the register; *(rounded)* beside a balance
       gl-node rounded once
-- [ ] Parents and sections: *Total for <parent>*, *Total for Income*,
+- [x] Parents and sections: *Total for <parent>*, *Total for Income*,
       *Total for Expenses*, as the Profit and Loss adds them (sums of one
       answer's rows, per currency, left out when the answer isn't exact);
       then *Net Operating Income* and *Net Income*, gl-node's own. With an
       account chosen, its blocks and their totals only (the old app left
       out Net Income then)
-- [ ] Every line of the period on one report: one request for most periods
+- [x] Every line of the period on one report: one request for most periods
       (each root up to the most its selection's weight allows beside
       `incomeStatement` in 4,096, about 7,400 lines; computed from the
       exact selection, since a request over it is refused whole); past
       that, the next lines are asked for until `total` is reached, as the
-      Transactions list does. A message under
+      Transactions list does (8,500 lines a root in the first request with
+      this selection; on the 10,000-entry company, all dates take one more
+      request for Income). A message under
       the card while it's still loading more: *Loading more lines…*
-- [ ] Empty: *No income or expense activity in this period.* (the old
+- [x] Empty: *No income or expense activity in this period.* (the old
       app's); loading: skeleton rows; failure: the connection message with
       *Try again*
-- [ ] A line opens its entry in the Transactions screen's dialog (read
-      only), kept in the address (`&txid=`)
+- [x] A line opens its entry in the Transactions screen's dialog (read
+      only), kept in the address (`&txid=`); the dialog loads when a line
+      is opened, keeping the page within its budget
 
 ## Getting there
 
-- [ ] Chart of accounts: *Run report* in the *Action* column for income and
+- [x] Chart of accounts: *Run report* in the *Action* column for income and
       expense accounts, where balance sheet accounts have *View register*
       (QuickBooks), for every key; it opens
       `/app/reports/pl-detail?account=<name>` for the Profit and Loss's
       default period
-- [ ] The chart's title-row *Run report* (a toast in the old app): **left
+- [x] The chart's title-row *Run report* (a toast in the old app): **left
       out**
 
 ## For the gl-node session: the planned query
@@ -134,10 +138,10 @@ Asked 2026-12-01 and answered the same day (`docs/api-gaps.md` item 19):
 
 ## Proof
 
-- [ ] bun test: the blocks from the rows (accounts, parents, sections), the
+- [x] bun test: the blocks from the rows (accounts, parents, sections), the
       columns and signs, *-Split-*, the totals from one answer, paging until
       `total`
-- [ ] Playwright against a gl-node 0.7.0 build: Standard
+- [x] Playwright against a gl-node 0.7.0 build: Standard
       Reports and the tab; a year's report with its columns, running
       balances, *Total for* lines, Net Income; the *Account* filter and an
       unknown account; *Run report* from the chart; a line opening its

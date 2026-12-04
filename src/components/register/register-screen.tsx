@@ -26,14 +26,13 @@ import {
   amountCell,
   amountColumns,
   isBankingAccount,
-  otherAccountCell,
   registerAccounts,
   registerPager,
   registerTitle,
   shownBalance
 } from "@/lib/register/register";
 import { entryReference } from "@/lib/transactions/entry-metadata";
-import { accountTitle } from "@/lib/transactions/transaction-rows";
+import { accountTitle, otherAccountCell } from "@/lib/transactions/transaction-rows";
 
 const PATH = "/app/register";
 const HEADER_CELL = "relative overflow-hidden text-ellipsis whitespace-nowrap px-[10px] text-left text-xs font-semibold uppercase tracking-wide text-[var(--color-text-global)]";

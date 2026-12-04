@@ -59,8 +59,8 @@ test("every open account, nested under its root, with its currency, and balances
   expect(await rowCells(table, "Bank")).toEqual(["Bank", "", "", "USD", "$1,050.50", "--", "View register"]);
   expect(await rowCells(table, "Assets")).toEqual(["Assets", "", "", "", "$1,050.50", "", ""]);
   expect(await rowCells(table, "Card")).toEqual(["Card", "", "", "USD", "$40.25", "--", "View register"]);
-  // Income and expense accounts show no balance, as QuickBooks.
-  expect(await rowCells(table, "Rent")).toEqual(["Rent", "", "", "USD", "", "--", ""]);
+  // Income and expense accounts show no balance, as QuickBooks, and Run report where the others have View register.
+  expect(await rowCells(table, "Rent")).toEqual(["Rent", "", "", "USD", "", "--", "Run report"]);
   // Office is no account of its own: no currency, no bank balance.
   expect(await rowCells(table, "Office")).toEqual(["Office", "", "", "", "", "", ""]);
   await expect(page.getByText("1 - 8", { exact: true })).toBeVisible();

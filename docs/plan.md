@@ -341,6 +341,10 @@ On gl-node 0.7.0 (`docs/api-gaps.md`, *Shipped in 0.7.0*), out on
     list built (2026-12-02, `docs/parity/transactions.md`):* pages of 100
     from gl-node with its total, the filter over the whole range; the
     register's pager with the total (`docs/parity/register.md`).
+    *P&L Detail built (2026-12-03, `docs/parity/pl-detail.md`):*
+    QuickBooks' one table, every line of the period from one request
+    (8,500 lines a root), the rest paged until `total`; *Run report* on
+    the chart.
 
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in

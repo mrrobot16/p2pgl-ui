@@ -58,17 +58,19 @@ type FilterSelectProperties<Value extends string> = {
   value: Value;
   options: readonly { value: Value; label: string }[];
   onChange: (value: Value) => void;
+  /** Its width; the filters' own by default. */
+  width?: string;
 };
 
-/** A labelled native select in the filter row (*Report period*, *Display columns by*). */
-function FilterSelect<Value extends string>({ label, value, options, onChange }: FilterSelectProperties<Value>) {
+/** A labelled native select in the filter row (*Report period*, *Display columns by*, *Account*). */
+export function FilterSelect<Value extends string>({ label, value, options, onChange, width = "w-48" }: FilterSelectProperties<Value>) {
   const selectIdentifier = useId();
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={selectIdentifier} className="whitespace-nowrap text-xs text-[var(--color-icon-secondary)]">
         {label}
       </label>
-      <div className="relative w-48">
+      <div className={`relative ${width}`}>
         <select
           id={selectIdentifier}
           value={value}

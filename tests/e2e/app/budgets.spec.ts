@@ -73,6 +73,16 @@ const SCREENS: Screen[] = [
     maximumGlNodeRequests: 1
   },
   {
+    // The period's lines of both roots and its income statement in one request, on the 10,000-entry company.
+    // Its last row, found by CSS: naming the year's thousands of cells by role takes Playwright seconds itself.
+    name: "the p&l detail",
+    path: "/app/reports/pl-detail",
+    signedIn: true,
+    largeBooks: true,
+    ready: (page) => page.locator("tbody td", { hasText: /^Net Income$/ }),
+    maximumGlNodeRequests: 1
+  },
+  {
     name: "the chart of accounts",
     path: "/app/chart-of-accounts",
     signedIn: true,

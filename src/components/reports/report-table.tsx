@@ -95,7 +95,8 @@ export function Figures({ amounts, sign, total = false }: { amounts: Amounts | n
   );
 }
 
-function ToggleLabel({ label, open, onToggle, strong }: { label: string; open: boolean; onToggle: () => void; strong: boolean }) {
+/** A row's label that collapses and opens what's under it (a section, a parent account). */
+export function ToggleLabel({ label, open, onToggle, strong }: { label: string; open: boolean; onToggle: () => void; strong: boolean }) {
   const Chevron = open ? ChevronDown : ChevronRight;
   return (
     <button type="button" onClick={onToggle} aria-expanded={open} className={`flex w-full items-center gap-1.5 text-left ${strong ? "font-medium" : ""}`}>

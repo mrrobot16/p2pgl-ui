@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
-import { amountCell, amountColumns, isBankingAccount, otherAccountCell, registerAccounts, registerPager, registerTitle, shownBalance } from "@/lib/register/register";
+import { amountCell, amountColumns, isBankingAccount, registerAccounts, registerPager, registerTitle, shownBalance } from "@/lib/register/register";
+import { otherAccountCell } from "@/lib/transactions/transaction-rows";
 
 const usd = (number: string) => ({ number, currency: "USD" });
 const account = (name: string, type: string | null = null, closedOn: string | null = null) => ({ name, closedOn, metadata: type ? [{ key: "ui-type", value: type }] : [] });
