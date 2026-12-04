@@ -4,8 +4,20 @@ import type { DocumentTypeDecoration } from "@graphql-typed-document-node/core";
 
 import { requestConfirmation } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast/toast-context";
-import { ConnectBankDocument, CreatePlaidLinkTokenDocument, DisconnectBankDocument, MapBankAccountDocument, RefreshBankAccountsDocument, UnmapBankAccountDocument, type ConnectBankMutation, type CreatePlaidLinkTokenMutation } from "@/graphql/generated/ledger/banking";
-import { mappingChanges, type ConnectedBank, type MappingDraft } from "@/lib/banking/banks";
+import {
+  ConnectBankDocument,
+  CreatePlaidLinkTokenDocument,
+  DisconnectBankDocument,
+  FetchBankTransactionsDocument,
+  MapBankAccountDocument,
+  RefreshBankAccountsDocument,
+  UnmapBankAccountDocument,
+  type ConnectBankMutation,
+  type CreatePlaidLinkTokenMutation,
+  type FetchBankTransactionsMutation
+} from "@/graphql/generated/ledger/banking";
+import { bankName, mappingChanges, type ConnectedBank, type MappingDraft } from "@/lib/banking/banks";
+import { transactionsWord } from "@/lib/banking/inbox";
 import { keepLinkSession, openPlaidLink } from "@/lib/banking/plaid-link";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
@@ -16,6 +28,9 @@ import { sendLedgerRequests } from "@/lib/gl-node/use-ledger-query";
 export const BANKS_NEED_ADMIN = "Connecting and choosing bank accounts needs an admin key.";
 
 type Document<Result, Variables> = DocumentTypeDecoration<Result, Variables> & { toString(): string };
+
+/** What *Save* did: the message for a refused change (null when all went through), and whether an account was mapped. */
+export type SavedMappings = { refused: string | null; mapped: boolean };
 
 /**
  * The changes to a company's banks: connecting one through Plaid Link,
@@ -112,23 +127,47 @@ export function useBankActions(onChanged: () => void) {
 
   /**
    * Sends the panel's changes, one by one, in the bank's account order.
-   * Resolves with null when all went through, else the message for the
-   * first refused (those before it stay done).
+   * `refused` is null when all went through, else the message for the
+   * first refused (those before it stay done); `mapped` says whether an
+   * account was mapped, whose transactions are then fetched.
    */
-  async function saveMappings(bank: ConnectedBank, drafts: Readonly<Record<string, MappingDraft>>): Promise<string | null> {
+  async function saveMappings(bank: ConnectedBank, drafts: Readonly<Record<string, MappingDraft>>): Promise<SavedMappings> {
     const changes = mappingChanges(bank, drafts);
+    let mapped = false;
     try {
       for (const change of changes) {
-        if (change.kind === "map") await ask(MapBankAccountDocument, { itemId: bank.itemId, accountId: change.accountId, ledgerAccount: change.ledgerAccount, importFrom: change.importFrom });
-        else await ask(UnmapBankAccountDocument, { itemId: bank.itemId, accountId: change.accountId });
+        if (change.kind === "map") {
+          await ask(MapBankAccountDocument, { itemId: bank.itemId, accountId: change.accountId, ledgerAccount: change.ledgerAccount, importFrom: change.importFrom });
+          mapped = true;
+        } else await ask(UnmapBankAccountDocument, { itemId: bank.itemId, accountId: change.accountId });
       }
-      return null;
+      return { refused: null, mapped };
     } catch (error) {
-      return messageFor(error);
+      return { refused: messageFor(error), mapped };
     } finally {
       if (changes.length > 0) onChanged();
     }
   }
 
-  return { link, finishLink, refresh, disconnect, saveMappings };
+  /**
+   * After *Save* maps an account (docs/parity/banks.md): mapping fetches
+   * nothing, so the bank's transactions are fetched here, as *Update* does
+   * for this bank alone, and the screen reloads. Plaid's sandbox gives a
+   * new bank's history in waves: *Update* brings the rest.
+   */
+  async function fetchAfterSave(bank: ConnectedBank): Promise<void> {
+    const name = bankName(bank);
+    try {
+      const { fetchBankTransactions } = await ask<FetchBankTransactionsMutation, { itemId: string }>(FetchBankTransactionsDocument, { itemId: bank.itemId });
+      const { added, stoppedBy } = fetchBankTransactions;
+      if (stoppedBy) toast({ variant: "error", title: stoppedBy });
+      if (added > 0) toast({ variant: "success", title: `${added} new ${transactionsWord(added)} from ${name}` });
+      else if (!stoppedBy) toast({ variant: "info", title: `No transactions from ${name} yet.`, description: "Update brings them once the bank sends them." });
+      onChanged();
+    } catch (error) {
+      failed(error);
+    }
+  }
+
+  return { link, finishLink, refresh, disconnect, saveMappings, fetchAfterSave };
 }

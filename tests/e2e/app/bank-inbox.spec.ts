@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { askBank, bankCompany, connectSandboxBank, fillInbox, mapSandboxAccount, type BankCompanyName, type BankTestCompany } from "@tests/e2e/bank-companies";
+import { SANDBOX_INSTITUTION_NAME, askBank, bankCompany, connectSandboxBank, fillInbox, mapSandboxAccount, type BankCompanyName, type BankTestCompany } from "@tests/e2e/bank-companies";
 import { seedCompanies, type TestCompany } from "@tests/e2e/companies";
 
 // The bank inbox (docs/parity/bank-transactions.md) against Plaid's sandbox:
@@ -250,6 +250,34 @@ test("Update brings in what the bank has newly; then it's up to date", async ({ 
       { timeout: 60_000, intervals: [3_000] }
     )
     .toBe(true);
+});
+
+test("Save that maps an account brings its transactions in, without Update", async ({ page }) => {
+  const company = companyFor("inbox-after-save");
+  const bank = await connectSandboxBank(company);
+  // Once a fetch brings Checking's, Plaid's sandbox has the bank's history; Saving's were skipped while it wasn't mapped.
+  await mapSandboxAccount(company, bank, "Plaid Checking", "Assets:Bank:Checking");
+  await fillInbox(company, bank);
+  await openInbox(page, company.admin);
+  const fetches: string[] = [];
+  page.on("request", (request) => {
+    if (request.postData()?.includes("fetchBankTransactions")) fetches.push(request.url());
+  });
+
+  await page.getByRole("button", { name: "Edit Checking" }).click();
+  const panel = page.getByRole("dialog", { name: `${SANDBOX_INSTITUTION_NAME} accounts` });
+  const field = panel.getByLabel("Import to, Plaid Saving ••1111");
+  await field.click();
+  await field.fill("Savings");
+  await page.getByRole("listbox").getByRole("option", { name: "Assets › Bank › Savings" }).click();
+  await panel.getByRole("button", { name: "Save" }).click();
+  await expect(panel).toHaveCount(0);
+
+  // No Update pressed: the page fetched the bank once, and Savings' transactions wait in its inbox.
+  await expect(page.getByText(new RegExp(`^\\d+ new transactions? from ${SANDBOX_INSTITUTION_NAME}$`))).toBeVisible({ timeout: 30_000 });
+  expect(fetches).toHaveLength(1);
+  await page.getByRole("listitem", { name: "Assets › Bank › Savings" }).getByRole("button", { name: /^Savings/ }).click();
+  await expect(page.getByRole("tab", { name: /^Pending \([1-9]\d*\)$/ })).toBeVisible();
 });
 
 test("a write key posts but has no Update; a read key sees the cards but not the inbox", async ({ page }) => {

@@ -295,7 +295,12 @@ function BankingContent() {
           bank={panelBank}
           targets={importTargets(answer.data.accounts)}
           onClose={() => setPanelItemId(null)}
-          onSave={(drafts) => actions.saveMappings(panelBank, drafts)}
+          onSave={async (drafts) => {
+            const saved = await actions.saveMappings(panelBank, drafts);
+            // Mapping fetches nothing: the bank's transactions are fetched now, the page busy meanwhile.
+            if (saved.mapped) void busyWhile(() => actions.fetchAfterSave(panelBank));
+            return saved.refused;
+          }}
           onAddAccount={allows("openAccount") ? (type, choose) => setAdding({ type, choose }) : undefined}
           chart={allows("openAccount") ? { accounts: answer.data.accounts, ask: askLedger, describe, onOpened: answer.retry } : undefined}
         />

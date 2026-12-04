@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { SANDBOX_INSTITUTION_NAME, askBank, bankCompany, fillInbox, type BankCompanyName, type BankTestCompany } from "@tests/e2e/bank-companies";
+import { SANDBOX_INSTITUTION_NAME, askBank, bankCompany, type BankCompanyName, type BankTestCompany } from "@tests/e2e/bank-companies";
 import { seedCompanies, type TestCompany } from "@tests/e2e/companies";
 import { seededCompany } from "@tests/e2e/seeded-books";
 
@@ -91,6 +91,8 @@ test("choosing a connected bank's accounts gives a card each; Stop importing tak
   await panel.getByLabel("Import from, Plaid Credit Card ••3333").fill("2026-02-01");
   await panel.getByRole("button", { name: "Save" }).click();
   await expect(panel).toHaveCount(0);
+  // Save mapped them, so the page fetched the bank: a new sandbox bank may have nothing to give yet.
+  await expect(page.getByText(new RegExp(`^\\d+ new transactions? from ${SANDBOX_INSTITUTION_NAME}$|^No transactions from ${SANDBOX_INSTITUTION_NAME} yet\\.$`))).toBeVisible({ timeout: 30_000 });
 
   const cards = page.getByRole("list").filter({ has: page.getByRole("listitem", { name: "Assets › Bank › Checking" }) });
   await expect(cards.getByRole("listitem")).toHaveCount(2);
@@ -163,10 +165,20 @@ test("Add to chart of accounts opens the bank's accounts in the chart and choose
   ]);
   await expect(page.getByRole("listitem", { name: "Assets › Operating" })).toBeVisible();
 
-  // Save started importing: the bank's transactions since last year wait for the new account.
-  await fillInbox(company, bank);
-  const waiting = ((await askBank(company.admin, "{ bankInbox(first: 1000) { transactions { ledgerAccount } } }")).bankInbox as { transactions: { ledgerAccount: string | null }[] }).transactions;
-  expect(waiting.filter((transaction) => transaction.ledgerAccount === "Assets:Operating").length).toBeGreaterThan(0);
+  // Save started importing and the page fetched the bank (one fetch at a time: gl-node refuses a second meanwhile);
+  // the bank's transactions since last year wait for the new account, a later fetch bringing them if Plaid's sandbox had none yet.
+  await expect(page.getByText(new RegExp(`^\\d+ new transactions? from ${SANDBOX_INSTITUTION_NAME}$|^No transactions from ${SANDBOX_INSTITUTION_NAME} yet\\.$`))).toBeVisible({ timeout: 30_000 });
+  await expect
+    .poll(
+      async () => {
+        const waiting = ((await askBank(company.admin, "{ bankInbox(first: 1000) { transactions { ledgerAccount } } }")).bankInbox as { transactions: { ledgerAccount: string | null }[] }).transactions;
+        const count = waiting.filter((transaction) => transaction.ledgerAccount === "Assets:Operating").length;
+        if (count === 0) await askBank(company.admin, "mutation($item: String!) { fetchBankTransactions(itemId: $item) { added } }", { item: bank.itemId });
+        return count;
+      },
+      { timeout: 60_000, intervals: [2_000] }
+    )
+    .toBeGreaterThan(0);
   await page.reload();
   await expect(page.getByRole("listitem", { name: "Assets › Operating" }).getByLabel(/^[1-9]\d* waiting$/)).toBeVisible();
 });

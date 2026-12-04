@@ -71,7 +71,7 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       `mapBankAccount` for each account changed; *Stop importing* clears the
       choice and *Save* calls `unmapBankAccount`; a refusal shows in the
       panel
-- [ ] **changed** (the maintainer, 2026-12-04, wording approved): after
+- [x] **changed** (the maintainer, 2026-12-04, wording approved): after
       *Save* maps an account (a new choice, or a new *Import to* or
       *Import from*), the page fetches that bank's transactions itself
       (`fetchBankTransactions`, what *Update* does, for that bank only),
@@ -81,7 +81,9 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       Plaid's sandbox gives a new bank's history in waves, so *Update*
       brings the rest. A refusal, or Plaid stopping the fetch
       (`stoppedBy`), shows in a toast; the choices stay saved. *Stop
-      importing* alone fetches nothing
+      importing* alone fetches nothing. Built 2026-12-04: Playwright on Plaid's
+      sandbox, Saving chosen in the panel and its transactions in the
+      inbox after *Save*, one fetch and no *Update*
 - [x] An account not yet chosen says *Not imported*; nothing of
       it reaches the inbox until it is
 - [x] *Refresh accounts* (`refreshBankAccounts`): accounts the bank added
