@@ -22,10 +22,11 @@ type BankAccountsPanelProperties = {
   onSave: (drafts: Record<string, MappingDraft>) => Promise<string | null>;
   /**
    * The *Import to* list's *+ Add new* (QuickBooks), for a key that may open
-   * accounts: opens *New account* as a bank or credit card, and hands back
-   * the new account's name, to choose it in that row.
+   * accounts: opens *New account* as a bank or credit card, with the name
+   * typed in the list, and hands back the new account's name, to choose it
+   * in that row.
    */
-  onAddAccount?: (type: "bank" | "credit-card", choose: (fullName: string) => void) => void;
+  onAddAccount?: (type: "bank" | "credit-card", name: string, choose: (fullName: string) => void) => void;
   /**
    * *Add to chart of accounts*, for a key that may open accounts: the
    * chart's accounts (closed ones too), how to ask gl-node, and what to do
@@ -161,7 +162,7 @@ export function BankAccountsPanel({ bank, targets, onClose, onSave, onAddAccount
                       size="sm"
                       allowCustomValue={false}
                       inputAttributes={{ "aria-label": `Import to, ${label}` }}
-                      onAddNew={onAddAccount ? () => onAddAccount(account.type === "credit" ? "credit-card" : "bank", (ledgerAccount) => update(account.accountId, { ledgerAccount })) : undefined}
+                      onAddNew={onAddAccount ? (name) => onAddAccount(account.type === "credit" ? "credit-card" : "bank", name, (ledgerAccount) => update(account.accountId, { ledgerAccount })) : undefined}
                       addNewLabel="+ Add new"
                     />
                     <InputField

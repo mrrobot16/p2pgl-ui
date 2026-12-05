@@ -31,6 +31,8 @@ type PendingTableProperties = {
   categories: readonly InboxCategory[];
   /** Whether the key may open an account earlier: one that opens after a row's date can then be chosen (asking first). */
   canOpenEarlier: boolean;
+  /** *+ Add new* in a row's *Category*, with the name typed; none for a key that may not open accounts. */
+  onAddCategory?: (entry: InboxEntry, name: string) => void;
   selected: ReadonlySet<string>;
   expanded: string | null;
   busy: boolean;
@@ -50,7 +52,7 @@ type PendingTableProperties = {
  * it, with the memo sent as the entry's narration. An account that opens
  * after the row's date is greyed in that row's lists.
  */
-export function PendingTable({ entries, drafts, categories, canOpenEarlier, selected, expanded, busy, onSelect, onExpand, onDraft, onPost, onExclude, bankAccountLabel }: PendingTableProperties) {
+export function PendingTable({ entries, drafts, categories, canOpenEarlier, onAddCategory, selected, expanded, busy, onSelect, onExpand, onDraft, onPost, onExclude, bankAccountLabel }: PendingTableProperties) {
   const ids = entries.map((entry) => entry.transactionId);
   const allSelected = ids.length > 0 && ids.every((transactionId) => selected.has(transactionId));
   const someSelected = ids.some((transactionId) => selected.has(transactionId));
@@ -113,7 +115,14 @@ export function PendingTable({ entries, drafts, categories, canOpenEarlier, sele
           const { spent, received } = spentAndReceived(entry.amount);
           const open = expanded === entry.transactionId;
           const name = rowName(entry);
-          const options = rowCategories(categories, entry.date, canOpenEarlier);
+          const listed = rowCategories(categories, entry.date, canOpenEarlier);
+          // An account just added from this row is its category before the screen's list of accounts has it.
+          const chosen = draft?.account ?? "";
+          const options =
+            chosen === "" || listed.some((option) => option.value === chosen)
+              ? listed
+              : [...listed, { value: chosen, label: chosen.split(":").slice(1).join(" › ") || chosen, rightLabel: chosen.split(":")[0], disabled: false }];
+          const addNew = onAddCategory ? (name: string) => onAddCategory(entry, name) : undefined;
           return (
             <Fragment key={entry.transactionId}>
               <tr className={`border-t border-[var(--color-table-divider)] ${open ? "bg-[var(--color-container-background-accent)]" : "hover:bg-[var(--color-table-row-hover)]"}`}>
@@ -138,6 +147,7 @@ export function PendingTable({ entries, drafts, categories, canOpenEarlier, sele
                     placeholder="Select a category"
                     size="sm"
                     allowCustomValue={false}
+                    onAddNew={addNew}
                     inputAttributes={{ "aria-label": `Category, ${name}` }}
                   />
                 </td>
@@ -179,6 +189,7 @@ export function PendingTable({ entries, drafts, categories, canOpenEarlier, sele
                           placeholder="Select a category"
                           size="sm"
                           allowCustomValue={false}
+                          onAddNew={addNew}
                         />
                       </div>
                       <div className="col-span-2">

@@ -139,10 +139,12 @@ Old app: `journal-form-page.tsx` in the full-screen shell
       *Credits*, a copy and a delete button per line; eight lines to start;
       typing a debit clears the line's credit and the other way round;
       *Total* row of each column, per the form's figures (exact decimals)
-- [ ] **new** (the maintainer, 2026-12-05, wording approved): *+ Add new*
+- [x] **new** (the maintainer, 2026-12-05, wording approved): *+ Add new*
       in a line's *Account*, as the rule in `docs/parity/app-shell.md`
       says. *New account* opens with no type chosen; once saved, it's that
-      line's account
+      line's account. Built 2026-12-05: the panel loaded on demand, over
+      the form; Playwright, *+ Add new "Coffee"* as Expenses on line 1 and
+      the entry written with it
 - [x] The line's *Description* and *Name* columns: **waiting:** posting
       metadata (011 unit 4) and the store (customers, vendors); the drag
       handle (it never dragged): **left out**

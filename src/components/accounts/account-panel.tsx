@@ -22,7 +22,8 @@ import { accountTitle } from "@/lib/transactions/transaction-rows";
 export type PanelAccount = { name: string; closedOn: string | null; currencies: readonly string[]; metadata?: readonly Metadata[] | null };
 
 export type AccountPanelMode =
-  | { kind: "new"; parent?: string | null; type?: AccountTypeKey | null; detailType?: string | null }
+  /** `name`: what was typed in the picker it was opened from (docs/parity/app-shell.md); a `type` with no `detailType` starts on its first. */
+  | { kind: "new"; parent?: string | null; type?: AccountTypeKey | null; detailType?: string | null; name?: string }
   | { kind: "edit"; account: PanelAccount };
 
 type AccountPanelProperties = {
@@ -53,9 +54,11 @@ export function AccountPanel({ mode, accounts, ask, describe, onClose, onSaved }
   const editingRoot = editing?.name.split(":")[0] ?? null;
   const parentDetails = mode.kind === "new" && mode.parent ? accountDetails(accounts.find((account) => account.name === mode.parent)?.metadata) : null;
 
-  const [typed, setTyped] = useState("");
+  const [typed, setTyped] = useState(mode.kind === "new" ? (mode.name ?? "") : "");
   const [typeKey, setTypeKey] = useState<string>(editing ? (before.type ?? "") : mode.kind === "new" ? (mode.type ?? parentDetails?.type ?? "") : "");
-  const [detailType, setDetailType] = useState<string>(editing ? (before.detailType ?? "") : mode.kind === "new" ? (mode.detailType ?? parentDetails?.detailType ?? "") : "");
+  const [detailType, setDetailType] = useState<string>(
+    editing ? (before.detailType ?? "") : mode.kind === "new" ? (mode.detailType ?? (mode.type ? accountType(mode.type)?.detailTypes[0] : undefined) ?? parentDetails?.detailType ?? "") : ""
+  );
   const [isSubaccount, setIsSubaccount] = useState(mode.kind === "new" && Boolean(mode.parent));
   const [parent, setParent] = useState(mode.kind === "new" ? (mode.parent ?? "") : "");
   const [asOf, setAsOf] = useState(todayIsoDate());

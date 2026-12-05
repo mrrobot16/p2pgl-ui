@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown, Copy } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -14,8 +15,10 @@ import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { AppendJournalEntryDocument, JournalEntryAccountsDocument, type AppendJournalEntryMutation, type TransactionInput } from "@/graphql/generated/ledger/journal-entry";
+import { savedMessage } from "@/lib/accounts/account-messages";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
+import { useAllows } from "@/lib/companies/use-key-holder";
 import { sendLedgerRequests, useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
 import { todayIsoDate } from "@/lib/reports/dates";
 import { attemptFor, nextReference, withEntryId, type EntryAttempt } from "@/lib/transactions/entry-metadata";
@@ -29,6 +32,9 @@ const RED_LINK = "text-left text-sm font-semibold text-[var(--color-negative)] h
 /** Where *Copy* leaves the lines for the new tab it opens (the old app's way). */
 const COPY_STORAGE_KEY = "newgl:journal-copy:v1";
 const LIST_PATH = "/app/transactions";
+
+// *New account*, opened from a line's *+ Add new*: its code waits for the click.
+const AccountPanel = dynamic(() => import("@/components/accounts/account-panel").then((loaded) => loaded.AccountPanel), { ssr: false });
 
 /** Takes the lines *Copy* left for this tab, once. */
 function takeCopiedLines(): JournalLine[] | null {
@@ -62,8 +68,13 @@ export function JournalEntryForm() {
   const router = useRouter();
   const { toast } = useToast();
   const { active } = useCompanies();
+  const allows = useAllows();
   const accountsAnswer = useLedgerQuery(JournalEntryAccountsDocument, {});
   const accounts = accountsAnswer.data?.accounts ?? [];
+  // A line's *+ Add new* (docs/parity/transactions.md): the line, and the name typed in its picker.
+  const [adding, setAdding] = useState<{ lineKey: string; name: string } | null>(null);
+  // Accounts opened from a line, until the list of accounts has them.
+  const [added, setAdded] = useState<readonly string[]>([]);
   const currencies = currencyChoices(accounts);
 
   const [date, setDate] = useState(todayIsoDate);
@@ -168,7 +179,8 @@ export function JournalEntryForm() {
     window.open("/app/journal?copy=1", "_blank");
   }
 
-  const accountOptions = openAccounts(accounts).map((account) => ({ value: account.name, label: accountTitle(account.name) }));
+  const listedNames = openAccounts(accounts).map((account) => account.name);
+  const accountOptions = [...listedNames, ...added.filter((name) => !listedNames.includes(name))].map((name) => ({ value: name, label: accountTitle(name) }));
   const toolbar = (
     <>
       <button type="button" onClick={() => downloadCsv(linesAsCsv(lines))} className={TOOLBAR_LINK}>
@@ -234,7 +246,33 @@ export function JournalEntryForm() {
             {connectionErrorMessage(accountsAnswer.error, active?.nodeUrl ?? "")}
           </p>
         ) : null}
-        <JournalLines lines={lines} onChange={setLines} accountOptions={accountOptions} currency={currency} />
+        <JournalLines
+          lines={lines}
+          onChange={setLines}
+          accountOptions={accountOptions}
+          currency={currency}
+          onAddAccount={allows("openAccount") && accountsAnswer.data ? (lineKey, name) => setAdding({ lineKey, name }) : undefined}
+        />
+        {adding && accountsAnswer.data ? (
+          <AccountPanel
+            mode={{ kind: "new", name: adding.name }}
+            accounts={accounts}
+            ask={async (operation, variables) => {
+              if (!active) throw new Error("No company is open.");
+              const [result] = await sendLedgerRequests(active, [{ operation, variables }], new AbortController().signal);
+              return result;
+            }}
+            describe={(problem) => connectionErrorMessage(problem, active?.nodeUrl ?? "")}
+            onClose={() => setAdding(null)}
+            onSaved={(fullName) => {
+              setLines((current) => current.map((line) => (line.key === adding.lineKey ? { ...line, account: fullName } : line)));
+              setAdded((current) => [...current, fullName]);
+              setAdding(null);
+              toast({ variant: "success", title: savedMessage(fullName, true) });
+              accountsAnswer.retry();
+            }}
+          />
+        ) : null}
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <button type="button" className={PLAIN_BUTTON} onClick={() => setLines([...lines, blankLine(), blankLine()])}>

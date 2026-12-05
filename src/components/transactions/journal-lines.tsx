@@ -17,6 +17,8 @@ type JournalLinesProperties = {
   accountOptions: SelectOption[];
   /** The entry's currency, for the totals. */
   currency: string;
+  /** A line's *+ Add new* (docs/parity/transactions.md), with the name typed; none for a key that may not open accounts. */
+  onAddAccount?: (lineKey: string, name: string) => void;
 };
 
 /**
@@ -24,7 +26,7 @@ type JournalLinesProperties = {
  * a copy and a delete button; typing a debit clears the line's credit and
  * the other way round; the *Total* row adds each column up exactly.
  */
-export function JournalLines({ lines, onChange, accountOptions, currency }: JournalLinesProperties) {
+export function JournalLines({ lines, onChange, accountOptions, currency, onAddAccount }: JournalLinesProperties) {
   const totals = columnTotals(lines);
   const shown = (total: { toFixed: () => string }) => (currency ? formatAmount({ number: total.toFixed(), currency }) : total.toFixed());
   const update = (key: string, patch: Partial<JournalLine>) => onChange(lines.map((line) => (line.key === key ? { ...line, ...patch } : line)));
@@ -75,6 +77,7 @@ export function JournalLines({ lines, onChange, accountOptions, currency }: Jour
                 placeholder=""
                 size="sm"
                 allowCustomValue={false}
+                onAddNew={onAddAccount ? (name) => onAddAccount(line.key, name) : undefined}
                 inputAttributes={{ "aria-label": `Line ${index + 1} account` }}
               />
             </td>

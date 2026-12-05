@@ -15,7 +15,7 @@ import { FilterSelect } from "@/components/ui/filter-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RetryButton } from "@/components/ui/retry-button";
 import type { BankCard } from "@/lib/banking/banks";
-import { DATE_FILTERS, bankPage, matching, pendingRows, postedRows, sameBankAccount, waitingCounts, type CategoryFilter, type DateFilter, type InboxEntry } from "@/lib/banking/inbox";
+import { DATE_FILTERS, bankPage, matching, pendingRows, postedRows, sameBankAccount, spentAndReceived, waitingCounts, type CategoryFilter, type DateFilter, type InboxEntry } from "@/lib/banking/inbox";
 import type { BankingInbox } from "@/lib/banking/inbox-load";
 import { loadAccountInbox, loadFeedEntries, type FeedEntry } from "@/lib/banking/inbox-pages";
 import { lateAccounts, openingFrom, type BankSide, type LateAccount } from "@/lib/banking/open-earlier";
@@ -70,6 +70,13 @@ type BankInboxProperties = {
   /** The ledger account the bank account imports to and the day it opens: a booking needs it open on the transaction's date too. */
   bankSide: BankSide | null;
   onChanged: () => void;
+  /**
+   * *+ Add new* in a row's *Category*, for a key that may open accounts
+   * (docs/parity/bank-transactions.md): opens *New account* as Expenses for
+   * money out and Income for money in, with the name typed; the new account
+   * comes back as the row's category.
+   */
+  onAddCategory?: (type: "expenses" | "income", name: string, choose: (fullName: string) => void) => void;
 };
 
 /**
@@ -77,7 +84,7 @@ type BankInboxProperties = {
  * selected account's waiting transactions to post or exclude, what the
  * feed posted, and what was excluded, to put back.
  */
-export function BankInbox({ inbox, card, categories, bankSide, onChanged }: BankInboxProperties) {
+export function BankInbox({ inbox, card, categories, bankSide, onChanged, onAddCategory }: BankInboxProperties) {
   const { active } = useCompanies();
   const allows = useAllows();
   const drafts = useInboxDrafts(active?.identifier ?? "");
@@ -201,6 +208,11 @@ export function BankInbox({ inbox, card, categories, bankSide, onChanged }: Bank
           bankAccountLabel={`${card.bankName} · ${card.accountLabel}`}
           onSelect={(transactionIds, checked) => setSelected((current) => withSelection(current, transactionIds, checked))}
           onExpand={setExpanded}
+          onAddCategory={
+            onAddCategory
+              ? (entry, name) => onAddCategory(spentAndReceived(entry.amount).spent ? "expenses" : "income", name, (account) => drafts.update(entry.transactionId, { account }))
+              : undefined
+          }
           onDraft={(transactionId, patch) => (patch.account === undefined ? drafts.update(transactionId, patch) : void chooseCategory(transactionId, patch.account))}
           onPost={(entry) => void post([entry])}
           onExclude={(entry) => void exclude([entry])}

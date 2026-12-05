@@ -206,6 +206,36 @@ test("an account that opens after a row's date is opened earlier from a dialog: 
   await expect(inbox.getByRole("tab", { name: `Pending (${count - 2})` })).toBeVisible();
 });
 
+test("a row's + Add new opens New account with the name typed, as Expenses for money out and Income for money in; it becomes the row's category", async ({ page }) => {
+  const { company, count } = await filledCompany("inbox-add-new");
+  const inbox = await openInbox(page, company.writer);
+  const rows = inbox.locator("tbody tr");
+  await expect(rows).toHaveCount(count);
+  // Columns: the checkbox, Date, Bank description, Spent, Received…
+  const spentRow = rows.filter({ has: page.locator("td:nth-child(4)", { hasText: /\$/ }) }).first();
+  const field = spentRow.getByLabel(/^Category, /);
+  await field.click();
+  await field.fill("Coffee Runs");
+  await page.getByRole("listbox").getByRole("button", { name: '+ Add new "Coffee Runs"' }).click();
+  const panel = page.getByRole("dialog", { name: "New account" });
+  await expect(panel.getByLabel("Account name*")).toHaveValue("Coffee Runs");
+  await expect(panel.getByLabel("Account type*", { exact: true })).toHaveValue("Expenses");
+  await panel.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Coffee-Runs created")).toBeVisible();
+  await expect(panel).toHaveCount(0);
+  await expect(field).toHaveValue("Coffee-Runs");
+  await spentRow.getByRole("button", { name: /^Post / }).click();
+  await expect(page.getByText("Transaction posted")).toBeVisible();
+  await expect(inbox.getByRole("tab", { name: `Pending (${count - 1})` })).toBeVisible();
+
+  // Money in starts on Income.
+  const receivedRow = rows.filter({ has: page.locator("td:nth-child(5)", { hasText: /\$/ }) }).first();
+  await receivedRow.getByLabel(/^Category, /).click();
+  await page.getByRole("listbox").getByRole("button", { name: "+ Add new" }).click();
+  await expect(panel.getByLabel("Account type*", { exact: true })).toHaveValue("Income");
+  await expect(panel.getByLabel("Account name*")).toHaveValue("");
+});
+
 test("the cards and the selector list the accounts by how many wait, most first; the first is selected", async ({ page }) => {
   const company = companyFor("inbox-order");
   const bank = await connectSandboxBank(company);

@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { blankLine, checkEntry, columnTotals, currencyChoices, defaultReversalDate, linesAsCsv, linesFromPaste, reversalOf, withoutZeroValueLines, type FormAccount, type JournalLine } from "@/lib/transactions/journal-entry";
 
 function account(name: string, currencies: string[] = ["USD"], closedOn: string | null = null): FormAccount {
-  return { name, openedOn: "2026-01-01", closedOn, currencies };
+  return { name, openedOn: "2026-01-01", closedOn, currencies, metadata: [] };
 }
 
 const ACCOUNTS = [account("Expenses:Office:Rent"), account("Assets:Bank:Checking"), account("Assets:Euro", ["EUR"]), account("Equity:Opening-Balances", []), account("Assets:Old", ["GBP"], "2026-06-30")];

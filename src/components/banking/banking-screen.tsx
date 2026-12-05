@@ -19,6 +19,7 @@ import { bankCards, bankName, byWaiting, cardKey, importTargets, inKeptOrder, po
 import { waitingCounts } from "@/lib/banking/inbox";
 import { loadBanking, type BankingData } from "@/lib/banking/inbox-load";
 import { savedMessage } from "@/lib/accounts/account-messages";
+import type { AccountTypeKey } from "@/lib/accounts/account-types";
 import { inboxCategories } from "@/lib/banking/inbox-categories";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
@@ -120,8 +121,9 @@ function BankingContent() {
   const sandbox = useSandboxActions(answer.retry);
   const [busy, setBusy] = useState(false);
   const [panelItemId, setPanelItemId] = useState<string | null>(null);
-  // *+ Add new* from the bank panel: the type to open, and where the new account goes.
-  const [adding, setAdding] = useState<{ type: "bank" | "credit-card"; choose: (fullName: string) => void } | null>(null);
+  // *+ Add new* from the bank panel's *Import to* or a row's *Category* (docs/parity/app-shell.md): the type to
+  // open (and its detail type, else its first), the name typed in the picker, and where the new account goes.
+  const [adding, setAdding] = useState<{ type: AccountTypeKey; detailType: string | null; name: string; choose: (fullName: string) => void } | null>(null);
   useEffect(() => {
     void loadBankInbox();
   }, []);
@@ -264,7 +266,11 @@ function BankingContent() {
               : undefined
           }
         />
-        <BankInbox key={`${selected.itemId}:${selected.accountId}`} inbox={inbox} card={selected} categories={categories} bankSide={bankSide} onChanged={answer.retry} />
+        <BankInbox key={`${selected.itemId}:${selected.accountId}`} inbox={inbox} card={selected} categories={categories}
+          bankSide={bankSide}
+          onChanged={answer.retry}
+          onAddCategory={allows("openAccount") ? (type, name, choose) => setAdding({ type, detailType: null, name, choose }) : undefined}
+        />
       </>
     );
   }
@@ -301,13 +307,13 @@ function BankingContent() {
             if (saved.mapped) void busyWhile(() => actions.fetchAfterSave(panelBank));
             return saved.refused;
           }}
-          onAddAccount={allows("openAccount") ? (type, choose) => setAdding({ type, choose }) : undefined}
+          onAddAccount={allows("openAccount") ? (type, name, choose) => setAdding({ type, detailType: type === "bank" ? "Checking" : "Credit Card", name, choose }) : undefined}
           chart={allows("openAccount") ? { accounts: answer.data.accounts, ask: askLedger, describe, onOpened: answer.retry } : undefined}
         />
       ) : null}
       {adding && answer.data ? (
         <AccountPanel
-          mode={{ kind: "new", type: adding.type, detailType: adding.type === "bank" ? "Checking" : "Credit Card" }}
+          mode={{ kind: "new", type: adding.type, detailType: adding.detailType, name: adding.name }}
           accounts={answer.data.accounts}
           ask={askLedger}
           describe={describe}

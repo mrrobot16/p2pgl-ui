@@ -270,13 +270,16 @@ test("the Import to list's + Add new opens New account as a bank, and chooses th
   await openBanking(page, company.admin);
   await page.getByRole("button", { name: "Choose accounts" }).click();
   const panel = page.getByRole("dialog", { name: `${SANDBOX_INSTITUTION_NAME} accounts` });
-  await panel.getByLabel("Import to, Plaid Checking ••0000").click();
-  await page.getByRole("button", { name: "+ Add new" }).click();
+  // The name typed in the list carries over (docs/parity/app-shell.md).
+  const importTo = panel.getByLabel("Import to, Plaid Checking ••0000");
+  await importTo.click();
+  await importTo.fill("Platypus Checking");
+  await page.getByRole("button", { name: '+ Add new "Platypus Checking"' }).click();
 
   const newAccount = page.getByRole("dialog", { name: "New account" });
   await expect(newAccount.getByLabel("Account type*", { exact: true })).toHaveValue("Bank");
   await expect(newAccount.getByLabel("Detail type*", { exact: true })).toHaveValue("Checking");
-  await newAccount.getByLabel("Account name*").fill("Platypus Checking");
+  await expect(newAccount.getByLabel("Account name*")).toHaveValue("Platypus Checking");
   await newAccount.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Platypus-Checking created")).toBeVisible();
   await expect(newAccount).toBeHidden();

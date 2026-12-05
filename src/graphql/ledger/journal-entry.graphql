@@ -1,12 +1,17 @@
 # The Journal Entry form (docs/parity/transactions.md, 6b).
 
-# The accounts a line can post to, and the currencies they take.
+# The accounts a line can post to, and the currencies they take; their
+# details for *+ Add new*'s New account panel (its subaccounts).
 query JournalEntryAccounts {
   accounts {
     name
     openedOn
     closedOn
     currencies
+    metadata {
+      key
+      value
+    }
   }
 }
 

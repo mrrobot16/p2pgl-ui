@@ -40,8 +40,12 @@ type SelectProperties = {
   disabled?: boolean;
   fullWidth?: boolean;
   className?: string;
-  /** Shows an "add new" row at the top of the list. */
-  onAddNew?: () => void;
+  /**
+   * Shows an "add new" row at the top of the list (docs/parity/app-shell.md):
+   * given what was typed when it matches no option (*+ Add new "Coffee"*),
+   * else an empty name.
+   */
+  onAddNew?: (typed: string) => void;
   addNewLabel?: string;
   /** Typed text becomes the value even when no option matches. */
   allowCustomValue?: boolean;
@@ -122,6 +126,10 @@ export function Select({
   const optionLabelClasses = optionSize === "sm" ? "text-[13px]" : "text-left";
   const optionRightLabelClasses = optionSize === "sm" ? "text-[13px]" : "text-right";
 
+  // A name typed that no option is: the add-new row offers it (*+ Add new "Coffee"*).
+  const typedName = searchText?.trim() ?? "";
+  const newName = typedName !== "" && !options.some((option) => option.label.toLowerCase() === typedName.toLowerCase()) ? typedName : "";
+
   const listShown = isOpen && !disabled && (visibleOptions.length > 0 || emptyMessage !== null || onAddNew !== undefined);
 
   const field = (
@@ -193,11 +201,11 @@ export function Select({
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => {
                 close();
-                onAddNew();
+                onAddNew(newName);
               }}
               className="block w-full border-b border-[var(--color-divider-tertiary)] px-4 py-2 text-left text-sm font-medium text-[var(--color-link-text)] hover:bg-[var(--color-action-passive-subtle-hover)]"
             >
-              {addNewLabel}
+              {newName === "" ? addNewLabel : `${addNewLabel} "${newName}"`}
             </button>
           ) : null}
 

@@ -188,3 +188,38 @@ test("a key that can only read has no New transaction, and the form's address sa
   await page.getByRole("link", { name: "Go to Bank Transactions" }).or(page.getByRole("link", { name: "Go to Chart of Accounts" })).click();
   await expect(page).toHaveURL(/\/app\/(banking|chart-of-accounts)$/);
 });
+
+test("a line's + Add new opens New account with the name typed, and the new account is that line's", async ({ page }) => {
+  const company = await writableCompany();
+  await openForm(page, company);
+  const field = page.getByLabel("Line 1 account");
+  await field.click();
+  await field.fill("Coffee");
+  // A name that's no account is offered as it was typed.
+  await page.getByRole("listbox").getByRole("button", { name: '+ Add new "Coffee"' }).click();
+
+  const panel = page.getByRole("dialog", { name: "New account" });
+  await expect(panel.getByLabel("Account name*")).toHaveValue("Coffee");
+  // No type chosen: a journal line can be any account.
+  await expect(panel.getByLabel("Account type*", { exact: true })).toHaveValue("");
+  const type = panel.getByLabel("Account type*", { exact: true });
+  await type.click();
+  await type.fill("Expenses");
+  await panel.getByRole("option", { name: "Expenses", exact: true }).click();
+  await panel.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Coffee created")).toBeVisible();
+  await expect(panel).toHaveCount(0);
+  // Back on the form, where it was: the line has the new account.
+  await expect(page.getByRole("dialog", { name: "Journal Entry" })).toBeVisible();
+  await expect(field).toHaveValue("Expenses › Coffee");
+
+  // With it, the entry is written as any other.
+  await page.getByLabel("Line 1 debit").fill("12.00");
+  await fillLine(page, 2, "Assets:Bank:Checking", "credit", "12.00");
+  await page.getByRole("button", { name: "Save and new" }).click();
+  await expect(page.getByText("Journal entry saved")).toBeVisible();
+  await expect.poll(async () => (await entries(company)).map(([, , postings]) => postings)).toContainEqual([
+    ["Expenses:Coffee", "12.00"],
+    ["Assets:Bank:Checking", "-12.00"]
+  ]);
+});

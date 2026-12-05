@@ -167,7 +167,7 @@ screen shows yet, on the development-only UI kit page `/dev/ui-kit`
       stood in for: the Profit and Loss with *Try again* disabled for 10
       seconds, then the report; *Make inactive* not sent again, the chart
       read again, the toast
-- [ ] **new** (the maintainer, 2026-12-05, wording approved): adding a
+- [x] **new** (the maintainer, 2026-12-05, wording approved): adding a
       record from where it's picked. Every account picker offers *+ Add
       new* to a key `me` lets open accounts (`openAccount`): it opens the
       chart's *New account* panel over the page; once saved, the page
@@ -179,7 +179,9 @@ screen shows yet, on the development-only UI kit page `/dev/ui-kit`
       (`docs/parity/bank-transactions.md`) and the journal entry's lines
       (`docs/parity/transactions.md`). Vendors, customers, employees, and
       products and services get the same in their pickers: **waiting:**
-      gl-node's store (015)
+      gl-node's store (015). Built 2026-12-05 on all three account
+      pickers: the select passes the typed name to its add-new row, and
+      *New account* starts on it; Playwright for each picker
 
 ## Proof
 
