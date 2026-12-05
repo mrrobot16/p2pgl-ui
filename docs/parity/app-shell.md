@@ -167,6 +167,19 @@ screen shows yet, on the development-only UI kit page `/dev/ui-kit`
       stood in for: the Profit and Loss with *Try again* disabled for 10
       seconds, then the report; *Make inactive* not sent again, the chart
       read again, the toast
+- [ ] **new** (the maintainer, 2026-12-05, wording approved): adding a
+      record from where it's picked. Every account picker offers *+ Add
+      new* to a key `me` lets open accounts (`openAccount`): it opens the
+      chart's *New account* panel over the page; once saved, the page
+      stays where it was and the new account is picked there. A name typed
+      into the picker that matches no account shows as *+ Add new
+      "Coffee"*, and the panel opens with it as the name. Built on the
+      bank accounts panel's *Import to* (step 14; the typed name is new
+      there too); next, the bank inbox's *Category*
+      (`docs/parity/bank-transactions.md`) and the journal entry's lines
+      (`docs/parity/transactions.md`). Vendors, customers, employees, and
+      products and services get the same in their pickers: **waiting:**
+      gl-node's store (015)
 
 ## Proof
 

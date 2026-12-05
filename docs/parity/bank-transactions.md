@@ -125,6 +125,13 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       Other Income categories; **waiting:** categories to match it exactly)
       with each account's root as its right label; the choice (and the memo)
       is kept for the browser session until posted
+- [ ] **new** (the maintainer, 2026-12-05, wording approved): *+ Add new*
+      in a row's *Category* and in its detail form's (QuickBooks' *+ Add
+      new account*), as the rule in `docs/parity/app-shell.md` says. *New
+      account* opens with *Expenses* chosen for money out (*Spent*) and
+      *Income* for money in (*Received*); once saved, it's that row's
+      category. A new income or expense account opens on January 1, 1970,
+      so it takes any row
 - [x] An account that opens after the row's date (the maintainer,
       2026-12-02, wording approved): in that row's list and its detail form's *Category*,
       greyed with *Opens 12/02/2026* as its right label, and it can't be
