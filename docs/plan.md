@@ -363,6 +363,18 @@ On gl-node 0.8.0 (`docs/api-gaps.md`, *Shipped in 0.8.0*), out on
     for port 3000. Then the two items waiting on it: opening an account
     earlier from the bank inbox (`docs/parity/bank-transactions.md`), and
     the timed-out read's message (`docs/api-gaps.md` item 20).
+    *Both built (2026-12-04).* The shared *Try again* button made
+    Turbopack cut the app's shared chunk in two (it held the client and
+    the shell; the split survived moving the button, so it's Turbopack's
+    choice), about 1.8 KB more on every page. Bank transactions went over
+    its 250 KB, so code it needs only after a click now loads on demand:
+    the sandbox tools (`sandbox-tools.ts`), and posting and excluding,
+    which load with the inbox now that *Update* is with the bank actions.
+    Bank transactions 249.6 KB, the register 249.4 KB, P&L Detail 249.3
+    KB: little room is left. The small seeded company's read key reached
+    gl-node's limit of 60 requests a minute (counted per key) near the
+    end of a full run, so P&L Detail's and the timeout's tests use keys
+    of their own on it.
 
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in

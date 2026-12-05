@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { useCompanies } from "@/lib/companies/use-companies";
+import { rereadCount, subscribeToRereads } from "@/lib/gl-node/rereads";
 import { sendLedgerRequests, type LedgerRequest } from "@/lib/gl-node/use-ledger-query";
 
 /** Sends requests to the active company's ledger together, answers in order. */
@@ -42,8 +43,11 @@ export function useLedgerLoad<Result>(load: LedgerLoad<Result>, asked: string, {
   const { active } = useCompanies();
   const key = active ? `${active.identifier}\n${asked}` : null;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  const retry = () => setAttempt((current) => current + 1);
+  const [tries, setTries] = useState(0);
+  // A write that timed out asks every screen to read again (src/lib/gl-node/rereads.ts): another attempt.
+  const rereads = useSyncExternalStore(subscribeToRereads, rereadCount, () => 0);
+  const attempt = tries + rereads;
+  const retry = () => setTries((current) => current + 1);
 
   useEffect(() => {
     if (!active || key === null) return;

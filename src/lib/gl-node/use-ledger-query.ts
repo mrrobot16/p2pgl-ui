@@ -1,9 +1,10 @@
 "use client";
 
 import type { DocumentTypeDecoration } from "@graphql-typed-document-node/core";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
 
 import { useCompanies } from "@/lib/companies/use-companies";
+import { rereadCount, subscribeToRereads } from "@/lib/gl-node/rereads";
 import { ledgerEndpointUrl, requestGraphql } from "@/lib/gl-node/client";
 
 type LedgerDocument<Result, Variables> = DocumentTypeDecoration<Result, Variables> & { toString(): string };
@@ -86,8 +87,11 @@ export function useLedgerQueries<Asked = undefined>(requests: readonly LedgerReq
   const requestsKey = JSON.stringify(requests.map((request) => [request.operation, request.variables]));
   const key = active ? `${active.identifier}\n${requestsKey}` : null;
   const [answer, setAnswer] = useState<Answer | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  const retry = () => setAttempt((current) => current + 1);
+  const [tries, setTries] = useState(0);
+  // A write that timed out asks every screen to read again (src/lib/gl-node/rereads.ts): another attempt.
+  const rereads = useSyncExternalStore(subscribeToRereads, rereadCount, () => 0);
+  const attempt = tries + rereads;
+  const retry = () => setTries((current) => current + 1);
   // Read when the question is sent, so a new description alone asks nothing again.
   const askedNow = useEffectEvent((): unknown => asked);
 

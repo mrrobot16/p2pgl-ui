@@ -1,7 +1,7 @@
 "use client";
 
 import { MoreHorizontal } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useEffectEvent, useState, type FormEvent } from "react";
 
 import { AcceptPanel, AddCompanyPanel, InvitePanel, JoinPanel } from "@/components/companies/node-company-panels";
 import { ServerSideCreationHint } from "@/components/companies/server-side-creation-hint";
@@ -16,6 +16,7 @@ import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { nodeHost, nodeLedgers, removeLedger, restartLedger, type NodeLedger, type OperatorSession } from "@/lib/companies/node-companies";
 import { keepCompany, useCompanies } from "@/lib/companies/use-companies";
 import { useNodeEndpoint } from "@/lib/companies/use-node-endpoint";
+import { subscribeToRereads } from "@/lib/gl-node/rereads";
 
 const HEADER_CELL = "relative h-12 overflow-hidden text-ellipsis whitespace-nowrap px-4 text-left text-sm font-semibold text-[var(--color-text-global)]";
 const CELL = "px-4 py-3 text-sm text-[var(--color-text-primary)]";
@@ -85,6 +86,12 @@ export function NodeCompaniesScreen() {
       toast({ variant: "error", title: connectionErrorMessage(error, nodeUrl, "operator") });
     }
   }
+
+  // A write that timed out may still land: the list is read again (src/lib/gl-node/rereads.ts).
+  const reloadAfterTimeout = useEffectEvent(() => {
+    if (session) void reload(session);
+  });
+  useEffect(() => subscribeToRereads(() => reloadAfterTimeout()), []);
 
   async function restart(current: OperatorSession, ledger: NodeLedger) {
     try {

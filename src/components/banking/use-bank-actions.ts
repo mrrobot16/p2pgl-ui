@@ -29,6 +29,9 @@ export const BANKS_NEED_ADMIN = "Connecting and choosing bank accounts needs an 
 
 type Document<Result, Variables> = DocumentTypeDecoration<Result, Variables> & { toString(): string };
 
+/** What a key that isn't an admin's is told when it presses *Update* (fetching is an admin's). */
+export const UPDATE_NEEDS_ADMIN = "Update needs an admin key.";
+
 /** What *Save* did: the message for a refused change (null when all went through), and whether an account was mapped. */
 export type SavedMappings = { refused: string | null; mapped: boolean };
 
@@ -169,5 +172,27 @@ export function useBankActions(onChanged: () => void) {
     }
   }
 
-  return { link, finishLink, refresh, disconnect, saveMappings, fetchAfterSave };
+  /**
+   * *Update* (docs/parity/bank-transactions.md): every connected bank's new
+   * posted transactions into the inbox, then the screen reloads; a toast
+   * says how many came in. Here, not with posting and excluding, so the
+   * inbox's code loads with the inbox.
+   */
+  async function update(banks: readonly ConnectedBank[]): Promise<void> {
+    let added = 0;
+    try {
+      for (const bank of banks) {
+        const { fetchBankTransactions } = await ask<FetchBankTransactionsMutation, { itemId: string }>(FetchBankTransactionsDocument, { itemId: bank.itemId });
+        added += fetchBankTransactions.added;
+        if (fetchBankTransactions.stoppedBy) toast({ variant: "error", title: fetchBankTransactions.stoppedBy });
+      }
+    } catch (error) {
+      toast({ variant: "error", title: error instanceof GlNodeError && error.kind === "forbidden" ? UPDATE_NEEDS_ADMIN : messageFor(error) });
+      if (added === 0) return;
+    }
+    onChanged();
+    toast({ variant: added > 0 ? "success" : "info", title: added > 0 ? `${added} new ${transactionsWord(added)}` : "You're up to date" });
+  }
+
+  return { link, finishLink, refresh, disconnect, saveMappings, fetchAfterSave, update };
 }

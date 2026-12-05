@@ -8,10 +8,10 @@ import { RegisterPager } from "@/components/register/register-pager";
 import { PeriodFilters, replaceReportQuery } from "@/components/reports/report-filters";
 import { TransactionDialog } from "@/components/transactions/transaction-dialog";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { Skeleton } from "@/components/ui/skeleton";
+import { RetryButton } from "@/components/ui/retry-button";
 import { RegisterAccountsDocument, RegisterDocument, type RegisterQuery } from "@/graphql/generated/ledger/register";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
@@ -282,9 +282,7 @@ function AccountRegister({ accountName }: { accountName: string }) {
               <BodyMessage>
                 <span role="alert" className="flex flex-col items-center gap-3 text-[var(--color-negative)]">
                   {connectionErrorMessage(answer.error, active?.nodeUrl ?? "")}
-                  <Button size="sm" onClick={answer.retry}>
-                    Try again
-                  </Button>
+                  <RetryButton error={answer.error} onRetry={answer.retry} />
                 </span>
               </BodyMessage>
             ) : answer.data === null ? (

@@ -32,7 +32,8 @@ export const BANK_COMPANY_NAMES = [
   "bank-chart",
   "inbox-not-open",
   "inbox-order",
-  "inbox-after-save"
+  "inbox-after-save",
+  "inbox-open-earlier"
 ] as const;
 export type BankCompanyName = (typeof BANK_COMPANY_NAMES)[number];
 export type BankTestCompany = { admin: TestCompany; writer: TestCompany; reader: TestCompany };

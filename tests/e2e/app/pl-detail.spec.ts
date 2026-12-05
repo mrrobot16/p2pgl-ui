@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { seedCompanies } from "@tests/e2e/companies";
+import { grantKey, seedCompanies, type TestCompany } from "@tests/e2e/companies";
 import { LARGE_ENTRY_COUNT, seededCompany } from "@tests/e2e/seeded-books";
 
 // P&L Detail (docs/parity/pl-detail.md) against the small seeded company
@@ -9,8 +9,14 @@ import { LARGE_ENTRY_COUNT, seededCompany } from "@tests/e2e/seeded-books";
 
 const YEAR = "?reportPeriod=custom&from=2026-01-01&to=2026-12-31";
 
+// A key of its own on the small company: gl-node's rate limit counts per key, and the other report tests share the seeded one.
+let small: TestCompany;
+test.beforeAll(async () => {
+  small = await grantKey(seededCompany("small"), "READ", "E2E P&L Detail");
+});
+
 async function openReport(page: Page, query = YEAR): Promise<Locator> {
-  await seedCompanies(page, [seededCompany("small")]);
+  await seedCompanies(page, [small]);
   await page.goto(`/app/reports/pl-detail${query}`);
   const table = page.getByRole("region", { name: "P&L Detail" }).getByRole("table");
   await expect(table.getByRole("cell", { name: /^Total for / }).first()).toBeVisible();
@@ -24,7 +30,7 @@ async function rowTexts(table: Locator): Promise<string[][]> {
 }
 
 test("Standard Reports lists P&L Detail, a tab of the report row that keeps the period", async ({ page }) => {
-  await seedCompanies(page, [seededCompany("small")]);
+  await seedCompanies(page, [small]);
   await page.goto("/app/reports");
   await page.getByRole("main").getByRole("link", { name: "P&L Detail" }).click();
   await expect(page).toHaveURL(/\/app\/reports\/pl-detail$/);
@@ -120,7 +126,7 @@ test("the Account filter shows an account and those under it, in the address; on
 });
 
 test("Run report on the chart opens the account's P&L Detail for the Profit and Loss's default period", async ({ page }) => {
-  await seedCompanies(page, [seededCompany("small")]);
+  await seedCompanies(page, [small]);
   await page.goto("/app/chart-of-accounts");
   await page.getByRole("link", { name: "Run report, Rent" }).click();
   await expect(page).toHaveURL(/\/app\/reports\/pl-detail\?account=Expenses%3AOffice%3ARent$/);
@@ -142,13 +148,13 @@ test("a line opens its entry, kept in the address", async ({ page }) => {
 });
 
 test("a period with no activity says so", async ({ page }) => {
-  await seedCompanies(page, [seededCompany("small")]);
+  await seedCompanies(page, [small]);
   await page.goto("/app/reports/pl-detail?reportPeriod=custom&from=2030-01-01&to=2030-12-31");
   await expect(page.getByText("No income or expense activity in this period.")).toBeVisible();
 });
 
 test("past the first request's lines, the rest are asked for until the total, with Loading more lines… meanwhile", async ({ page }) => {
-  await seedCompanies(page, [seededCompany("small")]);
+  await seedCompanies(page, [small]);
   // The first request asks for one line a root, so each root's second line comes after.
   await page.route(/\/ledgers\/.+\/graphql$/, async (route) => {
     const body = route.request().postDataJSON() as { query: string; variables: Record<string, unknown> };

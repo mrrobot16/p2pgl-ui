@@ -7,7 +7,6 @@ import { Suspense, useEffect, useState, type ReactNode } from "react";
 
 import { AccountCards } from "@/components/banking/account-cards";
 import { useBankActions } from "@/components/banking/use-bank-actions";
-import { useInboxActions } from "@/components/banking/use-inbox-actions";
 import { useSandboxActions } from "@/components/banking/use-sandbox-actions";
 import { PageHeader } from "@/components/layout/page-header";
 import { replaceReportQuery } from "@/components/reports/report-filters";
@@ -15,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, type DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast/toast-context";
+import { RetryButton } from "@/components/ui/retry-button";
 import { bankCards, bankName, byWaiting, cardKey, importTargets, inKeptOrder, postedBalances, type BankCard, type ConnectedBank } from "@/lib/banking/banks";
 import { waitingCounts } from "@/lib/banking/inbox";
 import { loadBanking, type BankingData } from "@/lib/banking/inbox-load";
@@ -118,7 +118,6 @@ function BankingContent() {
   const answer = { data: loaded.data?.figures ?? null, error: loaded.error, retry: loaded.retry };
   const actions = useBankActions(answer.retry);
   const sandbox = useSandboxActions(answer.retry);
-  const inboxActions = useInboxActions(answer.retry, () => undefined);
   const [busy, setBusy] = useState(false);
   const [panelItemId, setPanelItemId] = useState<string | null>(null);
   // *+ Add new* from the bank panel: the type to open, and where the new account goes.
@@ -140,6 +139,9 @@ function BankingContent() {
   const requested = searchParameters.get("account");
   const selected = cards.find((card) => card.ledgerAccount === requested) ?? cards[0] ?? null;
   const panelBank = banks.find((bank) => bank.itemId === panelItemId) ?? null;
+  // The selected card's ledger account and the day it opens: a booking needs it open on the transaction's date too.
+  const bankAccount = selected ? (answer.data?.accounts ?? []).find((account) => account.name === selected.ledgerAccount) : undefined;
+  const bankSide = bankAccount ? { name: bankAccount.name, openedOn: bankAccount.openedOn } : null;
   const plaidOff = isPlaidOff(answer.error);
 
   // One operation to the open company's ledger, refused in gl-node's words (New account, Add to chart of accounts).
@@ -170,7 +172,7 @@ function BankingContent() {
       if (await actions.refresh(bank)) setPanelItemId(bank.itemId);
     });
   const bankOf = (card: BankCard) => banks.find((bank) => bank.itemId === card.itemId);
-  const update = () => busyWhile(() => inboxActions.update(banks));
+  const update = () => busyWhile(() => actions.update(banks));
   const connectTestBank = () =>
     busyWhile(async () => {
       const itemId = await sandbox.connectTestBank();
@@ -205,9 +207,7 @@ function BankingContent() {
     body = (
       <div role="alert" className="flex flex-col items-start gap-3 text-sm text-[var(--color-negative)]">
         {connectionErrorMessage(answer.error, active?.nodeUrl ?? "")}
-        <Button size="sm" onClick={answer.retry}>
-          Try again
-        </Button>
+        <RetryButton error={answer.error} onRetry={answer.retry} />
       </div>
     );
   } else if (answer.data === null) {
@@ -264,7 +264,7 @@ function BankingContent() {
               : undefined
           }
         />
-        <BankInbox key={`${selected.itemId}:${selected.accountId}`} inbox={inbox} card={selected} categories={categories} onChanged={answer.retry} />
+        <BankInbox key={`${selected.itemId}:${selected.accountId}`} inbox={inbox} card={selected} categories={categories} bankSide={bankSide} onChanged={answer.retry} />
       </>
     );
   }

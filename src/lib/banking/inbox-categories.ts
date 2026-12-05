@@ -20,11 +20,16 @@ export function inboxCategories(accounts: readonly { name: string; openedOn: Iso
     .sort((first, second) => first.value.localeCompare(second.value));
 }
 
-/** The categories for a row of `date`: an account that opens after it is greyed, *Opens 12/02/2026* on its right (gl-node would refuse it, `ACCOUNT_NOT_OPEN`). */
-export function rowCategories(categories: readonly InboxCategory[], date: IsoDate): RowCategory[] {
+/**
+ * The categories for a row of `date`: an account that opens after it says
+ * *Opens 12/02/2026* on its right. It's greyed (gl-node would refuse it,
+ * `ACCOUNT_NOT_OPEN`) unless the key may open it earlier
+ * (`openAccountEarlier`, gl-node 0.8.0), when choosing it asks first.
+ */
+export function rowCategories(categories: readonly InboxCategory[], date: IsoDate, canOpenEarlier = false): RowCategory[] {
   return categories.map((category) => {
     const opensLater = category.openedOn > date;
-    return { value: category.value, label: category.label, rightLabel: opensLater ? `Opens ${formatShortDate(category.openedOn)}` : category.rightLabel, disabled: opensLater };
+    return { value: category.value, label: category.label, rightLabel: opensLater ? `Opens ${formatShortDate(category.openedOn)}` : category.rightLabel, disabled: opensLater && !canOpenEarlier };
   });
 }
 

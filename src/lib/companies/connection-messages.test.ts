@@ -21,3 +21,10 @@ describe("connectionErrorMessage", () => {
     expect(connectionErrorMessage(new GlNodeError("graphql", "unbalanced transaction", { code: "BAD_USER_INPUT" }), NODE)).toBe("unbalanced transaction");
   });
 });
+
+describe("a request past the node's time limit", () => {
+  test("a read says to wait before trying again; a write that the page now shows what was saved", () => {
+    expect(connectionErrorMessage(new GlNodeError("timeout", "ran past", { code: "REQUEST_TIMEOUT" }), "http://node")).toBe("This took longer than the node allows. It may still be working on it, so wait a moment before trying again.");
+    expect(connectionErrorMessage(new GlNodeError("writeTimeout", "ran past", { code: "REQUEST_TIMEOUT" }), "http://node")).toBe("The node took too long to answer. Your change may still have been saved: the page now shows what was.");
+  });
+});

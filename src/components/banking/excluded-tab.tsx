@@ -5,10 +5,10 @@ import { useState } from "react";
 import { BAR_BUTTON, Pager, SelectionBar, withSelection } from "@/components/banking/bank-inbox-parts";
 import { rowName } from "@/components/banking/pending-table";
 import { useRestoreAction } from "@/components/banking/use-restore-action";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { Skeleton } from "@/components/ui/skeleton";
+import { RetryButton } from "@/components/ui/retry-button";
 import type { BankCard } from "@/lib/banking/banks";
 import { bankPage, excludedRows, matching, type ExcludedRow, type InboxEntry } from "@/lib/banking/inbox";
 import { loadExcluded, type ExcludedEntry } from "@/lib/banking/inbox-pages";
@@ -155,9 +155,7 @@ export function ExcludedTab({ card, search, page, onPage, canUndo, onChanged }: 
     return (
       <div role="alert" className="flex flex-col items-start gap-3 py-6 text-sm text-[var(--color-negative)]">
         {connectionErrorMessage(loaded.error, active?.nodeUrl ?? "")}
-        <Button size="sm" onClick={loaded.retry}>
-          Try again
-        </Button>
+        <RetryButton error={loaded.error} onRetry={loaded.retry} />
       </div>
     );
   }

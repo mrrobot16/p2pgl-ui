@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
 import { LedgerHealthDocument } from "@/graphql/generated/ledger/health";
-import { GlNodeError, ledgerEndpointUrl, nodeEndpointUrl, normalizeNodeUrl, requestGraphql } from "@/lib/gl-node/client";
+import { GlNodeError, isReadTimeout, ledgerEndpointUrl, nodeEndpointUrl, normalizeNodeUrl, requestGraphql } from "@/lib/gl-node/client";
+import { rereadCount } from "@/lib/gl-node/rereads";
 
 const endpoint = { url: "http://127.0.0.1:4000/ledgers/acme/graphql", apiKey: "test-key-0123456789" };
 
@@ -166,5 +167,27 @@ describe("requestGraphql", () => {
   test("a success with no data is an invalid response", async () => {
     const error = await caughtError(requestGraphql(endpoint, LedgerHealthDocument, undefined, fakeFetch(() => jsonResponse({}))));
     expect(error.kind).toBe("invalidResponse");
+  });
+});
+
+describe("a request past the node's time limit (gl-node 0.8.0's 504)", () => {
+  const timedOut = () =>
+    jsonResponse({ errors: [{ message: "the request ran past the node's request timeout (http.requestTimeoutSeconds); its work may still be running and a write may still land, so look before trying again, and do not retry at once", extensions: { code: "REQUEST_TIMEOUT" } }] }, 504);
+  const write = { toString: () => "mutation Close($name: String!) { closeAccount(name: $name) }" };
+
+  test("a read is a timeout, which Try again waits on; no screen is asked to read again", async () => {
+    const before = rereadCount();
+    const error = await caughtError(requestGraphql(endpoint, LedgerHealthDocument, {}, fakeFetch(timedOut)));
+    expect([error.kind, error.code, error.status]).toEqual(["timeout", "REQUEST_TIMEOUT", 504]);
+    expect(isReadTimeout(error)).toBe(true);
+    expect(rereadCount()).toBe(before);
+  });
+
+  test("a write is a write timeout, and every screen reads again", async () => {
+    const before = rereadCount();
+    const error = await caughtError(requestGraphql(endpoint, write, { name: "Expenses:Office" }, fakeFetch(timedOut)));
+    expect(error.kind).toBe("writeTimeout");
+    expect(isReadTimeout(error)).toBe(false);
+    expect(rereadCount()).toBe(before + 1);
   });
 });

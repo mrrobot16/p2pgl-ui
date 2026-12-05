@@ -9,13 +9,16 @@ import { ExcludedTab } from "@/components/banking/excluded-tab";
 import { PendingTable } from "@/components/banking/pending-table";
 import { PostedTable } from "@/components/banking/posted-table";
 import { useInboxActions, useInboxDrafts } from "@/components/banking/use-inbox-actions";
+import { useOpenEarlier } from "@/components/banking/use-open-earlier";
 import { Button } from "@/components/ui/button";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { RetryButton } from "@/components/ui/retry-button";
 import type { BankCard } from "@/lib/banking/banks";
 import { DATE_FILTERS, bankPage, matching, pendingRows, postedRows, sameBankAccount, waitingCounts, type CategoryFilter, type DateFilter, type InboxEntry } from "@/lib/banking/inbox";
 import type { BankingInbox } from "@/lib/banking/inbox-load";
 import { loadAccountInbox, loadFeedEntries, type FeedEntry } from "@/lib/banking/inbox-pages";
+import { lateAccounts, openingFrom, type BankSide, type LateAccount } from "@/lib/banking/open-earlier";
 import type { InboxCategory } from "@/lib/banking/inbox-categories";
 import { FORBIDDEN_MESSAGE, connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
@@ -32,9 +35,7 @@ function LoadFailed({ error, onRetry }: { error: unknown; onRetry: () => void })
   return (
     <div role="alert" className="flex flex-col items-start gap-3 py-6 text-sm text-[var(--color-negative)]">
       {connectionErrorMessage(error, active?.nodeUrl ?? "")}
-      <Button size="sm" onClick={onRetry}>
-        Try again
-      </Button>
+      <RetryButton error={error} onRetry={onRetry} />
     </div>
   );
 }
@@ -66,6 +67,8 @@ type BankInboxProperties = {
   inbox: BankingInbox | null;
   card: BankCard;
   categories: readonly InboxCategory[];
+  /** The ledger account the bank account imports to and the day it opens: a booking needs it open on the transaction's date too. */
+  bankSide: BankSide | null;
   onChanged: () => void;
 };
 
@@ -74,7 +77,7 @@ type BankInboxProperties = {
  * selected account's waiting transactions to post or exclude, what the
  * feed posted, and what was excluded, to put back.
  */
-export function BankInbox({ inbox, card, categories, onChanged }: BankInboxProperties) {
+export function BankInbox({ inbox, card, categories, bankSide, onChanged }: BankInboxProperties) {
   const { active } = useCompanies();
   const allows = useAllows();
   const drafts = useInboxDrafts(active?.identifier ?? "");
@@ -125,7 +128,39 @@ export function BankInbox({ inbox, card, categories, onChanged }: BankInboxPrope
       setBusy(false);
     }
   }
-  const post = (entries: readonly InboxEntry[]) => busyWhile(() => actions.post(entries.map((entry) => ({ entry, draft: drafts.drafts[entry.transactionId] })), categories));
+  // An account that opens after a row's date: a key that may open it earlier is asked first (gl-node 0.8.0).
+  const canOpenEarlier = allows("openAccountEarlier");
+  const openEarlier = useOpenEarlier(reload);
+  const waitingDates = waiting.map((entry) => entry.date);
+
+  /** A category chosen for a row: one that opens after the row's date is opened earlier first (the bank side too, when it opens late), or not chosen. */
+  const chooseCategory = (transactionId: string, account: string) =>
+    busyWhile(async () => {
+      const entry = waiting.find((each) => each.transactionId === transactionId);
+      const category = categories.find((each) => each.value === account) ?? null;
+      if (canOpenEarlier && entry && category && category.openedOn > entry.date) {
+        if (!(await openEarlier(lateAccounts(entry.date, category, bankSide), entry.date, openingFrom(entry.date, waitingDates)))) return;
+      }
+      drafts.update(transactionId, { account });
+    });
+
+  /** Posts rows; any account they need that opens after one of them (a kept category, the bank side) is opened earlier first. */
+  const post = (entries: readonly InboxEntry[]) =>
+    busyWhile(async () => {
+      const rows = entries.map((entry) => ({ entry, draft: drafts.drafts[entry.transactionId] }));
+      if (canOpenEarlier) {
+        const late = new Map<string, LateAccount>();
+        let oldest: string | null = null;
+        for (const { entry, draft } of rows) {
+          if (!draft?.account) continue;
+          const needed = lateAccounts(entry.date, categories.find((each) => each.value === draft.account) ?? null, bankSide);
+          for (const account of needed) late.set(account.name, account);
+          if (needed.length > 0 && (oldest === null || entry.date < oldest)) oldest = entry.date;
+        }
+        if (oldest !== null && !(await openEarlier([...late.values()], oldest, openingFrom(oldest, waitingDates)))) return;
+      }
+      await actions.post(rows, categories);
+    });
   const exclude = (entries: readonly InboxEntry[]) => busyWhile(() => actions.exclude(entries));
 
   const tabClass = (current: boolean) =>
@@ -159,13 +194,14 @@ export function BankInbox({ inbox, card, categories, onChanged }: BankInboxPrope
           entries={shown.rows.map((row) => row.entry)}
           drafts={drafts.drafts}
           categories={categories}
+          canOpenEarlier={canOpenEarlier}
           selected={selected}
           expanded={expanded}
           busy={busy}
           bankAccountLabel={`${card.bankName} · ${card.accountLabel}`}
           onSelect={(transactionIds, checked) => setSelected((current) => withSelection(current, transactionIds, checked))}
           onExpand={setExpanded}
-          onDraft={drafts.update}
+          onDraft={(transactionId, patch) => (patch.account === undefined ? drafts.update(transactionId, patch) : void chooseCategory(transactionId, patch.account))}
           onPost={(entry) => void post([entry])}
           onExclude={(entry) => void exclude([entry])}
         />

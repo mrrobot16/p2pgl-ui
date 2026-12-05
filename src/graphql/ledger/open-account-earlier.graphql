@@ -1,0 +1,7 @@
+# Opens an account earlier (gl-node 0.8.0), so a bank transaction older than
+# it can be booked to it: the category chosen, or the account the bank
+# account imports to (docs/parity/bank-transactions.md). In a file of its
+# own: only the bank inbox, loaded on demand, sends it.
+mutation OpenAccountEarlier($name: String!, $date: Date!) {
+  openAccountEarlier(name: $name, date: $date)
+}

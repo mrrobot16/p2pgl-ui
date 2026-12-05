@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { RetryButton } from "@/components/ui/retry-button";
 import { MeDocument, type MeQuery } from "@/graphql/generated/ledger/me";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { keyHolderFrom } from "@/lib/companies/key-holder";
@@ -59,15 +60,13 @@ export function KeyHolderGate({ children }: { children: ReactNode }) {
       <div role="alert" className="flex flex-col items-start gap-3 p-5 text-sm text-[var(--color-negative)]">
         {connectionErrorMessage(failure, active.nodeUrl)}
         <div className="flex gap-2">
-          <Button
-            size="sm"
-            onClick={() => {
+          <RetryButton
+            error={failure}
+            onRetry={() => {
               setFailure(null);
               setAttempt((count) => count + 1);
             }}
-          >
-            Try again
-          </Button>
+          />
           <Button size="sm" variant="secondary" onClick={signOut}>
             Sign out
           </Button>

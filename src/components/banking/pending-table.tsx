@@ -29,6 +29,8 @@ type PendingTableProperties = {
   entries: readonly InboxEntry[];
   drafts: Readonly<Record<string, InboxDraft>>;
   categories: readonly InboxCategory[];
+  /** Whether the key may open an account earlier: one that opens after a row's date can then be chosen (asking first). */
+  canOpenEarlier: boolean;
   selected: ReadonlySet<string>;
   expanded: string | null;
   busy: boolean;
@@ -48,7 +50,7 @@ type PendingTableProperties = {
  * it, with the memo sent as the entry's narration. An account that opens
  * after the row's date is greyed in that row's lists.
  */
-export function PendingTable({ entries, drafts, categories, selected, expanded, busy, onSelect, onExpand, onDraft, onPost, onExclude, bankAccountLabel }: PendingTableProperties) {
+export function PendingTable({ entries, drafts, categories, canOpenEarlier, selected, expanded, busy, onSelect, onExpand, onDraft, onPost, onExclude, bankAccountLabel }: PendingTableProperties) {
   const ids = entries.map((entry) => entry.transactionId);
   const allSelected = ids.length > 0 && ids.every((transactionId) => selected.has(transactionId));
   const someSelected = ids.some((transactionId) => selected.has(transactionId));
@@ -111,7 +113,7 @@ export function PendingTable({ entries, drafts, categories, selected, expanded, 
           const { spent, received } = spentAndReceived(entry.amount);
           const open = expanded === entry.transactionId;
           const name = rowName(entry);
-          const options = rowCategories(categories, entry.date);
+          const options = rowCategories(categories, entry.date, canOpenEarlier);
           return (
             <Fragment key={entry.transactionId}>
               <tr className={`border-t border-[var(--color-table-divider)] ${open ? "bg-[var(--color-container-background-accent)]" : "hover:bg-[var(--color-table-row-hover)]"}`}>

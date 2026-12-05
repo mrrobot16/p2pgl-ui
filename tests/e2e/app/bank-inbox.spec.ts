@@ -98,10 +98,41 @@ test("the inbox lists the account's waiting transactions oldest first; Post book
   await expect(inbox.locator("tbody tr").first()).toContainText("Expenses › Office");
 });
 
-test("an account that opens after a row's date is greyed in its list; a choice kept from before is refused in our words", async ({ page }) => {
-  const { company, count } = await filledCompany("inbox-not-open");
+/**
+ * Starts the page signed in to `company` as a key `me` doesn't let open
+ * accounts earlier (gl-node lists `openAccountEarlier` for every write key):
+ * the field is taken out of what sign-in kept of `me`.
+ */
+async function seedWithoutOpenEarlier(page: Page, company: TestCompany): Promise<void> {
+  await seedCompanies(page, [company]);
+  await page.addInitScript(() => {
+    const raw = window.sessionStorage.getItem("openledger:companies");
+    if (raw === null) return;
+    const state = JSON.parse(raw) as { companies: { keyHolder: { allowedFields: string[] } | null }[] };
+    for (const each of state.companies) {
+      if (each.keyHolder) each.keyHolder.allowedFields = each.keyHolder.allowedFields.filter((field) => field !== "openAccountEarlier");
+    }
+    window.sessionStorage.setItem("openledger:companies", JSON.stringify(state));
+  });
+}
+
+function shortDate(date: string): string {
+  return `${date.slice(5, 7)}/${date.slice(8, 10)}/${date.slice(0, 4)}`;
+}
+
+function todayIso(): string {
   const today = new Date();
-  const opened = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+}
+
+async function openedOn(company: TestCompany, name: string): Promise<string | undefined> {
+  return ((await askBank(company, "{ accounts { name openedOn } }")).accounts as { name: string; openedOn: string }[]).find((account) => account.name === name)?.openedOn;
+}
+
+test("for a key that may not open accounts earlier, one that opens after a row's date is greyed; a choice kept from before is refused in our words", async ({ page }) => {
+  const { company, count } = await filledCompany("inbox-not-open");
+  await seedWithoutOpenEarlier(page, company.writer);
+  const opened = todayIso();
   await askBank(company.writer, `mutation { openAccount(name: "Income:Coding-Services", date: "${opened}", currencies: ["USD"]) }`);
   const waiting = await waitingOnNode(company.writer);
   expect(waiting[1].date < opened).toBe(true);
@@ -115,7 +146,6 @@ test("an account that opens after a row's date is greyed in its list; a choice k
   const inbox = await openInbox(page, company.writer);
   const rows = inbox.locator("tbody tr");
   await expect(rows).toHaveCount(count);
-  const shortDate = (date: string) => `${date.slice(5, 7)}/${date.slice(8, 10)}/${date.slice(0, 4)}`;
 
   const field = rows.first().getByLabel(/^Category, /);
   await field.click();
@@ -129,6 +159,51 @@ test("an account that opens after a row's date is greyed in its list; a choice k
   await rows.nth(1).getByRole("button", { name: /^Post / }).click();
   await expect(page.getByText(`Coding-Services opens on ${shortDate(opened)}, after this transaction (${shortDate(waiting[1].date)}).`)).toBeVisible();
   await expect(inbox.getByRole("tab", { name: `Pending (${count})` })).toBeVisible();
+});
+
+test("an account that opens after a row's date is opened earlier from a dialog: the bank side on Post, a category on choosing it", async ({ page }) => {
+  const company = companyFor("inbox-open-earlier");
+  const bank = await connectSandboxBank(company);
+  // The bank account imports to an account opened today, its transactions from long before.
+  const opened = todayIso();
+  await askBank(company.writer, `mutation { openAccount(name: "Assets:Bank:Late-Checking", date: "${opened}", currencies: ["USD"]) }`);
+  await askBank(company.writer, `mutation { openAccount(name: "Income:Coding-Services", date: "${opened}", currencies: ["USD"]) }`);
+  const checking = bank.accounts.find((account) => account.name === "Plaid Checking");
+  await askBank(company.admin, "mutation($item: String!, $account: String!) { mapBankAccount(itemId: $item, accountId: $account, ledgerAccount: \"Assets:Bank:Late-Checking\", importFrom: \"2000-01-01\") { itemId } }", {
+    item: bank.itemId,
+    account: checking?.accountId ?? ""
+  });
+  const count = await fillInbox(company, bank);
+  const waiting = await waitingOnNode(company.writer);
+  expect(waiting[0].date < opened).toBe(true);
+  const inbox = await openInbox(page, company.writer);
+  const rows = inbox.locator("tbody tr");
+  await expect(rows).toHaveCount(count);
+
+  // An open category, but the bank side opens after the row: Post asks first; Cancel posts nothing.
+  await chooseCategory(page, rows.first().getByLabel(/^Category, /), "Office");
+  await rows.first().getByRole("button", { name: /^Post / }).click();
+  const dialog = page.getByRole("dialog", { name: "Open Late-Checking earlier?" });
+  await expect(dialog).toContainText(`Late-Checking opens on ${shortDate(opened)}, after this transaction (${shortDate(waiting[0].date)}).`);
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(inbox.getByRole("tab", { name: `Pending (${count})` })).toBeVisible();
+  await rows.first().getByRole("button", { name: /^Post / }).click();
+  await page.getByRole("dialog", { name: "Open Late-Checking earlier?" }).getByRole("button", { name: `Open from ${shortDate(waiting[0].date)}` }).click();
+  await expect(page.getByText("Transaction posted")).toBeVisible();
+  expect(await openedOn(company.writer, "Assets:Bank:Late-Checking")).toBe(waiting[0].date);
+
+  // A category that opens after the row can be chosen, still saying when it opens; choosing it asks first.
+  const field = rows.first().getByLabel(/^Category, /);
+  await field.click();
+  await expect(page.getByRole("listbox").getByRole("option", { name: "Coding-Services" })).toContainText(`Opens ${shortDate(opened)}`);
+  await page.getByRole("listbox").getByRole("option", { name: "Coding-Services" }).click();
+  const category = page.getByRole("dialog", { name: "Open Coding-Services earlier?" });
+  await expect(category).toContainText(`Coding-Services opens on ${shortDate(opened)}, after this transaction (${shortDate(waiting[1].date)}).`);
+  await category.getByRole("button", { name: `Open from ${shortDate(waiting[1].date)}` }).click();
+  await expect(field).toHaveValue("Coding-Services");
+  await expect.poll(() => openedOn(company.writer, "Income:Coding-Services")).toBe(waiting[1].date);
+  await rows.first().getByRole("button", { name: /^Post / }).click();
+  await expect(inbox.getByRole("tab", { name: `Pending (${count - 2})` })).toBeVisible();
 });
 
 test("the cards and the selector list the accounts by how many wait, most first; the first is selected", async ({ page }) => {

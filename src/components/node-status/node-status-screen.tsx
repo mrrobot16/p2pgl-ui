@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { Skeleton } from "@/components/ui/skeleton";
+import { RetryButton } from "@/components/ui/retry-button";
 import { NodeStatusDocument, VerifyBooksDocument } from "@/graphql/generated/ledger/node-status";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
@@ -24,9 +25,7 @@ function Failure({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   return (
     <div role="alert" className="flex flex-col items-start gap-3 text-sm text-[var(--color-negative)]">
       {connectionErrorMessage(error, active?.nodeUrl ?? "")}
-      <Button size="sm" onClick={onRetry}>
-        Try again
-      </Button>
+      <RetryButton error={error} onRetry={onRetry} />
     </div>
   );
 }

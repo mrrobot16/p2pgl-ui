@@ -4,9 +4,9 @@ import { ArrowLeft } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import type { SectionBlock } from "@/components/reports/report-table";
-import { Button } from "@/components/ui/button";
 import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { Skeleton } from "@/components/ui/skeleton";
+import { RetryButton } from "@/components/ui/retry-button";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { negateAmounts, type Amount, type Amounts } from "@/lib/money/amounts";
 import { formatAmount } from "@/lib/money/format-amount";
@@ -160,9 +160,7 @@ export function ReportDrillDown({ reportTitle, section, columnIndex, columnLabel
       {loaded.error !== null ? (
         <div role="alert" className="flex flex-col items-center gap-3 py-8 text-center">
           <p className="text-sm text-[var(--color-negative)]">{connectionErrorMessage(loaded.error, nodeUrl)}</p>
-          <Button size="sm" onClick={loaded.retry}>
-            Try again
-          </Button>
+          <RetryButton error={loaded.error} onRetry={loaded.retry} />
         </div>
       ) : loaded.entries === null ? (
         <div role="status" aria-label="Loading the entries" className="flex flex-col gap-3">

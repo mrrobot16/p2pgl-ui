@@ -10,6 +10,7 @@ import { DropdownMenu, type DropdownMenuItem } from "@/components/ui/dropdown-me
 import { Skeleton } from "@/components/ui/skeleton";
 import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { useToast } from "@/components/ui/toast/toast-context";
+import { RetryButton } from "@/components/ui/retry-button";
 import { AccessListDocument, GrantPersonAccessDocument, RenamePersonDocument, RevokePersonAccessDocument, type GrantPersonAccessMutation, type GrantPersonAccessMutationVariables } from "@/graphql/generated/ledger/people";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { forgetCompany, rememberCompany, rememberKeyHolder, useCompanies } from "@/lib/companies/use-companies";
@@ -152,9 +153,7 @@ export function ManageUsersScreen() {
     ) : (
       <div role="alert" className="flex flex-col items-start gap-3 py-6 text-sm text-[var(--color-negative)]">
         {connectionErrorMessage(answer.error, active?.nodeUrl ?? "")}
-        <Button size="sm" onClick={answer.retry}>
-          Try again
-        </Button>
+        <RetryButton error={answer.error} onRetry={answer.retry} />
       </div>
     );
   } else {

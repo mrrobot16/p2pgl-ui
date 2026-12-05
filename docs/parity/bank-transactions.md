@@ -133,7 +133,7 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       (a choice kept from before) says *Coding Services opens on
       12/02/2026, after this transaction (09/07/2026).* in place of
       gl-node's *Validation: Account … not open at …*
-- [ ] **changed** (the maintainer, 2026-12-04, wording approved; gl-node
+- [x] **changed** (the maintainer, 2026-12-04, wording approved; gl-node
       0.8.0): an account that opens after the row's date can be chosen
       (when `me`'s `allowedFields` has `openAccountEarlier`; otherwise it
       stays greyed), still with *Opens 12/02/2026*. Choosing it asks, in a
@@ -151,7 +151,14 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       account opens asks the same way first (*Open Checking earlier?*),
       then posts. A refusal for a kept choice offers the same dialog
       (approved 2026-12-02 for the category; the bank-side account added
-      2026-12-04, as gl-node 0.8.0 needs both open on the row's date)
+      2026-12-04, as gl-node 0.8.0 needs both open on the row's date).
+      Built 2026-12-04: bun test (the late accounts, the day they open
+      from, the dialog's words); Playwright on Plaid's sandbox, a bank
+      account importing to an account opened today: *Post* asks to open
+      it, *Cancel* posts nothing, *Open from* opens it from the oldest
+      row and posts; a category opened today says *Opens* and asks when
+      chosen; a key `me` doesn't let open accounts earlier still sees it
+      greyed, and a kept choice is refused in our words
 - [ ] Category suggestions and the new-vendor marker: **waiting:** bank
       rules and suggestions
 - [x] *Post*: `classifyBankTransactions` with the account and the memo as

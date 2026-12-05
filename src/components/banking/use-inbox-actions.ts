@@ -3,8 +3,7 @@
 import { useState } from "react";
 
 import { useToast } from "@/components/ui/toast/toast-context";
-import { ClassifyBankTransactionsDocument, FetchBankTransactionsDocument, IgnoreBankTransactionsDocument, type ClassifyBankTransactionsMutation, type FetchBankTransactionsMutation, type IgnoreBankTransactionsMutation } from "@/graphql/generated/ledger/banking";
-import type { ConnectedBank } from "@/lib/banking/banks";
+import { ClassifyBankTransactionsDocument, IgnoreBankTransactionsDocument, type ClassifyBankTransactionsMutation, type IgnoreBankTransactionsMutation } from "@/graphql/generated/ledger/banking";
 import { transactionsWord, type InboxDraft, type InboxEntry } from "@/lib/banking/inbox";
 import { bookingRefusal, type InboxCategory } from "@/lib/banking/inbox-categories";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
@@ -14,9 +13,6 @@ import { sendLedgerRequests } from "@/lib/gl-node/use-ledger-query";
 
 /** gl-node books, excludes or restores up to this many in one call. */
 export const PER_CALL = 200;
-
-/** What a key that isn't an admin's is told when it presses *Update* (fetching is an admin's). */
-export const UPDATE_NEEDS_ADMIN = "Update needs an admin key.";
 
 const DRAFTS_KEY = "newgl:bank-inbox-drafts";
 const EMPTY_DRAFT: InboxDraft = { account: "", memo: "" };
@@ -54,7 +50,7 @@ export function useInboxDrafts(company: string) {
 }
 
 /**
- * Posting, excluding and *Update* (docs/parity/bank-transactions.md), each
+ * Posting and excluding (docs/parity/bank-transactions.md), each
  * said in a toast. `onChanged` reloads the screen after something went
  * through; `onDone` hears which transactions left the inbox. *Undo* on
  * Excluded is `useRestoreAction`, in the inbox's own code.
@@ -139,22 +135,5 @@ export function useInboxActions(onChanged: () => void, onDone: (transactionIds: 
     if (refusals.length > 0) toast({ variant: "error", title: refusals[0] });
   }
 
-  /** *Update*: every connected bank's new posted transactions into the inbox. */
-  async function update(banks: readonly ConnectedBank[]): Promise<void> {
-    let added = 0;
-    try {
-      for (const bank of banks) {
-        const { fetchBankTransactions } = await ask<FetchBankTransactionsMutation>(FetchBankTransactionsDocument.toString(), { itemId: bank.itemId });
-        added += fetchBankTransactions.added;
-        if (fetchBankTransactions.stoppedBy) toast({ variant: "error", title: fetchBankTransactions.stoppedBy });
-      }
-    } catch (error) {
-      failed(error, UPDATE_NEEDS_ADMIN);
-      if (added === 0) return;
-    }
-    onChanged();
-    toast({ variant: added > 0 ? "success" : "info", title: added > 0 ? `${added} new ${transactionsWord(added)}` : "You're up to date" });
-  }
-
-  return { post, exclude, update };
+  return { post, exclude };
 }

@@ -149,7 +149,7 @@ screen shows yet, on the development-only UI kit page `/dev/ui-kit`
       accounts, the reports and their drill-down, a transaction's details,
       a journal entry's lines (Account, Debits, Credits), Node status,
       Manage users and the node's companies
-- [ ] **new** (the maintainer, 2026-12-04; gl-node 0.8.0's 504
+- [x] **new** (the maintainer, 2026-12-04; gl-node 0.8.0's 504
       `REQUEST_TIMEOUT`, `docs/api-gaps.md` item 20): a request that runs
       past the node's time limit. A read (a screen opening, a report, a
       list) says *This took longer than the node allows. It may still be
@@ -157,7 +157,16 @@ screen shows yet, on the development-only UI kit page `/dev/ui-kit`
       again* usable after 10 seconds. A write (posting, excluding, saving)
       is never sent again by itself: the screen reads again, and a toast
       says *The node took too long to answer. Your change may still have
-      been saved: the page now shows what was.*
+      been saved: the page now shows what was.* Built 2026-12-04: the
+      client tells a timed-out query from a timed-out mutation; *Try
+      again* is one button for every screen's read failure; a write's
+      timeout asks every screen's data to be read again, the node's
+      companies too. A write whose failure shows in its panel (New
+      account, the node's company panels) says the same words there.
+      bun test (the client and the messages); Playwright, gl-node's 504
+      stood in for: the Profit and Loss with *Try again* disabled for 10
+      seconds, then the report; *Make inactive* not sent again, the chart
+      read again, the toast
 
 ## Proof
 

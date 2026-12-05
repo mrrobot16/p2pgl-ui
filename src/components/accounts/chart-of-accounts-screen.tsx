@@ -14,6 +14,7 @@ import { FilterSelect } from "@/components/ui/filter-select";
 import { InputField } from "@/components/ui/input-field";
 import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { useToast } from "@/components/ui/toast/toast-context";
+import { RetryButton } from "@/components/ui/retry-button";
 import { CloseAccountDocument } from "@/graphql/generated/ledger/accounts";
 import { ChartOfAccountsDocument } from "@/graphql/generated/ledger/chart-of-accounts";
 import { inactiveRefusal, type LedgerAsk } from "@/lib/accounts/account-changes";
@@ -293,9 +294,7 @@ export function ChartOfAccountsScreen() {
               <BodyMessage tone="error">
                 <span role="alert" className="flex flex-col items-center gap-3">
                   {connectionErrorMessage(answer.error, active?.nodeUrl ?? "")}
-                  <Button size="sm" onClick={answer.retry}>
-                    Try again
-                  </Button>
+                  <RetryButton error={answer.error} onRetry={answer.retry} />
                 </span>
               </BodyMessage>
             ) : answer.data === null ? (

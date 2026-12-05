@@ -8,6 +8,7 @@ import { InputField } from "@/components/ui/input-field";
 import { SidePanel } from "@/components/ui/side-panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast/toast-context";
+import { RetryButton } from "@/components/ui/retry-button";
 import { SetCompanyLabelDocument, type SetCompanyLabelMutation } from "@/graphql/generated/ledger/company-label";
 import { MeDocument } from "@/graphql/generated/ledger/me";
 import { fiscalYearStartText, readFiscalYearStart } from "@/lib/company/fiscal-year";
@@ -138,9 +139,7 @@ export function CompanyScreen() {
             {answer.error !== null ? (
               <span role="alert" className="flex flex-wrap items-center gap-3 text-[var(--color-negative)]">
                 {connectionErrorMessage(answer.error, active?.nodeUrl ?? "")}
-                <Button size="sm" onClick={answer.retry}>
-                  Try again
-                </Button>
+                <RetryButton error={answer.error} onRetry={answer.retry} />
               </span>
             ) : answer.data === null ? (
               <Skeleton className="h-4 w-48 rounded" />

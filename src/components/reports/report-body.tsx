@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { RetryButton } from "@/components/ui/retry-button";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import type { LedgerQueryState } from "@/lib/gl-node/use-ledger-query";
 
@@ -27,9 +27,7 @@ export function ReportBody({ columnCount, answer, nodeUrl, roundedNote, children
     return (
       <div role="alert" className="flex flex-col items-center gap-3 py-8 text-center">
         <p className="text-sm text-[var(--color-negative)]">{connectionErrorMessage(answer.error, nodeUrl)}</p>
-        <Button size="sm" onClick={answer.retry}>
-          Try again
-        </Button>
+        <RetryButton error={answer.error} onRetry={answer.retry} />
       </div>
     );
   }

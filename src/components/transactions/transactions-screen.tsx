@@ -13,6 +13,7 @@ import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { InputField } from "@/components/ui/input-field";
 import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { Skeleton } from "@/components/ui/skeleton";
+import { RetryButton } from "@/components/ui/retry-button";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { useLedgerLoad, type LedgerLoad } from "@/lib/gl-node/use-ledger-load";
@@ -234,9 +235,7 @@ function TransactionsContent() {
                 <td colSpan={6} className="px-3 py-6 text-center">
                   <span role="alert" className="flex flex-col items-center gap-3 text-sm text-[var(--color-negative)]">
                     {connectionErrorMessage(loaded.error, active?.nodeUrl ?? "")}
-                    <Button size="sm" onClick={loaded.retry}>
-                      Try again
-                    </Button>
+                    <RetryButton error={loaded.error} onRetry={loaded.retry} />
                   </span>
                 </td>
               </tr>
