@@ -150,7 +150,11 @@ test("for a key that may not open accounts earlier, one that opens after a row's
   const field = rows.first().getByLabel(/^Category, /);
   await field.click();
   const list = page.getByRole("listbox");
-  await expect(list.getByRole("option", { name: "Coding-Services" })).toContainText(`Opens ${shortDate(opened)}`);
+  // Its type on the right (its root here: it was opened without one); when it opens, in its tooltip.
+  const coding = list.getByRole("option", { name: "Coding-Services" });
+  await expect(coding).toContainText("Income");
+  await expect(coding).not.toContainText("Opens");
+  await expect(coding.locator("xpath=..")).toHaveAttribute("title", `Opens ${shortDate(opened)}`);
   await expect(list.getByRole("option", { name: "Coding-Services" })).toBeDisabled();
   await expect(list.getByRole("option", { name: "Office" })).toBeEnabled();
   await page.keyboard.press("Escape");
@@ -195,7 +199,9 @@ test("an account that opens after a row's date is opened earlier from a dialog: 
   // A category that opens after the row can be chosen, still saying when it opens; choosing it asks first.
   const field = rows.first().getByLabel(/^Category, /);
   await field.click();
-  await expect(page.getByRole("listbox").getByRole("option", { name: "Coding-Services" })).toContainText(`Opens ${shortDate(opened)}`);
+  // Chosen like any other, its type on the right; the dialog says when it opens.
+  await expect(page.getByRole("listbox").getByRole("option", { name: "Coding-Services" })).toContainText("Income");
+  await expect(page.getByRole("listbox").getByRole("option", { name: "Coding-Services" })).not.toContainText("Opens");
   await page.getByRole("listbox").getByRole("option", { name: "Coding-Services" }).click();
   const category = page.getByRole("dialog", { name: "Open Coding-Services earlier?" });
   await expect(category).toContainText(`Coding-Services opens on ${shortDate(opened)}, after this transaction (${shortDate(waiting[1].date)}).`);
@@ -240,6 +246,8 @@ test("a row can be booked to any account but the bank's own: a new Equity accoun
   const { company, count } = await filledCompany("inbox-any-account");
   const late = todayIso();
   await askBank(company.writer, `mutation { openAccount(name: "Equity:Owner-Draws", date: "${late}", currencies: ["USD"]) }`);
+  // A card opened with the type the app records: the list names the type, not the root.
+  await askBank(company.writer, 'mutation { openAccount(name: "Liabilities:Card:Amex", date: "2020-01-01", currencies: ["USD"], metadata: [{ key: "ui-type", value: "credit-card" }]) }');
   const waiting = await waitingOnNode(company.writer);
   const inbox = await openInbox(page, company.writer);
   const rows = inbox.locator("tbody tr");
@@ -271,6 +279,10 @@ test("a row can be booked to any account but the bank's own: a new Equity accoun
   // An Equity account opened today: choosing it on an older row asks to open it earlier, then it posts.
   const next = rows.first().getByLabel(/^Category, /);
   await next.click();
+  // The account made in the panel shows the type it was given there; Visa, opened without one, its root.
+  await expect(page.getByRole("listbox").getByRole("option", { name: /^Shareholder-contribution/ })).toContainText("Equity");
+  await expect(page.getByRole("listbox").getByRole("option", { name: /^Card › Visa/ })).toContainText("Liabilities");
+  await expect(page.getByRole("listbox").getByRole("option", { name: /^Card › Amex/ })).toContainText("Credit Card");
   await next.fill("Owner");
   await page.getByRole("listbox").getByRole("option", { name: /^Owner-Draws/ }).click();
   const dialog = page.getByRole("dialog", { name: "Open Owner-Draws earlier?" });

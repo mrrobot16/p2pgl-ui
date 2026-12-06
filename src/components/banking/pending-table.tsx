@@ -10,7 +10,8 @@ import { InputField } from "@/components/ui/input-field";
 import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { Select } from "@/components/ui/select";
 import { spentAndReceived, type InboxDraft, type InboxEntry } from "@/lib/banking/inbox";
-import { rowCategories, type InboxCategory } from "@/lib/banking/inbox-categories";
+import type { InboxCategory } from "@/lib/banking/inbox-categories";
+import { rowCategories } from "@/lib/banking/row-categories";
 import { formatAmount } from "@/lib/money/format-amount";
 import { formatShortDate } from "@/lib/reports/dates";
 

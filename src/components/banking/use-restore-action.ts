@@ -1,7 +1,7 @@
 "use client";
 
 import { useToast } from "@/components/ui/toast/toast-context";
-import { RestoreBankTransactionsDocument, type RestoreBankTransactionsMutation } from "@/graphql/generated/ledger/banking";
+import { RestoreBankTransactionsDocument, type RestoreBankTransactionsMutation } from "@/graphql/generated/ledger/bank-inbox";
 import { PER_CALL } from "@/components/banking/use-inbox-actions";
 import { restoreMessage } from "@/lib/banking/inbox";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";

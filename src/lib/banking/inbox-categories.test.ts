@@ -1,16 +1,19 @@
 import { describe, expect, test } from "bun:test";
 
-import { bookingRefusal, inboxCategories, rowCategories } from "@/lib/banking/inbox-categories";
+import { bookingRefusal, inboxCategories } from "@/lib/banking/inbox-categories";
 import { lateAccounts, openEarlierQuestion, openingFrom } from "@/lib/banking/open-earlier";
+import { rowCategories } from "@/lib/banking/row-categories";
 
+// The type the app recorded (`ui-type`); Office was made outside the app and has none.
+const typed = (type: string) => [{ key: "ui-type", value: type }];
 const accounts = [
-  { name: "Income:Coding-Services", openedOn: "2026-12-02", closedOn: null },
+  { name: "Income:Coding-Services", openedOn: "2026-12-02", closedOn: null, metadata: typed("income") },
   { name: "Expenses:Office", openedOn: "1970-01-01", closedOn: null },
   { name: "Expenses:Old", openedOn: "2020-01-01", closedOn: "2025-01-01" },
-  { name: "Assets:Bank:Checking", openedOn: "2026-01-01", closedOn: null },
-  { name: "Assets:Bank:Savings", openedOn: "2026-01-01", closedOn: null },
-  { name: "Liabilities:Loan", openedOn: "2026-01-01", closedOn: null },
-  { name: "Equity:Shareholder-contribution2", openedOn: "2026-12-06", closedOn: null }
+  { name: "Assets:Bank:Checking", openedOn: "2026-01-01", closedOn: null, metadata: typed("bank") },
+  { name: "Assets:Bank:Savings", openedOn: "2026-01-01", closedOn: null, metadata: typed("bank") },
+  { name: "Liabilities:Loan", openedOn: "2026-01-01", closedOn: null, metadata: typed("long-term-liability") },
+  { name: "Equity:Shareholder-contribution2", openedOn: "2026-12-06", closedOn: null, metadata: typed("equity") }
 ];
 // The bank account the rows are of imports to Checking: never its own category.
 const BANK_SIDE = "Assets:Bank:Checking";
@@ -18,22 +21,32 @@ const BANK_SIDE = "Assets:Bank:Checking";
 describe("what a waiting transaction can be booked to", () => {
   test("every open account but the bank account's own, Income and Expenses first, then Assets, Liabilities and Equity, by name within each", () => {
     expect(inboxCategories(accounts, BANK_SIDE)).toEqual([
-      { value: "Income:Coding-Services", label: "Coding-Services", rightLabel: "Income", openedOn: "2026-12-02" },
-      { value: "Expenses:Office", label: "Office", rightLabel: "Expenses", openedOn: "1970-01-01" },
-      { value: "Assets:Bank:Savings", label: "Bank › Savings", rightLabel: "Assets", openedOn: "2026-01-01" },
-      { value: "Liabilities:Loan", label: "Loan", rightLabel: "Liabilities", openedOn: "2026-01-01" },
-      { value: "Equity:Shareholder-contribution2", label: "Shareholder-contribution2", rightLabel: "Equity", openedOn: "2026-12-06" }
+      { value: "Income:Coding-Services", label: "Coding-Services", rightLabel: "Income", typeKey: "income", openedOn: "2026-12-02" },
+      { value: "Expenses:Office", label: "Office", rightLabel: "Expenses", typeKey: null, openedOn: "1970-01-01" },
+      { value: "Assets:Bank:Savings", label: "Bank › Savings", rightLabel: "Assets", typeKey: "bank", openedOn: "2026-01-01" },
+      { value: "Liabilities:Loan", label: "Loan", rightLabel: "Liabilities", typeKey: "long-term-liability", openedOn: "2026-01-01" },
+      { value: "Equity:Shareholder-contribution2", label: "Shareholder-contribution2", rightLabel: "Equity", typeKey: "equity", openedOn: "2026-12-06" }
     ]);
   });
 
-  test("an account that opens after the row's date is greyed, Opens and its day on the right; on that day it can be chosen", () => {
+  test("each account's type on the right, as the chart names it, or its root when none is recorded", () => {
+    expect(rowCategories(inboxCategories(accounts, BANK_SIDE), "2026-12-06").map((option) => [option.label, option.rightLabel])).toEqual([
+      ["Coding-Services", "Income"],
+      ["Office", "Expenses"],
+      ["Bank › Savings", "Bank"],
+      ["Loan", "Long Term Liabilities"],
+      ["Shareholder-contribution2", "Equity"]
+    ]);
+  });
+
+  test("for a key that may not open accounts earlier, one that opens after the row is greyed, its tooltip saying when it opens", () => {
     const categories = inboxCategories(accounts, BANK_SIDE);
-    expect(rowCategories(categories, "2026-09-07").map((option) => [option.value, option.rightLabel, option.disabled])).toEqual([
-      ["Income:Coding-Services", "Opens 12/02/2026", true],
-      ["Expenses:Office", "Expenses", false],
-      ["Assets:Bank:Savings", "Assets", false],
-      ["Liabilities:Loan", "Liabilities", false],
-      ["Equity:Shareholder-contribution2", "Opens 12/06/2026", true]
+    expect(rowCategories(categories, "2026-09-07").map((option) => [option.value, option.rightLabel, option.disabled, option.hint])).toEqual([
+      ["Income:Coding-Services", "Income", true, "Opens 12/02/2026"],
+      ["Expenses:Office", "Expenses", false, undefined],
+      ["Assets:Bank:Savings", "Bank", false, undefined],
+      ["Liabilities:Loan", "Long Term Liabilities", false, undefined],
+      ["Equity:Shareholder-contribution2", "Equity", true, "Opens 12/06/2026"]
     ]);
     expect(rowCategories(categories, "2026-12-06").map((option) => option.disabled)).toEqual([false, false, false, false, false]);
   });
@@ -64,9 +77,9 @@ describe("opening accounts earlier (gl-node 0.8.0)", () => {
   const coding = inboxCategories(accounts).find((category) => category.value === "Income:Coding-Services") ?? null;
   const checking = { name: "Assets:Bank:Checking", openedOn: "2026-03-01" };
 
-  test("an account that opens after the row's date can be chosen when the key may open it earlier, still with Opens", () => {
+  test("an account that opens after the row's date can be chosen like any other when the key may open it earlier", () => {
     const later = rowCategories(inboxCategories(accounts, BANK_SIDE), "2026-09-07", true).find((option) => option.value === "Income:Coding-Services");
-    expect(later).toEqual({ value: "Income:Coding-Services", label: "Coding-Services", rightLabel: "Opens 12/02/2026", disabled: false });
+    expect(later).toEqual({ value: "Income:Coding-Services", label: "Coding-Services", rightLabel: "Income", disabled: false });
   });
 
   test("the accounts that open too late: the category, then the bank side by its last part; none when both are open", () => {

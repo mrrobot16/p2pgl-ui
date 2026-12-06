@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { useToast } from "@/components/ui/toast/toast-context";
-import { ClassifyBankTransactionsDocument, IgnoreBankTransactionsDocument, type ClassifyBankTransactionsMutation, type IgnoreBankTransactionsMutation } from "@/graphql/generated/ledger/banking";
+import { ClassifyBankTransactionsDocument, IgnoreBankTransactionsDocument, type ClassifyBankTransactionsMutation, type IgnoreBankTransactionsMutation } from "@/graphql/generated/ledger/bank-inbox";
 import { transactionsWord, type InboxDraft, type InboxEntry } from "@/lib/banking/inbox";
 import { bookingRefusal, type InboxCategory } from "@/lib/banking/inbox-categories";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";

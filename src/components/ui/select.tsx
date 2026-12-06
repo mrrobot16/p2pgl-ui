@@ -19,8 +19,10 @@ export type SelectOption = {
   group?: string;
   /** Help text behind a (?) button beside the option. */
   description?: string;
-  /** Shown greyed and can't be chosen (its right label says why). */
+  /** Shown greyed and can't be chosen (its right label or `hint` says why). */
   disabled?: boolean;
+  /** The option's tooltip. */
+  hint?: string;
 };
 
 type SelectProperties = {
@@ -228,7 +230,8 @@ export function Select({
                   {startsGroup ? (
                     <p className="px-4 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--color-icon-secondary)]">{option.group}</p>
                   ) : null}
-                  <div className={`flex items-center ${rowClasses}`}>
+                  {/* The tooltip sits on the row: a disabled button shows none. */}
+                  <div className={`flex items-center ${rowClasses}`} title={option.hint}>
                     <button
                       type="button"
                       role="option"

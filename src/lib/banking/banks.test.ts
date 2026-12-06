@@ -65,8 +65,8 @@ describe("bankCards", () => {
 
   test("an account with nothing posted yet shows an empty balance in its one currency; a bank needing a login marks its cards", () => {
     const cards = bankCards([{ ...bank, lastErrorCode: "ITEM_LOGIN_REQUIRED" }], new Map(), [
-      { name: "Assets:Bank:Checking", openedOn: "2026-01-01", closedOn: null, currencies: ["USD"] },
-      { name: "Liabilities:Card:Visa", openedOn: "2026-01-01", closedOn: null, currencies: [] }
+      { name: "Assets:Bank:Checking", openedOn: "2026-01-01", closedOn: null, currencies: ["USD"], metadata: [] },
+      { name: "Liabilities:Card:Visa", openedOn: "2026-01-01", closedOn: null, currencies: [], metadata: [] }
     ]);
     expect(cards[0].posted).toEqual([]);
     expect(cards.map((card) => card.zeroCurrency)).toEqual(["USD", null]);

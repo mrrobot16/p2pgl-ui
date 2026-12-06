@@ -1,3 +1,4 @@
+import { ACCOUNT_METADATA_KEYS } from "@/lib/accounts/metadata-keys";
 import { formatShortDate, type IsoDate } from "@/lib/reports/dates";
 
 /**
@@ -8,11 +9,12 @@ import { formatShortDate, type IsoDate } from "@/lib/reports/dates";
  * older than that day can't choose it without opening it earlier.
  */
 
-/** A category: the account's full name, its label without the root, the root beside it, and the day it opens. */
-export type InboxCategory = { value: string; label: string; rightLabel: string; openedOn: IsoDate };
-
-/** A category as one row's list shows it: greyed with the day it opens when that's after the row's date. */
-export type RowCategory = { value: string; label: string; rightLabel: string; disabled: boolean };
+/**
+ * A category: the account's full name, its label without the root, its root, the type the app recorded
+ * for it (`ui-type`; null for one made outside the app), and the day it opens. The type is named in
+ * the row's list (src/lib/banking/row-categories.ts), which loads with the inbox.
+ */
+export type InboxCategory = { value: string; label: string; rightLabel: string; typeKey: string | null; openedOn: IsoDate };
 
 // Income and Expenses first, then the balance sheet; any other root after, by name.
 const ROOT_ORDER = ["Income", "Expenses", "Assets", "Liabilities", "Equity"];
@@ -23,24 +25,20 @@ function rootRank(name: string): number {
 }
 
 /** Every open account but `bankSide` (the one the bank account imports to), grouped by root, Income and Expenses first, by name within each. */
-export function inboxCategories(accounts: readonly { name: string; openedOn: IsoDate; closedOn: string | null }[], bankSide: string | null = null): InboxCategory[] {
+export function inboxCategories(
+  accounts: readonly { name: string; openedOn: IsoDate; closedOn: string | null; metadata?: readonly { key: string; value: string }[] | null }[],
+  bankSide: string | null = null
+): InboxCategory[] {
   return accounts
     .filter((account) => account.closedOn === null && account.name !== bankSide)
-    .map((account) => ({ value: account.name, label: account.name.split(":").slice(1).join(" › ") || account.name, rightLabel: account.name.split(":")[0], openedOn: account.openedOn }))
+    .map((account) => ({
+      value: account.name,
+      label: account.name.split(":").slice(1).join(" › ") || account.name,
+      rightLabel: account.name.split(":")[0],
+      typeKey: account.metadata?.find((entry) => entry.key === ACCOUNT_METADATA_KEYS.type)?.value ?? null,
+      openedOn: account.openedOn
+    }))
     .sort((first, second) => rootRank(first.value) - rootRank(second.value) || first.value.localeCompare(second.value));
-}
-
-/**
- * The categories for a row of `date`: an account that opens after it says
- * *Opens 12/02/2026* on its right. It's greyed (gl-node would refuse it,
- * `ACCOUNT_NOT_OPEN`) unless the key may open it earlier
- * (`openAccountEarlier`, gl-node 0.8.0), when choosing it asks first.
- */
-export function rowCategories(categories: readonly InboxCategory[], date: IsoDate, canOpenEarlier = false): RowCategory[] {
-  return categories.map((category) => {
-    const opensLater = category.openedOn > date;
-    return { value: category.value, label: category.label, rightLabel: opensLater ? `Opens ${formatShortDate(category.openedOn)}` : category.rightLabel, disabled: opensLater && !canOpenEarlier };
-  });
 }
 
 /**

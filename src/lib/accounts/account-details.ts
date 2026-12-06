@@ -1,7 +1,7 @@
 import { accountType, type AccountTypeKey } from "@/lib/accounts/account-types";
+import { ACCOUNT_METADATA_KEYS } from "@/lib/accounts/metadata-keys";
 
-/** The account metadata the app keeps, all `ui-` keys (docs/parity/chart-of-accounts.md, step 14). */
-export const ACCOUNT_METADATA_KEYS = { id: "ui-id", type: "ui-type", detailType: "ui-detail-type", description: "ui-description" } as const;
+export { ACCOUNT_METADATA_KEYS };
 
 export type Metadata = { key: string; value: string };
 

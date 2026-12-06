@@ -1,11 +1,5 @@
-import {
-  BankFeedEntriesDocument,
-  IgnoredPageFiguresFragmentDoc,
-  InboxPageFiguresFragmentDoc,
-  type BankFeedEntriesQuery,
-  type IgnoredPageFiguresFragment,
-  type InboxPageFiguresFragment
-} from "@/graphql/generated/ledger/banking";
+import { BankFeedEntriesDocument, type BankFeedEntriesQuery } from "@/graphql/generated/ledger/bank-inbox";
+import { IgnoredPageFiguresFragmentDoc, InboxPageFiguresFragmentDoc, type IgnoredPageFiguresFragment, type InboxPageFiguresFragment } from "@/graphql/generated/ledger/banking";
 import type { InboxEntry } from "@/lib/banking/inbox";
 import { INBOX_PAGE_SIZE } from "@/lib/banking/inbox-load";
 import { aliasedAnswers, aliasedRequests, type AliasedField } from "@/lib/gl-node/aliased-requests";

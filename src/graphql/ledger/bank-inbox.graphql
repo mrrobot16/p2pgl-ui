@@ -1,0 +1,56 @@
+# The bank inbox's own operations (docs/parity/bank-transactions.md): what
+# the feed posted, and posting, excluding and putting back. A file apart
+# from banking.graphql, whose operations load with the page: these load
+# with the inbox, on demand.
+
+# What the feed booked to a ledger account (its `plaid-` links), newest
+# first, a page at a time with how many there are (gl-node 0.7.0).
+query BankFeedEntries($account: String!, $limit: Int!, $offset: Int!) {
+  journalPage(account: $account, linkPrefix: "plaid-", newestFirst: true, limit: $limit, offset: $offset) {
+    total
+    entries {
+      txid
+      date
+      payee
+      narration
+      postings {
+        account
+        amount {
+          number
+          currency
+        }
+      }
+    }
+  }
+}
+
+# Books waiting transactions, each on its own (ok, or refused with a code).
+mutation ClassifyBankTransactions($items: [ClassifyInput!]!) {
+  classifyBankTransactions(items: $items) {
+    transactionId
+    ok
+    code
+    message
+  }
+}
+
+# Excludes waiting transactions: never booked, never fetched again.
+mutation IgnoreBankTransactions($items: [IgnoreInput!]!) {
+  ignoreBankTransactions(items: $items) {
+    transactionId
+    ok
+    code
+    message
+  }
+}
+
+# Undo on Excluded: back to the inbox, each restored or refused on its own
+# (gl-node 0.7.0, a write key).
+mutation RestoreBankTransactions($transactionIds: [String!]!) {
+  restoreBankTransactions(transactionIds: $transactionIds) {
+    transactionId
+    ok
+    code
+    message
+  }
+}

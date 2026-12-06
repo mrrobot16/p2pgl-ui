@@ -1,0 +1,6 @@
+/**
+ * The account metadata the app keeps, all `ui-` keys (docs/parity/chart-of-accounts.md, step 14).
+ * A module of its own: reading an account's type key needs no list of types (the bank inbox reads
+ * it with the page, and names the type only once the inbox loads).
+ */
+export const ACCOUNT_METADATA_KEYS = { id: "ui-id", type: "ui-type", detailType: "ui-detail-type", description: "ui-description" } as const;
