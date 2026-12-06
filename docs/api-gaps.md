@@ -1,6 +1,7 @@
 # What the UI needs and gl-node lacks
 
-Status: 2026-12-02, after gl-node 0.7.0 (first written 2026-11-24). For the
+Status: 2026-12-06, after gl-node 0.8.0, with 0.9.0's first units built
+but not yet released (first written 2026-11-24). For the
 session that builds gl-node's API (openledger-v2 entry 011 and after). Each
 line names the screen that waits for it; the screen shows nothing in its
 place until it exists.
@@ -56,11 +57,14 @@ decision on how it works on an append-only ledger.
 
 ## Blocked: needs an endpoint
 
-In the order the UI would like them (2026-12-02, after 0.7.0). Each item
+In the order the UI would like them (2026-12-06, after 0.8.0). Each item
 keeps its number, so earlier notes still point at it.
 
-**The node's next units** (gl-node session, 2026-12-04): 12 and 7, after
-0.8.0 shipped 21 and 20 (*Shipped in 0.8.0*). 0.8.0 also changed `/health`: without a key it
+**The node's next units** (gl-node session, 2026-12-06): 12 and 7, and
+the statement of cash flows (22), are built for 0.9.0, not yet released;
+next in 0.9.0, 4 (splitting a bank transaction), then ledger-file
+downloads; 15 is planned for 0.10.0. The UI builds on none of it until
+0.9.0's tag. 0.8.0 shipped 21 and 20 (*Shipped in 0.8.0*), and changed `/health`: without a key it
 answers `{"status":"ok","version":"…"}` on every node, loopback
 included (a node can leave the version out, `http.healthShowsVersion:
 false`); with a valid key, everything (heads, peers, version, and new
@@ -144,16 +148,70 @@ answers, and Node status reads the node's health through GraphQL.
   change columns are built (step 13). Still wanted: the periods unit, for
   a column per period in one field. *Next:* after 21 and 20 (gl-node
   session, 2026-12-02).
+  *Built, ships in 0.9.0 (not yet released)* (gl-node session,
+  2026-12-06; unit 12, `da4bbd1`): `input PeriodInput { from: Date!, to:
+  Date! }` (both days included); `incomeStatements(periods:
+  [PeriodInput!]!): [IncomeStatement!]!` and `balanceSheets(dates:
+  [Date!]!): [BalanceSheet!]!`. Each element is what `incomeStatement` or
+  `balanceSheet(at)` answers for it, digit for digit (the balance sheet's
+  fiscal-year split included), in the order asked; duplicates and
+  overlapping periods are fine, and a *Total* column is one more period.
+  Every column comes from one read of the books, which closes the risk
+  above. At most 120 periods or dates a call (`TOO_MANY_PERIODS`, refused
+  before anything is read). Each field weighs half a request: two of them
+  (with `cashFlowStatements`) and nothing heavy beside them, so one field
+  a screen. A read key may ask. A period whose `from` is after its `to`
+  answers an empty statement, as `incomeStatement` does.
+  `incomeStatement` and `balanceSheet` are unchanged.
 - **4. Splitting a bank transaction.** The old *Split* posts one bank line
   against several accounts with their own amounts and memos.
   `ClassifyInput` takes one account. Wanted: `ClassifyInput` with lines
   (`account`, `amount`, `narration`, and 0.6.0's line `metadata`) that
-  must add up to the bank amount.
+  must add up to the bank amount. *Next (gl-node session, 2026-12-06):*
+  in 0.9.0, after 12 and 7 and the statement of cash flows.
 - **15. Where each peer is.** `Peer { id }` only, so Node status can't say
   which server a peer is (asked by the maintainer, 2026-11-29). Wanted:
   the web address of its API when it serves one (a node could advertise
   its own public URL to the mesh), the name an operator gave it, and when
-  it was last heard from.
+  it was last heard from. *Planned (gl-node session, 2026-12-06):* for
+  0.10.0.
+- **22. The statement of cash flows.** A new report, QuickBooks' (the old
+  app had none). *Built, ships in 0.9.0 (not yet released)* (gl-node
+  session, 2026-12-06; unit 12b, its commit to follow):
+  `cashFlowStatements(periods: [PeriodInput!]!): [CashFlowStatement!]!`,
+  each with `from`, `to`, `netIncome` (the income statement's `net`),
+  `operating`, `investing`, `financing` and `cash` (a row per account,
+  `[AccountBalance!]!`) with `operatingTotal` (net income and the
+  operating rows), `investingTotal`, `financingTotal`, `netChange` (the
+  cash rows'), `cashAtStart` (the end of the day before `from`),
+  `cashAtEnd`, and `exact`. Indirect method: a non-cash row is the cash
+  its change brought in, minus its change; in one currency the three
+  totals add up to `netChange` exactly. Laid out as the Profit and Loss:
+  each section lists its accounts, then its total. A balance sheet
+  account's section is the first of these that knows it: its
+  **`ui-cash-flow`** key (`cash`, `operating`, `investing`, `financing`;
+  new, set with `updateAccount`); its **`ui-type`**, by QuickBooks' rule
+  (`bank`: cash; `accounts-receivable`, `other-current-asset`,
+  `credit-card`, `accounts-payable`, `other-current-liability`:
+  operating; `fixed-asset`, `other-asset`: investing;
+  `long-term-liability`, `equity`: financing); the Plaid kind of the
+  bank account mapped to it on that node (depository: cash; credit:
+  operating; loan: financing; investment or brokerage: investing; one
+  mapped from two kinds skips this); its root (Equity: financing; Assets
+  and Liabilities: operating). A value a rule doesn't know goes to the
+  next. **gl-node reads two of the UI's keys, `ui-type` (its values as in
+  `src/lib/accounts/account-types.ts`, all ten balance sheet types
+  checked against the rule above, 2026-12-06) and `ui-cash-flow`: neither
+  the keys nor `ui-type`'s values are renamed without telling the gl-node
+  session.** Refusals: `TOO_MANY_PERIODS` (over 120), `INVALID_PERIOD`
+  (a `from` after its `to`); the same weight as 12's fields. Limits: one
+  currency (a conversion, or postings at a cost or price, may not add
+  up); bank mappings are each server's own, so two servers can sort a
+  mapped account with no `ui-type` differently; a closing entry booked to
+  a real `Equity:Retained-Earnings` or `Equity:Net-Income` shows as
+  financing (`ui-cash-flow: operating` on it fixes that). No screen is
+  planned yet: a report checklist, and a way to set an account's
+  `ui-cash-flow`, wait for 0.9.0's tag.
 
 Later units, already in gl-node's plan:
 

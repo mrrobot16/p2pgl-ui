@@ -9,6 +9,11 @@
 
 export type AccountRoot = "Assets" | "Liabilities" | "Equity" | "Income" | "Expenses";
 
+/**
+ * The type keys kept in an account's `ui-type`. gl-node reads the balance
+ * sheet ones for its statement of cash flows (docs/api-gaps.md item 22):
+ * don't rename a key without telling the gl-node session.
+ */
 export type AccountTypeKey =
   | "bank"
   | "accounts-receivable"
