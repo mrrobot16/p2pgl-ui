@@ -182,6 +182,15 @@ screen shows yet, on the development-only UI kit page `/dev/ui-kit`
       gl-node's store (015). Built 2026-12-05 on all three account
       pickers: the select passes the typed name to its add-new row, and
       *New account* starts on it; Playwright for each picker
+- [ ] **new** (the maintainer, 2026-12-06, wording approved): clearing a
+      choice. In a select whose choice may be left empty (the bank inbox's
+      *Category*, in the row and its detail form; a journal entry line's
+      *Account*; the bank accounts panel's *Import to*), erasing the whole
+      text with Delete or Backspace (or selecting it all, then Delete)
+      clears the choice; leaving the field keeps it empty, and the list
+      stays open to pick another. In *Import to*, empty is *Not imported*,
+      as *Stop importing* is. A select that must have a value (a form's
+      *Account type*) keeps its choice, as before
 
 ## Proof
 
