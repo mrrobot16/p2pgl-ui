@@ -89,6 +89,15 @@ test("choosing a connected bank's accounts gives a card each; Stop importing tak
   await chooseImport(page, "Plaid Checking ••0000", "Assets › Bank › Checking");
   await chooseImport(page, "Plaid Credit Card ••3333", "Liabilities › Card › Visa");
   await panel.getByLabel("Import from, Plaid Credit Card ••3333").fill("2026-02-01");
+  // A choice erased with Delete is Not imported again.
+  await chooseImport(page, "Plaid Saving ••1111", "Assets › Bank › Savings");
+  const saving = panel.getByLabel("Import to, Plaid Saving ••1111");
+  await saving.click();
+  await saving.press("ControlOrMeta+a");
+  await saving.press("Delete");
+  await saving.press("Tab");
+  await expect(saving).toHaveValue("");
+  await expect(saving).toHaveAttribute("placeholder", "Not imported");
   await panel.getByRole("button", { name: "Save" }).click();
   await expect(panel).toHaveCount(0);
   // Save mapped them, so the page fetched the bank: a new sandbox bank may have nothing to give yet.

@@ -223,3 +223,27 @@ test("a line's + Add new opens New account with the name typed, and the new acco
     ["Assets:Bank:Checking", "-12.00"]
   ]);
 });
+
+test("a line's account is cleared by erasing it, and stays clear when the field is left", async ({ page }) => {
+  const company = await writableCompany();
+  await openForm(page, company);
+  await fillLine(page, 1, "Expenses:Office:Rent", "debit", "10");
+  const field = page.getByLabel("Line 1 account");
+  await expect(field).toHaveValue("Expenses › Office › Rent");
+  // Select it all, then Delete.
+  await field.click();
+  await field.press("ControlOrMeta+a");
+  await field.press("Delete");
+  await expect(page.getByRole("listbox")).toBeVisible();
+  await field.press("Tab");
+  await expect(field).toHaveValue("");
+
+  // Backspace, letter by letter, does the same.
+  await fillLine(page, 2, "Assets:Bank:Checking", "credit", "10");
+  const second = page.getByLabel("Line 2 account");
+  await second.click();
+  await second.press("End");
+  for (let typed = "Assets › Bank › Checking".length; typed > 0; typed -= 1) await second.press("Backspace");
+  await page.getByLabel("Memo").click();
+  await expect(second).toHaveValue("");
+});

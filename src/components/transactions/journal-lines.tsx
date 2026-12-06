@@ -77,6 +77,7 @@ export function JournalLines({ lines, onChange, accountOptions, currency, onAddA
                 placeholder=""
                 size="sm"
                 allowCustomValue={false}
+                clearable
                 onAddNew={onAddAccount ? (name) => onAddAccount(line.key, name) : undefined}
                 inputAttributes={{ "aria-label": `Line ${index + 1} account` }}
               />

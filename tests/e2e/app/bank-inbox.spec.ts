@@ -293,6 +293,29 @@ test("a row can be booked to any account but the bank's own: a new Equity accoun
   await expect(inbox.getByRole("tab", { name: `Pending (${count - 2})` })).toBeVisible();
 });
 
+test("a row's category is cleared by erasing it, and stays clear when the field is left and on reload", async ({ page }) => {
+  const { company, count } = await filledCompany("inbox-clear");
+  const inbox = await openInbox(page, company.writer);
+  const rows = inbox.locator("tbody tr");
+  await expect(rows).toHaveCount(count);
+  const field = rows.first().getByLabel(/^Category, /);
+  await chooseCategory(page, field, "Office");
+  await expect(field).toHaveValue("Office");
+  await expect(inbox.getByLabel("Filter transactions")).toContainText("Categorized (1)");
+
+  await field.click();
+  await field.press("ControlOrMeta+a");
+  await field.press("Delete");
+  await field.press("Tab");
+  await expect(field).toHaveValue("");
+  await expect(inbox.getByLabel("Filter transactions")).toContainText("Categorized (0)");
+  // The choice is kept for the session: cleared, it stays cleared.
+  await page.reload();
+  await expect(rows.first().getByLabel(/^Category, /)).toHaveValue("");
+  await rows.first().getByRole("button", { name: /^Post / }).click();
+  await expect(page.getByText("Select a category first")).toBeVisible();
+});
+
 test("the cards and the selector list the accounts by how many wait, most first; the first is selected", async ({ page }) => {
   const company = companyFor("inbox-order");
   const bank = await connectSandboxBank(company);

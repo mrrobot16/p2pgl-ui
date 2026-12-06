@@ -156,11 +156,13 @@ export function BankAccountsPanel({ bank, targets, onClose, onSave, onAddAccount
                     <Select
                       label="Import to"
                       value={draft.ledgerAccount}
-                      onChange={(ledgerAccount) => update(account.accountId, { ledgerAccount })}
+                      // Cleared, it's Not imported, as Stop importing makes it.
+                      onChange={(ledgerAccount) => update(account.accountId, ledgerAccount === "" ? { ledgerAccount, importFrom: "" } : { ledgerAccount })}
                       options={options}
                       placeholder="Not imported"
                       size="sm"
                       allowCustomValue={false}
+                      clearable
                       inputAttributes={{ "aria-label": `Import to, ${label}` }}
                       onAddNew={onAddAccount ? (name) => onAddAccount(account.type === "credit" ? "credit-card" : "bank", name, (ledgerAccount) => update(account.accountId, { ledgerAccount })) : undefined}
                       addNewLabel="+ Add new"

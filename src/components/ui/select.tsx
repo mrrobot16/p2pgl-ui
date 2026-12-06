@@ -51,6 +51,12 @@ type SelectProperties = {
   addNewLabel?: string;
   /** Typed text becomes the value even when no option matches. */
   allowCustomValue?: boolean;
+  /**
+   * The choice may be left empty (docs/parity/app-shell.md): erasing the
+   * whole text (Delete, Backspace) clears it at once, and it stays empty
+   * when the field is left. Without, the choice comes back on leaving.
+   */
+  clearable?: boolean;
   optionSize?: "default" | "sm";
   /** A checkmark marks the chosen option, with a lighter highlight. */
   showCheckmark?: boolean;
@@ -86,6 +92,7 @@ export function Select({
   onAddNew,
   addNewLabel = "+ Add new",
   allowCustomValue = true,
+  clearable = false,
   optionSize = "default",
   showCheckmark = false,
   emptyMessage = "No matches"
@@ -175,6 +182,7 @@ export function Select({
             const typed = event.target.value;
             setSearchText(typed);
             if (allowCustomValue) onChange(typed);
+            else if (clearable && typed === "" && value !== "") onChange("");
             setIsOpen(true);
           }}
           className={joinClasses(fullWidth ? "w-full" : "w-[208px]", size === "lg" ? "pr-11" : "pr-9", error && FIELD_ERROR_CLASSES)}

@@ -148,6 +148,7 @@ export function PendingTable({ entries, drafts, categories, canOpenEarlier, onAd
                     placeholder="Select a category"
                     size="sm"
                     allowCustomValue={false}
+                    clearable
                     onAddNew={addNew}
                     inputAttributes={{ "aria-label": `Category, ${name}` }}
                   />
@@ -190,6 +191,7 @@ export function PendingTable({ entries, drafts, categories, canOpenEarlier, onAd
                           placeholder="Select a category"
                           size="sm"
                           allowCustomValue={false}
+                          clearable
                           onAddNew={addNew}
                         />
                       </div>
