@@ -407,7 +407,10 @@ The frontend rules are the `performance` skill. Two of them are built in
   at most 250 KB gzipped per page) and `tests/e2e/app/budgets.spec.ts` (per
   screen: at most one gl-node request on opening, content within 2 s, LCP
   within 1.5 s, CLS within 0.05). From step 4, data screens are measured on
-  a large test ledger.
+  a large test ledger. A page with less than 1 KB left is marked *close*,
+  and the check names those pages at the end without failing (the
+  maintainer, 2026-12-06): the next feature on such a page plans how to
+  make room (code loaded on demand) before it's built.
 
 ## Testing
 
