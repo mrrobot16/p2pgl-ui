@@ -236,6 +236,51 @@ test("a row's + Add new opens New account with the name typed, as Expenses for m
   await expect(panel.getByLabel("Account name*")).toHaveValue("");
 });
 
+test("a row can be booked to any account but the bank's own: a new Equity account opens from the oldest waiting row, and a late one asks to open earlier", async ({ page }) => {
+  const { company, count } = await filledCompany("inbox-any-account");
+  const late = todayIso();
+  await askBank(company.writer, `mutation { openAccount(name: "Equity:Owner-Draws", date: "${late}", currencies: ["USD"]) }`);
+  const waiting = await waitingOnNode(company.writer);
+  const inbox = await openInbox(page, company.writer);
+  const rows = inbox.locator("tbody tr");
+  await expect(rows).toHaveCount(count);
+
+  // The list: balance sheet accounts too, but not the account the bank account imports to.
+  const field = rows.first().getByLabel(/^Category, /);
+  await field.click();
+  const list = page.getByRole("listbox");
+  await expect(list.getByRole("option", { name: /^Bank › Savings/ })).toBeVisible();
+  await expect(list.getByRole("option", { name: /^Card › Visa/ })).toBeVisible();
+  await expect(list.getByRole("option", { name: /^Bank › Checking/ })).toHaveCount(0);
+
+  // + Add new as Equity: As of starts on the oldest waiting row, so the account takes it.
+  await field.fill("Shareholder contribution");
+  await list.getByRole("button", { name: '+ Add new "Shareholder contribution"' }).click();
+  const panel = page.getByRole("dialog", { name: "New account" });
+  const type = panel.getByLabel("Account type*", { exact: true });
+  await type.click();
+  await type.fill("Equity");
+  await panel.getByRole("option", { name: "Equity", exact: true }).click();
+  await expect(panel.getByLabel("As of")).toHaveValue(waiting[0].date);
+  await panel.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Shareholder-contribution created")).toBeVisible();
+  await expect(field).toHaveValue("Shareholder-contribution");
+  await rows.first().getByRole("button", { name: /^Post / }).click();
+  await expect(page.getByText("Transaction posted")).toBeVisible();
+
+  // An Equity account opened today: choosing it on an older row asks to open it earlier, then it posts.
+  const next = rows.first().getByLabel(/^Category, /);
+  await next.click();
+  await next.fill("Owner");
+  await page.getByRole("listbox").getByRole("option", { name: /^Owner-Draws/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Open Owner-Draws earlier?" });
+  await expect(dialog).toContainText(`Owner-Draws opens on ${shortDate(late)}, after this transaction (${shortDate(waiting[1].date)}).`);
+  await dialog.getByRole("button", { name: /^Open from / }).click();
+  await expect(next).toHaveValue("Owner-Draws");
+  await rows.first().getByRole("button", { name: /^Post / }).click();
+  await expect(inbox.getByRole("tab", { name: `Pending (${count - 2})` })).toBeVisible();
+});
+
 test("the cards and the selector list the accounts by how many wait, most first; the first is selected", async ({ page }) => {
   const company = companyFor("inbox-order");
   const bank = await connectSandboxBank(company);

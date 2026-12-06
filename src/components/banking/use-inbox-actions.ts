@@ -76,7 +76,7 @@ export function useInboxActions(onChanged: () => void, onDone: (transactionIds: 
    * what happened, the old app's words; a refusal for an account that opens
    * after the transaction says so in ours.
    */
-  async function post(rows: readonly { entry: InboxEntry; draft: InboxDraft | undefined }[], categories: readonly InboxCategory[]): Promise<void> {
+  async function post(rows: readonly { entry: InboxEntry; draft: InboxDraft | undefined }[], categories: readonly InboxCategory[], bankSide: { name: string; openedOn: string } | null = null): Promise<void> {
     const ready = rows.filter((row) => (row.draft?.account ?? "") !== "");
     const waiting = rows.length - ready.length;
     if (rows.length === 1 && ready.length === 0) {
@@ -93,7 +93,7 @@ export function useInboxActions(onChanged: () => void, onDone: (transactionIds: 
           if (booking.ok) posted.push(booking.transactionId);
           else {
             const row = ready.find(({ entry }) => entry.transactionId === booking.transactionId);
-            refusals.push(row ? bookingRefusal(booking, row.entry.date, row.draft?.account ?? "", categories) : (booking.message ?? booking.code ?? "Not posted."));
+            refusals.push(row ? bookingRefusal(booking, row.entry.date, row.draft?.account ?? "", categories, bankSide) : (booking.message ?? booking.code ?? "Not posted."));
           }
         }
       }

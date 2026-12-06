@@ -24,6 +24,7 @@ import { FORBIDDEN_MESSAGE, connectionErrorMessage } from "@/lib/companies/conne
 import { useCompanies } from "@/lib/companies/use-companies";
 import { useAllows } from "@/lib/companies/use-key-holder";
 import { useLedgerLoad, type LedgerLoad } from "@/lib/gl-node/use-ledger-load";
+import type { IsoDate } from "@/lib/reports/dates";
 
 type Tab = "pending" | "posted" | "excluded";
 
@@ -73,10 +74,12 @@ type BankInboxProperties = {
   /**
    * *+ Add new* in a row's *Category*, for a key that may open accounts
    * (docs/parity/bank-transactions.md): opens *New account* as Expenses for
-   * money out and Income for money in, with the name typed; the new account
-   * comes back as the row's category.
+   * money out and Income for money in, with the name typed, and a balance
+   * sheet account's *As of* on the bank account's oldest waiting row (or the
+   * row's, if older), so it takes the whole feed; the new account comes back
+   * as the row's category.
    */
-  onAddCategory?: (type: "expenses" | "income", name: string, choose: (fullName: string) => void) => void;
+  onAddCategory?: (type: "expenses" | "income", name: string, asOf: IsoDate, choose: (fullName: string) => void) => void;
 };
 
 /**
@@ -166,7 +169,7 @@ export function BankInbox({ inbox, card, categories, bankSide, onChanged, onAddC
         }
         if (oldest !== null && !(await openEarlier([...late.values()], oldest, openingFrom(oldest, waitingDates)))) return;
       }
-      await actions.post(rows, categories);
+      await actions.post(rows, categories, bankSide);
     });
   const exclude = (entries: readonly InboxEntry[]) => busyWhile(() => actions.exclude(entries));
 
@@ -210,7 +213,8 @@ export function BankInbox({ inbox, card, categories, bankSide, onChanged, onAddC
           onExpand={setExpanded}
           onAddCategory={
             onAddCategory
-              ? (entry, name) => onAddCategory(spentAndReceived(entry.amount).spent ? "expenses" : "income", name, (account) => drafts.update(entry.transactionId, { account }))
+              ? (entry, name) =>
+                  onAddCategory(spentAndReceived(entry.amount).spent ? "expenses" : "income", name, openingFrom(entry.date, waitingDates), (account) => drafts.update(entry.transactionId, { account }))
               : undefined
           }
           onDraft={(transactionId, patch) => (patch.account === undefined ? drafts.update(transactionId, patch) : void chooseCategory(transactionId, patch.account))}

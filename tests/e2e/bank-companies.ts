@@ -34,7 +34,8 @@ export const BANK_COMPANY_NAMES = [
   "inbox-order",
   "inbox-after-save",
   "inbox-open-earlier",
-  "inbox-add-new"
+  "inbox-add-new",
+  "inbox-any-account"
 ] as const;
 export type BankCompanyName = (typeof BANK_COMPANY_NAMES)[number];
 export type BankTestCompany = { admin: TestCompany; writer: TestCompany; reader: TestCompany };

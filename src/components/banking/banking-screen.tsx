@@ -27,7 +27,7 @@ import { useAllows } from "@/lib/companies/use-key-holder";
 import { GlNodeError } from "@/lib/gl-node/client";
 import { useLedgerLoad, type LedgerLoad } from "@/lib/gl-node/use-ledger-load";
 import { sendLedgerRequests } from "@/lib/gl-node/use-ledger-query";
-import { todayIsoDate } from "@/lib/reports/dates";
+import { todayIsoDate, type IsoDate } from "@/lib/reports/dates";
 
 const PATH = "/app/banking";
 
@@ -123,7 +123,7 @@ function BankingContent() {
   const [panelItemId, setPanelItemId] = useState<string | null>(null);
   // *+ Add new* from the bank panel's *Import to* or a row's *Category* (docs/parity/app-shell.md): the type to
   // open (and its detail type, else its first), the name typed in the picker, and where the new account goes.
-  const [adding, setAdding] = useState<{ type: AccountTypeKey; detailType: string | null; name: string; choose: (fullName: string) => void } | null>(null);
+  const [adding, setAdding] = useState<{ type: AccountTypeKey; detailType: string | null; name: string; asOf?: IsoDate; choose: (fullName: string) => void } | null>(null);
   useEffect(() => {
     void loadBankInbox();
   }, []);
@@ -136,10 +136,10 @@ function BankingContent() {
   const unordered = answer.data ? bankCards(banks, postedBalances(answer.data.balanceSheet), answer.data.accounts) : [];
   if (keptOrder === null && counts !== null && unordered.length > 0) setKeptOrder(byWaiting(unordered, counts).map(cardKey));
   const cards = keptOrder === null ? byWaiting(unordered, counts) : inKeptOrder(unordered, keptOrder);
-  // What a waiting transaction can be booked to: the open Income and Expenses accounts, the root beside each, and the day each opens.
-  const categories = inboxCategories(answer.data?.accounts ?? []);
   const requested = searchParameters.get("account");
   const selected = cards.find((card) => card.ledgerAccount === requested) ?? cards[0] ?? null;
+  // What a waiting transaction can be booked to: every open account but the selected card's own.
+  const categories = inboxCategories(answer.data?.accounts ?? [], selected?.ledgerAccount ?? null);
   const panelBank = banks.find((bank) => bank.itemId === panelItemId) ?? null;
   // The selected card's ledger account and the day it opens: a booking needs it open on the transaction's date too.
   const bankAccount = selected ? (answer.data?.accounts ?? []).find((account) => account.name === selected.ledgerAccount) : undefined;
@@ -269,7 +269,7 @@ function BankingContent() {
         <BankInbox key={`${selected.itemId}:${selected.accountId}`} inbox={inbox} card={selected} categories={categories}
           bankSide={bankSide}
           onChanged={answer.retry}
-          onAddCategory={allows("openAccount") ? (type, name, choose) => setAdding({ type, detailType: null, name, choose }) : undefined}
+          onAddCategory={allows("openAccount") ? (type, name, asOf, choose) => setAdding({ type, detailType: null, name, asOf, choose }) : undefined}
         />
       </>
     );
@@ -313,7 +313,7 @@ function BankingContent() {
       ) : null}
       {adding && answer.data ? (
         <AccountPanel
-          mode={{ kind: "new", type: adding.type, detailType: adding.detailType, name: adding.name }}
+          mode={{ kind: "new", type: adding.type, detailType: adding.detailType, name: adding.name, asOf: adding.asOf }}
           accounts={answer.data.accounts}
           ask={askLedger}
           describe={describe}

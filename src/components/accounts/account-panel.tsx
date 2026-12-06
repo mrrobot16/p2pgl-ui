@@ -15,15 +15,19 @@ import { openingDay, openNewAccount, type LedgerAsk } from "@/lib/accounts/accou
 import { accountDetails, detailChanges, type AccountDetails, type Metadata } from "@/lib/accounts/account-details";
 import { accountNameProblem, fullAccountName, mostUsedCurrency } from "@/lib/accounts/account-names";
 import { ACCOUNT_TYPE_GROUPS, BALANCE_SHEET_ROOTS, accountType, type AccountTypeKey } from "@/lib/accounts/account-types";
-import { formatShortDate, isIsoDate, todayIsoDate } from "@/lib/reports/dates";
+import { formatShortDate, isIsoDate, todayIsoDate, type IsoDate } from "@/lib/reports/dates";
 import { accountTitle } from "@/lib/transactions/transaction-rows";
 
 /** What the panel knows of an account: the chart's and the bank page's answers both carry this. */
 export type PanelAccount = { name: string; closedOn: string | null; currencies: readonly string[]; metadata?: readonly Metadata[] | null };
 
 export type AccountPanelMode =
-  /** `name`: what was typed in the picker it was opened from (docs/parity/app-shell.md); a `type` with no `detailType` starts on its first. */
-  | { kind: "new"; parent?: string | null; type?: AccountTypeKey | null; detailType?: string | null; name?: string }
+  /**
+   * `name`: what was typed in the picker it was opened from (docs/parity/app-shell.md); a `type` with no
+   * `detailType` starts on its first; `asOf`: the day a balance sheet account opens, today by default (a bank
+   * row's oldest waiting transaction, docs/parity/bank-transactions.md).
+   */
+  | { kind: "new"; parent?: string | null; type?: AccountTypeKey | null; detailType?: string | null; name?: string; asOf?: IsoDate }
   | { kind: "edit"; account: PanelAccount };
 
 type AccountPanelProperties = {
@@ -61,7 +65,7 @@ export function AccountPanel({ mode, accounts, ask, describe, onClose, onSaved }
   );
   const [isSubaccount, setIsSubaccount] = useState(mode.kind === "new" && Boolean(mode.parent));
   const [parent, setParent] = useState(mode.kind === "new" ? (mode.parent ?? "") : "");
-  const [asOf, setAsOf] = useState(todayIsoDate());
+  const [asOf, setAsOf] = useState(mode.kind === "new" && mode.asOf ? mode.asOf : todayIsoDate());
   const [openingBalance, setOpeningBalance] = useState("");
   const [pick, setPick] = useState<CurrencyPick>(() => ({ currencies: [mostUsedCurrency(accounts)], any: false }));
   const [openingCurrency, setOpeningCurrency] = useState("");

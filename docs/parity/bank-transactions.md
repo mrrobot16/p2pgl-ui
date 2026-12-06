@@ -125,14 +125,14 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       Other Income categories; **waiting:** categories to match it exactly)
       with each account's root as its right label; the choice (and the memo)
       is kept for the browser session until posted
-- [ ] **changed** (the maintainer, 2026-12-06, wording approved):
+- [x] **changed** (the maintainer, 2026-12-06, wording approved):
       *Match/Categorize* lists every open account but the one the bank
       account imports to (QuickBooks' *All accounts*): an owner's
       contribution to Equity, a loan to Liabilities, a transfer to another
       bank. Grouped by root, Income and Expenses first, then Assets,
       Liabilities and Equity, by name within each, the root on the right.
       An account that opens after the row says *Opens 12/02/2026*, as
-      before
+      before. Built 2026-12-06
 - [x] **new** (the maintainer, 2026-12-05, wording approved): *+ Add new*
       in a row's *Category* and in its detail form's (QuickBooks' *+ Add
       new account*), as the rule in `docs/parity/app-shell.md` says. *New
@@ -143,10 +143,11 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       panel, loaded on demand; Playwright on Plaid's sandbox, *+ Add new
       "Coffee Runs"* on a row of money out opening as Expenses, the row
       posted to it, and a row of money in opening as Income
-- [ ] **changed** (the maintainer, 2026-12-06, wording approved): a
+- [x] **changed** (the maintainer, 2026-12-06, wording approved): a
       balance sheet account (Assets, Liabilities, Equity) made from a row
       starts its *As of* on the oldest of the bank account's rows on *For
-      review*, or this row's if older, so it takes the whole feed
+      review*, or this row's if older, so it takes the whole feed. Built
+      2026-12-06
 - [x] An account that opens after the row's date (the maintainer,
       2026-12-02, wording approved): in that row's list and its detail form's *Category*,
       greyed with *Opens 12/02/2026* as its right label, and it can't be
@@ -181,13 +182,17 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       row and posts; a category opened today says *Opens* and asks when
       chosen; a key `me` doesn't let open accounts earlier still sees it
       greyed, and a kept choice is refused in our words
-- [ ] **changed** (the maintainer, 2026-12-06, wording approved): *Post*
+- [x] **changed** (the maintainer, 2026-12-06, wording approved): *Post*
       asks the same way for any account the booking needs that opens after
       the row: the account chosen, whatever its type, and the bank
       account's. A refusal for one is said in our words,
       *Shareholder-contribution2 opens on 12/06/2026, after this
       transaction (09/07/2026).*, never gl-node's *Validation: Account …
-      not open at …*
+      not open at …*. Built 2026-12-06: bun test (the list, every account's
+      refusal and the bank account's); Playwright on Plaid's sandbox, the
+      list without the bank's own account, *+ Add new* as Equity from the
+      oldest row and posted, and an Equity account opened today asking to
+      open earlier, then posted
 - [ ] Category suggestions and the new-vendor marker: **waiting:** bank
       rules and suggestions
 - [x] *Post*: `classifyBankTransactions` with the account and the memo as
