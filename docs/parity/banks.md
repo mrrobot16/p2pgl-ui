@@ -37,14 +37,16 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 - [x] *Link account* split button (QuickBooks): opens Plaid Link to connect
       a bank; its ▾ lists each connected bank with *Log in again*, *Refresh
       accounts*, *Choose accounts* (the mapping panel) and *Disconnect*
-- [ ] **new** (the maintainer, 2026-12-06, wording approved): the bank
+- [x] **new** (the maintainer, 2026-12-06, wording approved): the bank
       actions (*Link account*, *Log in again*, *Refresh accounts*, the
       accounts panel's *Save*, *Disconnect* and *Update*) and their gl-node
       operations load in the background after the page's first paint, as
       the inbox's code does, not with the page. Nothing changes on screen;
       a click before they're in waits for them, the page busy meanwhile.
       Bank transactions' first load about 1.7 KB lighter (from 249.8 KB of
-      its 250 KB)
+      its 250 KB). Built 2026-12-06: `bank-actions.ts` and
+      `bank-actions.graphql`, fetched once the page has painted (seen
+      fetched with no click); 1.3 KB lighter, to 248.5 KB
 
 ## Connecting a bank
 

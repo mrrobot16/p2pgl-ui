@@ -410,7 +410,9 @@ The frontend rules are the `performance` skill. Two of them are built in
   a large test ledger. A page with less than 1 KB left is marked *close*,
   and the check names those pages at the end without failing (the
   maintainer, 2026-12-06): the next feature on such a page plans how to
-  make room (code loaded on demand) before it's built.
+  make room (code loaded on demand) before it's built. Built 2026-12-06
+  (`budgetStatus`, `scripts/check-bundle-budget.ts`); the register and
+  P&L Detail were the first marked *close*.
 
 ## Testing
 

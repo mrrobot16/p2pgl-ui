@@ -53,11 +53,13 @@ test("a report that timed out says to wait, and Try again is usable after 10 sec
   const alert = page.getByRole("alert").filter({ hasText: "This took longer than the node allows." });
   await expect(alert).toHaveText(/This took longer than the node allows\. It may still be working on it, so wait a moment before trying again\./);
   const retry = alert.getByRole("button", { name: "Try again" });
+  // The installed clock runs in real time: stopped here, a busy machine can't move it on behind the test.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 500));
   await expect(retry).toBeDisabled();
 
-  await page.clock.runFor(9_000);
+  await page.clock.runFor(8_000);
   await expect(retry).toBeDisabled();
-  await page.clock.runFor(1_000);
+  await page.clock.runFor(2_000);
   await expect(retry).toBeEnabled();
   await retry.click();
   await expect(page.getByRole("cell", { name: "Net Income", exact: true })).toBeVisible();

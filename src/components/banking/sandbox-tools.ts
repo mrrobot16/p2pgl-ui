@@ -1,4 +1,4 @@
-import { BANKS_NEED_ADMIN } from "@/components/banking/use-bank-actions";
+import { BANKS_NEED_ADMIN } from "@/components/banking/bank-actions";
 import type { ToastContextValue } from "@/components/ui/toast/toast-context";
 import { ConnectSandboxBankDocument, FireSandboxWebhookDocument, ResetSandboxLoginDocument, UpdateBankWebhooksDocument, type ConnectSandboxBankMutation, type UpdateBankWebhooksMutation } from "@/graphql/generated/ledger/bank-sandbox";
 import { bankName, type ConnectedBank } from "@/lib/banking/banks";

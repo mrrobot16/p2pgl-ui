@@ -1,0 +1,50 @@
+# The bank actions (docs/parity/banks.md): connecting a bank through Plaid
+# Link, logging in again, refreshing and choosing its accounts,
+# disconnecting it, and Update. A file apart from banking.graphql, whose
+# operations load with the page: these load after its first paint, with
+# src/components/banking/bank-actions.ts.
+
+# A token for Plaid Link: to connect a bank, or with itemId to log in to it again.
+mutation CreatePlaidLinkToken($itemId: String) {
+  createPlaidLinkToken(itemId: $itemId) {
+    linkToken
+  }
+}
+
+# The bank Plaid Link just linked (or logged in to again).
+mutation ConnectBank($publicToken: String!) {
+  connectBank(publicToken: $publicToken) {
+    itemId
+    institutionName
+  }
+}
+
+mutation MapBankAccount($itemId: String!, $accountId: String!, $ledgerAccount: String!, $importFrom: Date) {
+  mapBankAccount(itemId: $itemId, accountId: $accountId, ledgerAccount: $ledgerAccount, importFrom: $importFrom) {
+    itemId
+  }
+}
+
+mutation UnmapBankAccount($itemId: String!, $accountId: String!) {
+  unmapBankAccount(itemId: $itemId, accountId: $accountId) {
+    itemId
+  }
+}
+
+mutation RefreshBankAccounts($itemId: String!) {
+  refreshBankAccounts(itemId: $itemId) {
+    itemId
+  }
+}
+
+mutation DisconnectBank($itemId: String!) {
+  disconnectBank(itemId: $itemId)
+}
+
+# Update: a bank's new posted transactions into the inbox (an admin's).
+mutation FetchBankTransactions($itemId: String!) {
+  fetchBankTransactions(itemId: $itemId) {
+    added
+    stoppedBy
+  }
+}
