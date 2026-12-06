@@ -133,6 +133,15 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       Liabilities and Equity, by name within each, the root on the right.
       An account that opens after the row says *Opens 12/02/2026*, as
       before. Built 2026-12-06
+- [ ] **changed** (the maintainer, 2026-12-06, wording approved): on the
+      right of each account in a row's *Category* list, its type, as the
+      chart's *Account type* column (*Bank*, *Credit Card*, *Income*,
+      *Expenses*, *Cost of Goods Sold*, *Equity*…), or its root for an
+      account with no type recorded (one made outside the app), in place of
+      the root and of *Opens 12/02/2026*. An account that opens after the
+      row can be chosen like any other; choosing it asks *Open … earlier?*,
+      which says when it opens. For a key `me` doesn't let open accounts
+      earlier, it stays greyed, its tooltip saying *Opens 12/02/2026*
 - [x] **new** (the maintainer, 2026-12-05, wording approved): *+ Add new*
       in a row's *Category* and in its detail form's (QuickBooks' *+ Add
       new account*), as the rule in `docs/parity/app-shell.md` says. *New
