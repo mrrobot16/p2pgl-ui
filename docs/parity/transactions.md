@@ -128,12 +128,16 @@ Old app: `journal-form-page.tsx` in the full-screen shell
       Transactions list); a scrolling body and a pinned footer. *Pin*
       (disabled), *Feedback*, *Choose what you use* and *Help* (toasts in
       the old app): **left out**
-- [ ] **fixed** (the maintainer, 2026-12-06, wording approved): *Close
+- [x] **fixed** (the maintainer, 2026-12-06, wording approved): *Close
       form*, *Cancel* and *Save and close* go back only to a page of the
       app. When the form was the first page the tab opened (a bookmark, a
       typed address, a link from elsewhere, a reload of the form), they go
       to the Transactions list, never back out of the app or to a blank
-      page. A tab opened by *Copy* still closes itself
+      page. A tab opened by *Copy* still closes itself. Built 2026-12-06:
+      the address the document first loaded at (the browser's navigation
+      entry) tells a tab that opened on the form; bun test
+      (`first-page.test.ts`); Playwright, opened directly, from the list
+      with a filter, and reloaded
 - [x] *Journal date* (today by default)
 - [x] *Journal no.* and the title's *#7*: built in step 17
       (`docs/parity/entry-metadata.md`)

@@ -247,3 +247,29 @@ test("a line's account is cleared by erasing it, and stays clear when the field 
   await page.getByLabel("Memo").click();
   await expect(second).toHaveValue("");
 });
+
+test("the form's way out goes back only to a page of the app: opened directly or reloaded, to the Transactions list", async ({ page }) => {
+  const company = await writableCompany();
+  // Opened directly in a fresh tab (only a blank page behind it): Cancel goes to the list, not back to the blank page.
+  await openForm(page, company);
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page).toHaveURL(/\/app\/transactions$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Transactions" })).toBeVisible();
+
+  // Opened from the list, with a filter in its address: Close form goes back to that very address.
+  await page.goto("/app/transactions?reportPeriod=all_dates");
+  await page.getByRole("button", { name: "New transaction" }).click();
+  await page.getByRole("menuitem", { name: "Journal entry" }).click();
+  await expect(page.getByRole("dialog", { name: "Journal Entry" })).toBeVisible();
+  await page.getByRole("button", { name: "Close form" }).click();
+  await expect(page).toHaveURL(/\/app\/transactions\?reportPeriod=all_dates$/);
+
+  // The form reloaded: the tab now opened on it, so Close form goes to the list.
+  await page.getByRole("button", { name: "New transaction" }).click();
+  await page.getByRole("menuitem", { name: "Journal entry" }).click();
+  await expect(page.getByRole("dialog", { name: "Journal Entry" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("dialog", { name: "Journal Entry" })).toBeVisible();
+  await page.getByRole("button", { name: "Close form" }).click();
+  await expect(page).toHaveURL(/\/app\/transactions$/);
+});
