@@ -114,6 +114,27 @@ screen shows yet, on the development-only UI kit page `/dev/ui-kit`
 - [x] `/app` alone goes to the first listed item (Chart of Accounts,
       2026-11-28), in the browser: a static export can't redirect on the
       server
+- [ ] **new** (the maintainer, 2026-12-07, wording approved): coming
+      back to a page as it was left. A page's filters live in its address,
+      so the browser's Back, a reload, a bookmark and the Journal Entry
+      form's way out bring them back:
+      - Transactions: *Dates*, the search and the page;
+      - a register: the account, *Dates* and the page;
+      - Bank Transactions: the account, the tab (*Pending*, *Posted*,
+        *Excluded*), the search, the date and category filters and the
+        page;
+      - Chart of Accounts: the search and the type filter;
+      - P&L, Balance Sheet, Trial Balance, P&L Detail: already all in the
+        address.
+      The tab remembers each page's last address (sessionStorage, per
+      company). The ways in that name no filters open a page there: the
+      side menu, the Reports list, and the Journal Entry form's way out
+      when it didn't open from the list. A link that names an account
+      (*View register*, *Run report*) opens that account; a register's
+      last *Dates* and page come back if it's the account last shown. An
+      open entry isn't remembered: the list comes back with no entry open.
+      The defaults come back by hand (default *Dates*, empty search,
+      page 1). A page number past the end shows the last page.
 
 ## UI kit (`src/components/ui`)
 

@@ -66,6 +66,10 @@ read-only stage.
 - [x] Pager *Previous · 1 - N · Next*, with Previous and Next greyed (the
       whole chart on one page, as in the old app); N counts the accounts
       shown
+- [ ] **new** (the maintainer, 2026-12-07): The search and the type filter
+      come back as they were left, from the address and the tab's memory:
+      see `docs/parity/app-shell.md`, *coming back to a page as it was
+      left*
 
 ## Table
 

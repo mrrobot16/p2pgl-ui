@@ -96,6 +96,10 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       ends; from `registerPage`'s `total`, no longer 101 rows asked for to
       see whether a next page exists; *Last* asks for the last page
       straight away. Still one request (the page and *Ending Balance*)
+- [ ] **new** (the maintainer, 2026-12-07): The account, *Dates* and the
+      page come back as they were left, from the address and the tab's
+      memory: see `docs/parity/app-shell.md`, *coming back to a page as it
+      was left*
 
 ## Getting there
 

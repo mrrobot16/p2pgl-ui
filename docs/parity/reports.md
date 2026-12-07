@@ -40,6 +40,10 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       stars, a search box, the Custom and Management reports sub-menu):
       **left out** while there are four reports (P&L Detail the fourth,
       2026-12-03); the old plain list stays
+- [ ] **new** (the maintainer, 2026-12-07): Each report's filters, opened
+      from this list, come back as they were left, from the address and
+      the tab's memory: see `docs/parity/app-shell.md`, *coming back to a
+      page as it was left*
 
 ## Shared report frame
 
