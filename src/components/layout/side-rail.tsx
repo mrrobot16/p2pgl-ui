@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { forwardRef, useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 
 import { CategoryFlyout } from "@/components/layout/category-flyout";
+import { RememberedLink } from "@/components/layout/remembered-link";
 import {
   LOGO_HREF,
   RAIL_CATEGORY_IDENTIFIERS,
@@ -27,17 +28,17 @@ type RailItemProperties = {
   active?: boolean;
 };
 
-/** One square on the rail: an icon in a rounded shell, a small label under it. */
+/** One square on the rail: an icon in a rounded shell, a small label under it; a page with filters opens as it was left. */
 const RailItem = forwardRef<HTMLAnchorElement, RailItemProperties>(function RailItem({ label, icon: Icon, href, active = false }, forwardedReference) {
   return (
-    <Link ref={forwardedReference} href={href} aria-label={label} aria-current={active ? "page" : undefined} className="group block h-[72px] w-full">
+    <RememberedLink ref={forwardedReference} href={href} aria-label={label} aria-current={active ? "page" : undefined} className="group block h-[72px] w-full">
       <div className="flex h-full flex-col items-center justify-center gap-1 text-xs text-[var(--gbsg-nav-bar-icon-color)]">
         <div className={`side-nav-icon-shell ${active ? "side-nav-icon-shell-active" : ""}`}>
           <Icon className="h-6 w-6" />
         </div>
         <span className="text-[11px] font-[var(--font-weight-body-semibold)] leading-none text-[var(--gbsg-nav-bar-text-color)]">{label}</span>
       </div>
-    </Link>
+    </RememberedLink>
   );
 });
 

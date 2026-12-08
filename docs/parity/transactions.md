@@ -66,7 +66,7 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 - [x] QuickBooks' *All transactions* type select: **left out** (no types);
       its *Filter* panel (type, status, payee, category): **later**, an
       account filter first (`journal(account:)`)
-- [ ] **new** (the maintainer, 2026-12-07): *Dates*, the search and the
+- [x] **new** (the maintainer, 2026-12-07): *Dates*, the search and the
       page come back as they were left, from the address and the tab's
       memory: see `docs/parity/app-shell.md`, *coming back to a page as it
       was left*

@@ -1,13 +1,13 @@
 "use client";
 
 import { ChevronDown, PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { useStoredFlag } from "@/lib/browser/stored-flag";
 import { activeCategoryIdentifier, isCurrentItem, visibleCategories, type AppCategory } from "@/lib/navigation/apps";
 import { PageGuard } from "@/components/companies/key-holder-gate";
+import { RememberedLink } from "@/components/layout/remembered-link";
 import { useShownNavigation } from "@/lib/companies/use-key-holder";
 
 /** Where the sub menu remembers being open. */
@@ -116,7 +116,7 @@ function AppSubmenu({ categories, onCollapse }: { categories: AppCategory[]; onC
                     const ItemIcon = item.icon;
                     const current = isCurrentItem(item, pathname);
                     return (
-                      <Link
+                      <RememberedLink
                         key={item.href}
                         href={item.href}
                         aria-current={current ? "page" : undefined}
@@ -128,7 +128,7 @@ function AppSubmenu({ categories, onCollapse }: { categories: AppCategory[]; onC
                       >
                         <ItemIcon className="h-4 w-4 text-[var(--color-icon-secondary)]" aria-hidden="true" />
                         {item.label}
-                      </Link>
+                      </RememberedLink>
                     );
                   })}
                 </div>

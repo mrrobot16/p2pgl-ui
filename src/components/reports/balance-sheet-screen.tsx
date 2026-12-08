@@ -5,7 +5,8 @@ import { Suspense, useState } from "react";
 
 import { ReportBody } from "@/components/reports/report-body";
 import { ReportDrillDown } from "@/components/reports/report-drill-down";
-import { StatementFilterFields, replaceReportQuery } from "@/components/reports/report-filters";
+import { replaceReportQuery } from "@/components/reports/report-filters";
+import { StatementFilterFields } from "@/components/reports/statement-filter-fields";
 import { ReportFrame } from "@/components/reports/report-frame";
 import { ReportTable, blocksWithChange, blockKeys, findSectionBlock, type ReportBlock, type SectionBlock } from "@/components/reports/report-table";
 import { BalanceSheetFiguresFragmentDoc, type BalanceSheetFiguresFragment } from "@/graphql/generated/ledger/balance-sheet";

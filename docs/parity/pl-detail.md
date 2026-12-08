@@ -58,7 +58,7 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 - [x] An address naming an account that isn't an income or expense account
       the report shows: *All accounts*, as the old app ignored one it
       didn't know
-- [ ] **new** (the maintainer, 2026-12-07): *Dates* and *Account*, opened
+- [x] **new** (the maintainer, 2026-12-07): *Dates* and *Account*, opened
       from the Reports list, come back as they were left, from the address
       and the tab's memory: see `docs/parity/app-shell.md`, *coming back
       to a page as it was left*

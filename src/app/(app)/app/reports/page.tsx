@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
+import { RememberedLink } from "@/components/layout/remembered-link";
 import { BUILT_REPORTS } from "@/lib/reports/report-list";
 
 export const metadata: Metadata = {
@@ -17,10 +17,10 @@ export default function ReportsIndexPage() {
       <ul className="flex max-w-xl flex-col divide-y divide-[var(--color-divider-tertiary)]">
         {BUILT_REPORTS.map(({ href, icon: Icon, label }) => (
           <li key={href}>
-            <Link href={href} className="flex items-center justify-between py-3 text-sm text-[var(--color-text-primary)] transition-colors hover:text-[var(--color-link-action)]">
+            <RememberedLink href={href} className="flex items-center justify-between py-3 text-sm text-[var(--color-text-primary)] transition-colors hover:text-[var(--color-link-action)]">
               {label}
               <Icon className="h-4 w-4 text-[var(--color-icon-secondary)]" aria-hidden="true" />
-            </Link>
+            </RememberedLink>
           </li>
         ))}
       </ul>

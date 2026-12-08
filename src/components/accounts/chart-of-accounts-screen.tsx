@@ -7,6 +7,7 @@ import { useState, type ReactNode } from "react";
 
 import type { AccountPanelMode } from "@/components/accounts/account-panel";
 import { PageHeader } from "@/components/layout/page-header";
+import { RememberedLink } from "@/components/layout/remembered-link";
 import { Button } from "@/components/ui/button";
 import { requestConfirmation } from "@/components/ui/confirm-dialog";
 import { DropdownMenu, type DropdownMenuItem } from "@/components/ui/dropdown-menu";
@@ -20,13 +21,15 @@ import { ChartOfAccountsDocument } from "@/graphql/generated/ledger/chart-of-acc
 import { inactiveRefusal, type LedgerAsk } from "@/lib/accounts/account-changes";
 import { savedMessage, shortName } from "@/lib/accounts/account-messages";
 import { accountDetails } from "@/lib/accounts/account-details";
-import { ACCOUNT_TYPE_GROUPS, accountType, type AccountTypeKey } from "@/lib/accounts/account-types";
+import { ACCOUNT_TYPES, ACCOUNT_TYPE_GROUPS, accountType, type AccountTypeKey } from "@/lib/accounts/account-types";
 import { balancesByAccount, chartRows, filterRows, visibleRows, type ChartRow } from "@/lib/accounts/chart-rows";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
+import { replaceAddressQuery, useAddressQuery } from "@/lib/browser/address-query";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { useAllows } from "@/lib/companies/use-key-holder";
 import { sendLedgerRequests, useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
 import { negateAmounts } from "@/lib/money/amounts";
+import { choiceParameter, joinParameters, readChoice, textParameter } from "@/lib/navigation/list-address";
 import { formatAmount } from "@/lib/money/format-amount";
 import { todayIsoDate } from "@/lib/reports/dates";
 import { useCollapsedNames } from "@/lib/reports/use-collapsed-names";
@@ -34,6 +37,8 @@ import { useCollapsedNames } from "@/lib/reports/use-collapsed-names";
 // The panel opens on a click, so its code (the types, the form) waits for one (the performance skill).
 const AccountPanel = dynamic(() => import("@/components/accounts/account-panel").then((loaded) => loaded.AccountPanel), { ssr: false });
 
+const PATH = "/app/chart-of-accounts";
+const TYPE_KEYS: readonly AccountTypeKey[] = ACCOUNT_TYPES.map((type) => type.key);
 const COLUMN_COUNT = 7;
 const HEADER_CELL = "relative h-12 overflow-hidden text-ellipsis whitespace-nowrap border-l border-[var(--color-table-divider)] px-[10px] py-0 text-[15px] font-semibold first:border-l-0";
 const CELL = "border-l border-[var(--color-table-divider)] px-[10px] py-0 align-middle text-sm leading-[21px] first:border-l-0";
@@ -82,9 +87,9 @@ function ChartRowView({ row, collapsed, onToggle, actions }: { row: ChartRow; co
         <span className="flex items-center justify-end gap-2">
           {/* QuickBooks: View register for balance sheet accounts; Run report (P&L Detail, for the Profit and Loss's default period) for income and expenses. */}
           {account && ["Assets", "Liabilities", "Equity"].includes(row.name.split(":")[0]) ? (
-            <Link href={`/app/register?account=${encodeURIComponent(row.name)}`} aria-label={`View register, ${row.label}`} className="whitespace-nowrap text-sm font-medium text-[var(--color-link-text)] hover:underline">
+            <RememberedLink href={`/app/register?account=${encodeURIComponent(row.name)}`} aria-label={`View register, ${row.label}`} className="whitespace-nowrap text-sm font-medium text-[var(--color-link-text)] hover:underline">
               View register
-            </Link>
+            </RememberedLink>
           ) : null}
           {account && ["Income", "Expenses"].includes(row.name.split(":")[0]) ? (
             <Link href={`/app/reports/pl-detail?account=${encodeURIComponent(row.name)}`} aria-label={`Run report, ${row.label}`} className="whitespace-nowrap text-sm font-medium text-[var(--color-link-text)] hover:underline">
@@ -151,8 +156,11 @@ export function ChartOfAccountsScreen() {
   const allows = useAllows();
   const { toast } = useToast();
   const answer = useLedgerQuery(ChartOfAccountsDocument, { at: todayIsoDate() });
-  const [filter, setFilter] = useState("");
-  const [typeFilter, setTypeFilter] = useState<AccountTypeKey | "">("");
+  // The search and the type in the address, so the chart comes back as it was left (docs/parity/app-shell.md).
+  const address = useAddressQuery();
+  const filter = address.get("search") ?? "";
+  const typeFilter = readChoice<AccountTypeKey | "">(address, "type", TYPE_KEYS, "");
+  const showFilters = (search: string, type: AccountTypeKey | "") => replaceAddressQuery(PATH, joinParameters(textParameter("search", search), choiceParameter("type", type, "")));
   const [panel, setPanel] = useState<AccountPanelMode | null>(null);
   // Each heading's right edge resizes its column; Name takes what's left.
   const columns = useColumnResize("chart-of-accounts", 7, 0);
@@ -220,10 +228,10 @@ export function ChartOfAccountsScreen() {
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="relative w-[246px] max-w-full">
-          <InputField aria-label="Filter by name" placeholder="Filter by name" value={filter} onChange={(event) => setFilter(event.target.value)} className="h-9 pl-10" />
+          <InputField aria-label="Filter by name" placeholder="Filter by name" value={filter} onChange={(event) => showFilters(event.target.value, typeFilter)} className="h-9 pl-10" />
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-icon-secondary)]" aria-hidden="true" />
         </div>
-        <FilterSelect label="Filter by account type" value={typeFilter} onChange={(value) => setTypeFilter(value as AccountTypeKey | "")} className="w-60">
+        <FilterSelect label="Filter by account type" value={typeFilter} onChange={(value) => showFilters(filter, value as AccountTypeKey | "")} className="w-60">
           <option value="">All</option>
           {ACCOUNT_TYPE_GROUPS.flatMap((group) => group.types).map((type) => (
             <option key={type.key} value={type.key}>

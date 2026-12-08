@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { Search } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
@@ -10,6 +9,7 @@ import { PendingTable } from "@/components/banking/pending-table";
 import { PostedTable } from "@/components/banking/posted-table";
 import { useInboxActions, useInboxDrafts } from "@/components/banking/use-inbox-actions";
 import { useOpenEarlier } from "@/components/banking/use-open-earlier";
+import { RememberedLink } from "@/components/layout/remembered-link";
 import { Button } from "@/components/ui/button";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -23,10 +23,31 @@ import type { InboxCategory } from "@/lib/banking/inbox-categories";
 import { FORBIDDEN_MESSAGE, connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { useAllows } from "@/lib/companies/use-key-holder";
+import { replaceAddressQuery, useAddressQuery } from "@/lib/browser/address-query";
 import { useLedgerLoad, type LedgerLoad } from "@/lib/gl-node/use-ledger-load";
+import { choiceParameter, joinParameters, pageParameter, readChoice, readPageIndex, textParameter } from "@/lib/navigation/list-address";
 import type { IsoDate } from "@/lib/reports/dates";
 
 type Tab = "pending" | "posted" | "excluded";
+
+const PATH = "/app/banking";
+const TABS: readonly Tab[] = ["pending", "posted", "excluded"];
+const DATE_CHOICES: readonly DateFilter[] = DATE_FILTERS.map((choice) => choice.value);
+const CATEGORY_CHOICES: readonly CategoryFilter[] = ["all", "categorized", "uncategorized"];
+
+/** The inbox's filters, kept in the address beside the account (docs/parity/app-shell.md, *coming back to a page as it was left*). */
+type InboxFilters = { tab: Tab; search: string; dateFilter: DateFilter; categoryFilter: CategoryFilter; page: number };
+
+function inboxQuery(account: string, filters: InboxFilters): string {
+  return joinParameters(
+    `account=${encodeURIComponent(account)}`,
+    choiceParameter("tab", filters.tab, "pending"),
+    textParameter("search", filters.search),
+    choiceParameter("dates", filters.dateFilter, "all"),
+    choiceParameter("category", filters.categoryFilter, "all"),
+    pageParameter(filters.page - 1)
+  );
+}
 
 const loadPosted: LedgerLoad<FeedEntry[]> = (send, asked) => loadFeedEntries(send, asked);
 const loadAccountWaiting: LedgerLoad<InboxEntry[] | null> = (send, asked) => loadAccountInbox(send, asked);
@@ -91,15 +112,23 @@ export function BankInbox({ inbox, card, categories, bankSide, onChanged, onAddC
   const { active } = useCompanies();
   const allows = useAllows();
   const drafts = useInboxDrafts(active?.identifier ?? "");
-  const [tab, setTab] = useState<Tab>("pending");
-  const [search, setSearch] = useState("");
-  const [dateFilter, setDateFilter] = useState<DateFilter>("all");
-  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("all");
-  // The page goes back to the first when the tab, the account or a filter changes.
-  const pagingKey = JSON.stringify([tab, card.itemId, card.accountId, search, dateFilter, categoryFilter]);
-  const [paging, setPaging] = useState({ pagingKey, page: 1 });
-  const page = paging.pagingKey === pagingKey ? paging.page : 1;
-  const onPage = (next: number) => setPaging({ pagingKey, page: next });
+  const address = useAddressQuery();
+  const filters: InboxFilters = {
+    // *Excluded* only for a key that may see it.
+    tab: readChoice(address, "tab", allows("ignoredBankTransactions") ? TABS : TABS.slice(0, 2), "pending"),
+    search: address.get("search") ?? "",
+    dateFilter: readChoice(address, "dates", DATE_CHOICES, "all"),
+    categoryFilter: readChoice(address, "category", CATEGORY_CHOICES, "all"),
+    page: readPageIndex(address) + 1
+  };
+  const { tab, search, dateFilter, categoryFilter, page } = filters;
+  // A changed tab or filter goes back to the first page; another account starts fresh (the screen's card choice).
+  const show = (changed: Partial<InboxFilters>) => replaceAddressQuery(PATH, inboxQuery(card.ledgerAccount, { ...filters, page: 1, ...changed }));
+  const setTab = (next: Tab) => show({ tab: next });
+  const setSearch = (next: string) => show({ search: next });
+  const setDateFilter = (next: DateFilter) => show({ dateFilter: next });
+  const setCategoryFilter = (next: CategoryFilter) => show({ categoryFilter: next });
+  const onPage = (next: number) => show({ page: next });
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [expanded, setExpanded] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -243,9 +272,9 @@ export function BankInbox({ inbox, card, categories, bankSide, onChanged, onAddC
           ))}
         </div>
         {/* QuickBooks' link beside the tabs: the selected account's register (docs/parity/register.md). */}
-        <Link href={`/app/register?account=${encodeURIComponent(card.ledgerAccount)}`} className="text-sm font-medium text-[var(--color-link-text)] hover:underline">
+        <RememberedLink href={`/app/register?account=${encodeURIComponent(card.ledgerAccount)}`} className="text-sm font-medium text-[var(--color-link-text)] hover:underline">
           Go to bank register
-        </Link>
+        </RememberedLink>
       </div>
 
       <div className="rounded border border-[var(--color-divider-tertiary)] p-4">

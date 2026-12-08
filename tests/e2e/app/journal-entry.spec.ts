@@ -248,7 +248,7 @@ test("a line's account is cleared by erasing it, and stays clear when the field 
   await expect(second).toHaveValue("");
 });
 
-test("the form's way out goes back only to a page of the app: opened directly or reloaded, to the Transactions list", async ({ page }) => {
+test("the form's way out goes back only to a page of the app: opened directly or reloaded, to the Transactions list as the tab left it", async ({ page }) => {
   const company = await writableCompany();
   // Opened directly in a fresh tab (only a blank page behind it): Cancel goes to the list, not back to the blank page.
   await openForm(page, company);
@@ -264,12 +264,12 @@ test("the form's way out goes back only to a page of the app: opened directly or
   await page.getByRole("button", { name: "Close form" }).click();
   await expect(page).toHaveURL(/\/app\/transactions\?reportPeriod=all_dates$/);
 
-  // The form reloaded: the tab now opened on it, so Close form goes to the list.
+  // The form reloaded: the tab now opened on it, so Close form goes to the list as the tab last left it (docs/parity/app-shell.md).
   await page.getByRole("button", { name: "New transaction" }).click();
   await page.getByRole("menuitem", { name: "Journal entry" }).click();
   await expect(page.getByRole("dialog", { name: "Journal Entry" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("dialog", { name: "Journal Entry" })).toBeVisible();
   await page.getByRole("button", { name: "Close form" }).click();
-  await expect(page).toHaveURL(/\/app\/transactions$/);
+  await expect(page).toHaveURL(/\/app\/transactions\?reportPeriod=all_dates$/);
 });

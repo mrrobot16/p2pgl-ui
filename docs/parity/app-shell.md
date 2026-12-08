@@ -114,7 +114,7 @@ screen shows yet, on the development-only UI kit page `/dev/ui-kit`
 - [x] `/app` alone goes to the first listed item (Chart of Accounts,
       2026-11-28), in the browser: a static export can't redirect on the
       server
-- [ ] **new** (the maintainer, 2026-12-07, wording approved): coming
+- [x] **new** (the maintainer, 2026-12-07, wording approved): coming
       back to a page as it was left. A page's filters live in its address,
       so the browser's Back, a reload, a bookmark and the Journal Entry
       form's way out bring them back:
@@ -135,6 +135,17 @@ screen shows yet, on the development-only UI kit page `/dev/ui-kit`
       open entry isn't remembered: the list comes back with no entry open.
       The defaults come back by hand (default *Dates*, empty search,
       page 1). A page number past the end shows the last page.
+      Built 2026-12-07: the addresses carry `search`, `page`, `tab`,
+      `dates`, `category` and `type` beside what they had; the tab's
+      memory (`remembered-addresses.ts`, loaded once the page shows) is
+      kept per company in sessionStorage; the sub menu, the rail's flyout
+      and square, the Reports list and a report tab that names no filters
+      open a page there; *View register* and the inbox's *Go to bank
+      register* bring a register back for the account last shown.
+      Playwright `remembered-filters.spec.ts`: Transactions through the
+      form, the side menu, a reload and an open entry; a page past the
+      end; page 3 on 10,000 entries; Chart of Accounts and a register; the
+      reports; the bank inbox
 
 ## UI kit (`src/components/ui`)
 

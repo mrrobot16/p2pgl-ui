@@ -12,10 +12,10 @@ import { PlDetailDocument, type PlDetailQuery } from "@/graphql/generated/ledger
 import { useCompanies } from "@/lib/companies/use-companies";
 import { useLedgerLoad } from "@/lib/gl-node/use-ledger-load";
 import { useLedgerQueries, type LedgerQueryState } from "@/lib/gl-node/use-ledger-query";
+import { joinParameters } from "@/lib/navigation/list-address";
 import { formatDateRange, type IsoDate } from "@/lib/reports/dates";
 import { FIRST_LIMIT, loadMoreLines, morePages, type MoreLinesAsked } from "@/lib/reports/pl-detail-lines";
 import { accountChoices, collapsibleKeys, detailRows, findAccount, joinLines, lineCount, plDetailReport } from "@/lib/reports/pl-detail";
-import { joinQuery } from "@/lib/reports/report-columns";
 import { EARLIEST_DATE, LATEST_DATE, periodQuery, readPeriodFilter } from "@/lib/reports/report-period";
 import { useCollapsedNames } from "@/lib/reports/use-collapsed-names";
 import { accountTitle } from "@/lib/transactions/transaction-rows";
@@ -56,7 +56,7 @@ function PlDetailContent() {
   const filter = readPeriodFilter(parameters);
   const datesQuery = periodQuery(filter);
   const chosen = parameters.get("account") ?? ALL_ACCOUNTS;
-  const query = joinQuery(datesQuery, accountQuery(chosen));
+  const query = joinParameters(datesQuery, accountQuery(chosen));
   const openTxid = parameters.get("txid");
   const range = { from: filter.range.from ?? EARLIEST_DATE, to: filter.range.to ?? LATEST_DATE };
   const asked: Asked = { range, dateLine: formatDateRange(filter.range.from, filter.range.to) };
@@ -105,8 +105,8 @@ function PlDetailContent() {
       }
       filters={
         <>
-          <PeriodFilters filter={filter} onChange={(next) => replaceReportQuery(PATH, joinQuery(periodQuery(next), accountQuery(chosen)))} />
-          <FilterSelect label="Account" value={account ?? ALL_ACCOUNTS} options={[{ value: ALL_ACCOUNTS, label: "All accounts" }, ...choices]} onChange={(next) => replaceReportQuery(PATH, joinQuery(datesQuery, accountQuery(next)))} width="w-64" />
+          <PeriodFilters filter={filter} onChange={(next) => replaceReportQuery(PATH, joinParameters(periodQuery(next), accountQuery(chosen)))} />
+          <FilterSelect label="Account" value={account ?? ALL_ACCOUNTS} options={[{ value: ALL_ACCOUNTS, label: "All accounts" }, ...choices]} onChange={(next) => replaceReportQuery(PATH, joinParameters(datesQuery, accountQuery(next)))} width="w-64" />
         </>
       }
     >
@@ -119,7 +119,7 @@ function PlDetailContent() {
         {report === null ? null : shownLines === 0 ? (
           <p className="py-6 text-center text-sm text-[var(--color-text-disabled)]">No income or expense activity in this period.</p>
         ) : (
-          <PlDetailTable rows={rows} onToggle={collapsed.toggle} onOpen={(txid) => replaceReportQuery(PATH, joinQuery(query, `txid=${encodeURIComponent(txid)}`))} />
+          <PlDetailTable rows={rows} onToggle={collapsed.toggle} onOpen={(txid) => replaceReportQuery(PATH, joinParameters(query, `txid=${encodeURIComponent(txid)}`))} />
         )}
       </ReportBody>
       {openTxid !== null ? <TransactionDialog txid={openTxid} entry={null} rangeLoaded nodeUrl={active?.nodeUrl ?? ""} onClose={() => replaceReportQuery(PATH, query)} /> : null}

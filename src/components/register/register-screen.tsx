@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState, type ReactNode } from "react";
+import { Suspense, useEffect, type ReactNode } from "react";
 
 import { RegisterPager } from "@/components/register/register-pager";
 import { PeriodFilters, replaceReportQuery } from "@/components/reports/report-filters";
@@ -18,7 +18,7 @@ import { useCompanies } from "@/lib/companies/use-companies";
 import { useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
 import { formatAmount } from "@/lib/money/format-amount";
 import { formatShortDate } from "@/lib/reports/dates";
-import { joinQuery } from "@/lib/reports/report-columns";
+import { joinParameters, pageParameter, readPageIndex } from "@/lib/navigation/list-address";
 import { EARLIEST_DATE, LATEST_DATE, periodQuery, readPeriodFilter } from "@/lib/reports/report-period";
 import {
   REGISTER_PAGE_SIZE,
@@ -178,13 +178,13 @@ function AccountRegister({ accountName }: { accountName: string }) {
   const parameters = new URLSearchParams(searchParameters.toString());
   const filter = readPeriodFilter(parameters, new Date(), REGISTER_PERIOD_CHOICES);
   const datesQuery = periodQuery(filter, REGISTER_PERIOD_CHOICES);
-  const query = joinQuery(`account=${encodeURIComponent(accountName)}`, datesQuery);
+  const accountQuery = `account=${encodeURIComponent(accountName)}`;
+  // The page is in the address too, so the register comes back as it was left (docs/parity/app-shell.md); changed dates go back to the first.
+  const pageIndex = readPageIndex(parameters);
+  const query = joinParameters(accountQuery, datesQuery, pageParameter(pageIndex));
   const openTxid = parameters.get("txid");
-  // The page goes back to the first when the account or the dates change.
-  const [paging, setPaging] = useState({ query, pageIndex: 0 });
   // Each heading's right edge resizes its column; Memo takes what's left.
   const columns = useColumnResize("register", 7, 3);
-  const pageIndex = paging.query === query ? paging.pageIndex : 0;
   const answer = useLedgerQuery(RegisterDocument, {
     account: accountName,
     from: filter.range.from && filter.range.from !== EARLIEST_DATE ? filter.range.from : null,
@@ -193,14 +193,20 @@ function AccountRegister({ accountName }: { accountName: string }) {
     offset: pageIndex * REGISTER_PAGE_SIZE
   });
 
+  // The page asked for, from gl-node's count: the pager says the new page while it loads.
+  const pager = registerPager(answer.data?.registerPage.total ?? 0, pageIndex);
+  // A page past the end (from an old address) shows the last.
+  const lastShown = answer.data !== null && pager.pageIndex < pageIndex ? pager.pageIndex : null;
+  useEffect(() => {
+    if (lastShown !== null) replaceReportQuery(PATH, joinParameters(accountQuery, datesQuery, pageParameter(lastShown)));
+  });
+
   const account = answer.data ? (registerAccounts(answer.data.accounts).find((each) => each.name === accountName) ?? null) : null;
   if (answer.data && account === null) return <ChooseAccount />;
   const shownAccount = account ?? { name: accountName, closedOn: null, metadata: [] };
   const title = registerTitle(shownAccount);
   const [outLabel, inLabel] = amountColumns(shownAccount);
   const rows = answer.data?.registerPage.rows ?? [];
-  // The page asked for, from gl-node's count: the pager says the new page while it loads.
-  const pager = registerPager(answer.data?.registerPage.total ?? 0, pageIndex);
   const latest = answer.data?.latest[0] ?? null;
   const dated = datesQuery !== "";
 
@@ -222,10 +228,10 @@ function AccountRegister({ accountName }: { accountName: string }) {
       </div>
 
       <div className="mb-4 flex flex-wrap items-end justify-between gap-5">
-        <PeriodFilters filter={filter} choices={REGISTER_PERIOD_CHOICES} label="Dates" onChange={(next) => replaceReportQuery(PATH, joinQuery(`account=${encodeURIComponent(accountName)}`, periodQuery(next, REGISTER_PERIOD_CHOICES)))} />
+        <PeriodFilters filter={filter} choices={REGISTER_PERIOD_CHOICES} label="Dates" onChange={(next) => replaceReportQuery(PATH, joinParameters(accountQuery, periodQuery(next, REGISTER_PERIOD_CHOICES)))} />
         {/* Its place is kept while there are no rows yet (hidden, out of reach), so nothing moves when they come. */}
         <div className={answer.data !== null && rows.length > 0 ? undefined : "invisible"}>
-          <RegisterPager pager={pager} onPage={(next) => setPaging({ query, pageIndex: next })} />
+          <RegisterPager pager={pager} onPage={(next) => replaceReportQuery(PATH, joinParameters(accountQuery, datesQuery, pageParameter(next)))} />
         </div>
       </div>
 
@@ -298,7 +304,7 @@ function AccountRegister({ accountName }: { accountName: string }) {
             ) : rows.length === 0 ? (
               <BodyMessage>{dated ? "No transactions in these dates." : "No transactions in this register."}</BodyMessage>
             ) : (
-              rows.map((row) => <RowView key={row.id} row={row} accountName={accountName} onOpen={() => replaceReportQuery(PATH, joinQuery(query, `txid=${encodeURIComponent(row.txid)}`))} />)
+              rows.map((row) => <RowView key={row.id} row={row} accountName={accountName} onOpen={() => replaceReportQuery(PATH, joinParameters(query, `txid=${encodeURIComponent(row.txid)}`))} />)
             )}
           </tbody>
         </table>

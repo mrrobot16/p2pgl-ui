@@ -2,7 +2,7 @@
 
 import { ChevronDown, Search } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect } from "react";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { PeriodFilters, replaceReportQuery } from "@/components/reports/report-filters";
@@ -15,12 +15,13 @@ import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RetryButton } from "@/components/ui/retry-button";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
+import { useAddressQuery } from "@/lib/browser/address-query";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { useLedgerLoad, type LedgerLoad } from "@/lib/gl-node/use-ledger-load";
 import { formatAmount } from "@/lib/money/format-amount";
+import { joinParameters, pageParameter, readPageIndex, textParameter } from "@/lib/navigation/list-address";
 import { formatShortDate } from "@/lib/reports/dates";
 import { useAllows } from "@/lib/companies/use-key-holder";
-import { joinQuery } from "@/lib/reports/report-columns";
 import { EARLIEST_DATE, LATEST_DATE, TRANSACTION_PERIOD_CHOICES, periodQuery, readPeriodFilter } from "@/lib/reports/report-period";
 import { entryReference } from "@/lib/transactions/entry-metadata";
 import { loadJournalRange, loadListPage, type JournalListPage, type JournalRange, type ListPageAsked } from "@/lib/transactions/journal-range";
@@ -123,7 +124,8 @@ export function TransactionsScreen() {
  * (docs/parity/transactions.md): a page of 100 at a time from gl-node, with
  * its total (gl-node 0.7.0); the filter, which gl-node can't do, loads the
  * whole range once and searches it. A row opens the entry; its address
- * carries it.
+ * carries it, as it does the dates, the search and the page, so the list
+ * comes back as it was left (docs/parity/app-shell.md).
  */
 function TransactionsContent() {
   const searchParameters = useSearchParams();
@@ -132,17 +134,20 @@ function TransactionsContent() {
   const { active } = useCompanies();
   const parameters = new URLSearchParams(searchParameters.toString());
   const filter = readPeriodFilter(parameters, new Date(), TRANSACTION_PERIOD_CHOICES);
-  const query = periodQuery(filter, TRANSACTION_PERIOD_CHOICES);
+  const datesQuery = periodQuery(filter, TRANSACTION_PERIOD_CHOICES);
   const openTxid = parameters.get("txid");
   const range: JournalRange = { from: filter.range.from ?? EARLIEST_DATE, to: filter.range.to ?? LATEST_DATE };
-  const [text, setText] = useState("");
+  // The search and the page, read as they're written (a key pressed in the search shows at once).
+  const address = useAddressQuery();
+  const text = address.get("search") ?? "";
+  const pageIndex = readPageIndex(address);
   const filtering = text.trim() !== "";
-  // The page goes back to the first when the range or the filter changes.
-  const listKey = JSON.stringify([range, text]);
-  const [paging, setPaging] = useState({ listKey, pageIndex: 0 });
+  const query = joinParameters(datesQuery, textParameter("search", text), pageParameter(pageIndex));
+  // Changed dates or search go back to the first page.
+  const showSearch = (next: string) => replaceReportQuery(PATH, joinParameters(datesQuery, textParameter("search", next)));
+  const showPage = (next: number) => replaceReportQuery(PATH, joinParameters(datesQuery, textParameter("search", text), pageParameter(next)));
   // Each heading's right edge resizes its column; Description takes what's left.
   const columns = useColumnResize("transactions", 6, 3);
-  const pageIndex = paging.listKey === listKey ? paging.pageIndex : 0;
   // Without a filter, gl-node's page; while one loads, the page shown stays (dimmed). With one, the whole range.
   const pageLoad = useLedgerLoad(loadPage, JSON.stringify(filtering ? null : { range, offset: pageIndex * ROWS_PER_PAGE }), { keepPrevious: true });
   const rangeLoad = useLedgerLoad(loadRange, JSON.stringify(filtering ? range : null));
@@ -160,6 +165,11 @@ function TransactionsContent() {
     page = listPage(pageLoad.data.total, pageIndex);
   }
   const listed = loaded.data !== null;
+  // A page past the end (page 9 of 3, from an old address) shows the last.
+  const lastShown = listed && page.pageIndex < pageIndex ? page.pageIndex : null;
+  useEffect(() => {
+    if (lastShown !== null) showPage(lastShown);
+  });
   const openEntry = openTxid === null ? null : (shown.find((entry) => entry.txid === openTxid) ?? null);
 
   return (
@@ -184,9 +194,9 @@ function TransactionsContent() {
       />
 
       <div className="mb-4 flex flex-wrap items-end gap-5">
-        <PeriodFilters filter={filter} choices={TRANSACTION_PERIOD_CHOICES} label="Dates" onChange={(next) => replaceReportQuery(PATH, periodQuery(next, TRANSACTION_PERIOD_CHOICES))} />
+        <PeriodFilters filter={filter} choices={TRANSACTION_PERIOD_CHOICES} label="Dates" onChange={(next) => replaceReportQuery(PATH, joinParameters(periodQuery(next, TRANSACTION_PERIOD_CHOICES), textParameter("search", text)))} />
         <div className="relative w-[390px] max-w-full">
-          <InputField aria-label="Filter by number, payee, description or account" placeholder="Filter by number, payee, description or account" value={text} onChange={(event) => setText(event.target.value)} size="sm" className="pl-9" />
+          <InputField aria-label="Filter by number, payee, description or account" placeholder="Filter by number, payee, description or account" value={text} onChange={(event) => showSearch(event.target.value)} size="sm" className="pl-9" />
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-icon-secondary)]" aria-hidden="true" />
         </div>
       </div>
@@ -256,12 +266,12 @@ function TransactionsContent() {
                 </td>
               </tr>
             ) : (
-              shown.map((entry) => <EntryRow key={entry.txid} entry={entry} onOpen={() => replaceReportQuery(PATH, joinQuery(query, `txid=${encodeURIComponent(entry.txid)}`))} />)
+              shown.map((entry) => <EntryRow key={entry.txid} entry={entry} onOpen={() => replaceReportQuery(PATH, joinParameters(query, `txid=${encodeURIComponent(entry.txid)}`))} />)
             )}
           </tbody>
         </table>
       </div>
-      {listed && shown.length > 0 ? <Pager label={page.label} pageIndex={page.pageIndex} pageCount={page.pageCount} onPage={(next) => setPaging({ listKey, pageIndex: next })} /> : null}
+      {listed && shown.length > 0 ? <Pager label={page.label} pageIndex={page.pageIndex} pageCount={page.pageCount} onPage={showPage} /> : null}
 
       {openTxid !== null ? (
         <TransactionDialog txid={openTxid} entry={openEntry} rangeLoaded={listed} nodeUrl={active?.nodeUrl ?? ""} onClose={() => replaceReportQuery(PATH, query)} />

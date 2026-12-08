@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-
+import { RememberedLink } from "@/components/layout/remembered-link";
 import type { AppCategory } from "@/lib/navigation/apps";
 
 type CategoryFlyoutProperties = {
@@ -21,7 +20,7 @@ export function CategoryFlyout({ category, onNavigate }: CategoryFlyoutPropertie
       {category.items.map((item) => {
         const ItemIcon = item.icon;
         return (
-          <Link
+          <RememberedLink
             key={item.href}
             href={item.href}
             onClick={onNavigate}
@@ -30,7 +29,7 @@ export function CategoryFlyout({ category, onNavigate }: CategoryFlyoutPropertie
           >
             <ItemIcon className="h-4 w-4 text-[var(--color-icon-secondary)]" aria-hidden="true" />
             {item.label}
-          </Link>
+          </RememberedLink>
         );
       })}
     </div>

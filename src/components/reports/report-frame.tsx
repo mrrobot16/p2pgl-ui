@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { RememberedLink } from "@/components/layout/remembered-link";
 import { Button } from "@/components/ui/button";
 import { formatRunTime } from "@/lib/reports/dates";
 import { BUILT_REPORTS, type ReportIdentifier } from "@/lib/reports/report-list";
@@ -50,7 +51,7 @@ export function ReportFrame({ report, title, heading = title, query, filters, co
             const current = item.identifier === report;
             const sameFilters = item.filters === BUILT_REPORTS.find((built) => built.identifier === report)?.filters;
             return (
-              <Link
+              <RememberedLink
                 key={item.identifier}
                 href={query === "" || !sameFilters ? item.href : `${item.href}?${query}`}
                 aria-current={current ? "page" : undefined}
@@ -61,7 +62,7 @@ export function ReportFrame({ report, title, heading = title, query, filters, co
                 }`}
               >
                 {item.label}
-              </Link>
+              </RememberedLink>
             );
           })}
         </nav>

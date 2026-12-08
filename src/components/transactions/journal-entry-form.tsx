@@ -20,6 +20,7 @@ import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { useAllows } from "@/lib/companies/use-key-holder";
 import { documentLoadedAt, openedOn } from "@/lib/navigation/first-page";
+import { rememberedAddress } from "@/lib/navigation/remembered-addresses";
 import { sendLedgerRequests, useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
 import { todayIsoDate } from "@/lib/reports/dates";
 import { attemptFor, nextReference, withEntryId, type EntryAttempt } from "@/lib/transactions/entry-metadata";
@@ -100,12 +101,13 @@ export function JournalEntryForm() {
     if (error) errorReference.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [error]);
 
-  // Back where it came from, only to a page of the app: a tab that opened on the form has none behind it (docs/parity/transactions.md).
+  // Back where it came from, only to a page of the app: a tab that opened on the form has none behind it (docs/parity/transactions.md),
+  // so it goes to the Transactions list as this tab last left it (docs/parity/app-shell.md).
   function leave() {
     if (window.opener) window.close();
     else {
       const loadedAt = documentLoadedAt();
-      if (loadedAt === null || openedOn(loadedAt, window.location.pathname)) router.push(LIST_PATH);
+      if (loadedAt === null || openedOn(loadedAt, window.location.pathname)) router.push(rememberedAddress(LIST_PATH));
       else router.back();
     }
   }

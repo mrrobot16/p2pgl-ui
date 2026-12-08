@@ -90,7 +90,7 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       hidden with no rows
 - [x] Print, Export, Settings icon buttons: **left out** (they do nothing
       in the old app)
-- [ ] **new** (the maintainer, 2026-12-07): The account, the tab, the
+- [x] **new** (the maintainer, 2026-12-07): The account, the tab, the
       search, the date and category filters and the page come back as they
       were left, from the address and the tab's memory: see
       `docs/parity/app-shell.md`, *coming back to a page as it was left*
