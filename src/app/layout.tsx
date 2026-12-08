@@ -5,6 +5,7 @@ import { ThemeProvider } from "@/components/theme/theme-provider";
 import "@/app/globals.css";
 import "@/styles/tokens.css";
 import "@/styles/shell.css";
+import "@/styles/reports.css";
 
 export const metadata: Metadata = {
   title: {

@@ -1,0 +1,124 @@
+/*
+  Reports of several columns (docs/parity/reports.md, Wide reports): the
+  card grows with them, Account and Total stay in place while the rest
+  scrolls, and up to 13 columns print on a landscape page. The measured
+  sizes come from src/lib/reports/measure-wide-table.ts.
+*/
+
+.report-card-wide {
+  width: fit-content;
+  min-width: min(840px, 100%);
+  max-width: 100%;
+}
+
+.report-wide-frame {
+  --edge-shadow: rgb(0 0 0 / 0.1);
+  position: relative;
+}
+.dark .report-wide-frame {
+  --edge-shadow: rgb(0 0 0 / 0.55);
+}
+
+/* What takes focus scrolls clear of the columns held in place. */
+.report-wide-scroller {
+  overflow-x: auto;
+  scroll-padding-inline: var(--account-width, 0) var(--total-width, 0);
+}
+.report-wide-scroller:focus-visible {
+  outline: 2px solid var(--color-qbo-green);
+  outline-offset: 2px;
+}
+
+/* The shadow the held columns, or the card's edge, cast on hidden columns. */
+.report-wide-frame::before,
+.report-wide-frame::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  z-index: 30;
+  width: 14px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-fade-fast) var(--ease-fade);
+}
+.report-wide-frame::before {
+  left: var(--account-width, 0);
+  background: linear-gradient(to right, var(--edge-shadow), transparent);
+}
+.report-wide-frame::after {
+  right: var(--total-width, 0);
+  background: linear-gradient(to left, var(--edge-shadow), transparent);
+}
+.report-wide-frame[data-more-before]::before,
+.report-wide-frame[data-more-after]::after {
+  opacity: 1;
+}
+
+/* Collapsed borders don't move with a cell held in place, so each cell has
+   its own. The row's own colour is the least specific: a section's wins. */
+.report-wide-scroller > table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+:where(.report-wide-scroller > table > tbody > tr) {
+  background-color: var(--color-container-background-primary);
+}
+.report-wide-scroller > table > tbody > tr > td {
+  border-bottom: 1px solid var(--color-container-background-secondary);
+}
+.report-wide-scroller > table > thead > tr > th {
+  border-block: 1px solid var(--color-divider-tertiary);
+}
+
+.report-wide-scroller > table > * > tr > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 20;
+  min-width: 200px;
+  background-color: inherit;
+}
+.report-wide-frame[data-holds-total] > .report-wide-scroller > table > * > tr > :last-child {
+  position: sticky;
+  right: 0;
+  z-index: 20;
+  background-color: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .report-wide-frame::before,
+  .report-wide-frame::after {
+    transition: none;
+  }
+}
+
+@page report-landscape {
+  size: landscape;
+  margin: 0.5in;
+}
+
+@media print {
+  .report-wide-frame::before,
+  .report-wide-frame::after {
+    display: none;
+  }
+  .report-wide-scroller {
+    overflow: visible;
+  }
+  .report-wide-scroller > table > * > tr > :first-child {
+    min-width: 0;
+  }
+  .report-card-wide {
+    width: 100%;
+  }
+  .report-print-landscape {
+    page: report-landscape;
+    margin: 0;
+    padding: 0;
+  }
+  .report-print-landscape > .report-print-card {
+    padding: 0;
+  }
+  .report-print-landscape .report-wide-frame {
+    zoom: var(--print-zoom, 1);
+  }
+}

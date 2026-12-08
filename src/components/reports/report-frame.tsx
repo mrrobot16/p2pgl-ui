@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { RememberedLink } from "@/components/layout/remembered-link";
 import { Button } from "@/components/ui/button";
 import { formatRunTime } from "@/lib/reports/dates";
+import { printsLandscape } from "@/lib/reports/printed-columns";
 import { BUILT_REPORTS, type ReportIdentifier } from "@/lib/reports/report-list";
 
 type ReportFrameProperties = {
@@ -24,6 +25,8 @@ type ReportFrameProperties = {
   treeControls: { onExpandAll: () => void; onCollapseAll: () => void } | null;
   /** A card of many columns (P&L Detail's seven): wider than a statement's. */
   wide?: boolean;
+  /** How many value columns the card shows: with several it grows with them, and from 6 to 13 it prints landscape (src/styles/reports.css). */
+  columnCount?: number;
   /** What's said under the card (*Loading more lines…*). */
   after?: ReactNode;
   children: ReactNode;
@@ -36,7 +39,8 @@ type ReportFrameProperties = {
  * all, Print), its heading (report, company, date), the table, and the
  * basis line.
  */
-export function ReportFrame({ report, title, heading = title, query, filters, companyLabel, dateLine, receivedAt, updating, treeControls, wide = false, after, children }: ReportFrameProperties) {
+export function ReportFrame({ report, title, heading = title, query, filters, companyLabel, dateLine, receivedAt, updating, treeControls, wide = false, columnCount = 1, after, children }: ReportFrameProperties) {
+  const cardWidth = columnCount > 1 ? "report-card-wide" : wide ? "w-full max-w-[1120px]" : "w-full max-w-[840px]";
   return (
     <main className="min-h-full bg-[var(--color-container-background-primary)] text-sm text-[var(--color-text-primary)]">
       <header className="header-reports flex flex-col items-start justify-center bg-[var(--color-container-background-secondary)] px-7 py-3">
@@ -70,11 +74,11 @@ export function ReportFrame({ report, title, heading = title, query, filters, co
         <div className="flex items-end justify-start gap-5">{filters}</div>
       </header>
 
-      <div className="mx-[30px] mb-[30px] px-[15px] pb-[15px]">
+      <div className={`mx-[30px] mb-[30px] px-[15px] pb-[15px] ${printsLandscape(columnCount) ? "report-print-landscape" : ""}`}>
         <section
           aria-label={title}
           aria-busy={updating}
-          className={`report-print-card mx-auto mt-8 w-full ${wide ? "max-w-[1120px]" : "max-w-[840px]"} rounded border border-[var(--color-divider-tertiary)] bg-[var(--color-container-background-primary)] p-5 shadow-sm`}
+          className={`report-print-card mx-auto mt-8 ${cardWidth} rounded border border-[var(--color-divider-tertiary)] bg-[var(--color-container-background-primary)] p-5 shadow-sm`}
         >
           <div className="no-print mb-4 flex items-center justify-between gap-2">
             <div className="flex items-center gap-1">

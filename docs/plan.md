@@ -392,6 +392,10 @@ On gl-node 0.9.0 (`docs/api-gaps.md`, *Shipped in 0.9.0*), out on
     *Built (2026-12-07):* up to 119 period columns and *Total*, and a note
     when a range needs more. Every node needs 0.9.0 before this is
     deployed: an older one refuses both reports.
+22. **Wide reports** (`docs/parity/reports.md`, *Wide reports*). *Built
+    (2026-12-07):* the two statements' card grows with its columns,
+    *Account* and *Total* stay in place while the rest scrolls, and up to
+    13 columns print on a landscape page.
 
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in

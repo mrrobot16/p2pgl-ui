@@ -1,10 +1,10 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 
 import { ReportBody } from "@/components/reports/report-body";
-import { ReportDrillDown } from "@/components/reports/report-drill-down";
 import { replaceReportQuery } from "@/components/reports/report-filters";
 import { StatementFilterFields } from "@/components/reports/statement-filter-fields";
 import { ReportFrame } from "@/components/reports/report-frame";
@@ -17,6 +17,9 @@ import { balanceSheetReport, type BalanceSheetReport } from "@/lib/reports/balan
 import { balanceSheetColumns, readStatementFilters, statementQuery } from "@/lib/reports/statement-columns";
 import { CHANGE_COLUMN_LABELS } from "@/lib/reports/change-columns";
 import { useCollapsedNames } from "@/lib/reports/use-collapsed-names";
+
+// Loaded when a figure is clicked: the report stays within its first-load budget.
+const ReportDrillDown = dynamic(() => import("@/components/reports/report-drill-down").then((loaded) => loaded.ReportDrillDown), { ssr: false });
 
 const PATH = "/app/reports/balance-sheet";
 
@@ -85,6 +88,7 @@ function BalanceSheetContent() {
       dateLine={dateLine}
       receivedAt={answer.receivedAt}
       updating={answer.loading && report !== null}
+      columnCount={drilled === null ? columnLabels.length : 1}
       treeControls={drilled !== null ? null : { onExpandAll: collapsed.expandAll, onCollapseAll: () => collapsed.collapse([...blockKeys(blocks), ...accountParents]) }}
       filters={<StatementFilterFields filters={filters} onChange={(next) => replaceReportQuery(PATH, statementQuery(next))} />}
     >
@@ -109,6 +113,7 @@ function BalanceSheetContent() {
             onToggle={collapsed.toggle}
             onDrill={(sectionKey, columnIndex) => setDrill({ query: shown.query, sectionKey, columnIndex })}
             drillableColumns={columns.length}
+            wide={columnLabels.length > 1 ? { totalLast: false } : null}
           />
         )}
       </ReportBody>

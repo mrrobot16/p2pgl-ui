@@ -1,17 +1,15 @@
 "use client";
 
-import { ChevronDown, ChevronRight } from "lucide-react";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { Figures, ToggleLabel, type DisplaySign } from "@/components/reports/report-figures";
+import { WideTableFrame } from "@/components/reports/wide-table-frame";
 import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { figuresWithChange, nodesWithChange } from "@/lib/reports/change-columns";
 import { negateAmounts, type Amounts } from "@/lib/money/amounts";
 import { formatAmount } from "@/lib/money/format-amount";
 import { reportRows, type AccountTreeNode, type ReportRow } from "@/lib/reports/account-tree";
-
-/** How figures are shown: as stored (1), or with the sign flipped (-1) for Income, Liabilities and Equity. */
-export type DisplaySign = 1 | -1;
 
 /** A row inside a section after its accounts, such as the Balance Sheet's *Net Income*. */
 export type ExtraRow = { key: string; label: string; figures: readonly Amounts[] };
@@ -75,35 +73,6 @@ const INDENT_STEP_REM = 1.5;
 
 function columnIndexes(columnCount: number): number[] {
   return Array.from({ length: columnCount }, (unused, index) => index);
-}
-
-/**
- * A cell's figures, one line per currency. Empty: nothing, or for a total
- * `0.00` (the books have no figure there yet, so no currency to name).
- */
-export function Figures({ amounts, sign, total = false }: { amounts: Amounts | null | undefined; sign: DisplaySign; total?: boolean }) {
-  if (!amounts || amounts.length === 0) return total ? <>0.00</> : null;
-  const shown = sign === -1 ? negateAmounts(amounts) : amounts;
-  return (
-    <>
-      {shown.map((amount) => (
-        <span key={amount.currency} className="block whitespace-nowrap">
-          {formatAmount(amount)}
-        </span>
-      ))}
-    </>
-  );
-}
-
-/** A row's label that collapses and opens what's under it (a section, a parent account). */
-export function ToggleLabel({ label, open, onToggle, strong }: { label: string; open: boolean; onToggle: () => void; strong: boolean }) {
-  const Chevron = open ? ChevronDown : ChevronRight;
-  return (
-    <button type="button" onClick={onToggle} aria-expanded={open} className={`flex w-full items-center gap-1.5 text-left ${strong ? "font-medium" : ""}`}>
-      <Chevron className="h-3.5 w-3.5 shrink-0 text-[var(--color-icon-secondary)]" aria-hidden="true" />
-      {label}
-    </button>
-  );
 }
 
 function TotalRow({ label, figures, sign, columnCount, paddingLeft, strong = "font-semibold" }: { label: string; figures: readonly Amounts[]; sign: DisplaySign; columnCount: number; paddingLeft?: string; strong?: string }) {
@@ -304,6 +273,8 @@ type ReportTableProperties = {
   onDrill?: (sectionKey: string, columnIndex: number) => void;
   /** How many columns, from the first, are gl-node's answers (drillable); the rest are the change columns. Default: all. */
   drillableColumns?: number;
+  /** A statement of several columns (docs/parity/reports.md, Wide reports): *Account* stays in place while they scroll, and *Total* when it comes last. */
+  wide?: { totalLast: boolean } | null;
 };
 
 /**
@@ -311,44 +282,47 @@ type ReportTableProperties = {
  * of accounts nested by their parts, groups of sections, single lines) and
  * the totals the statement shows (docs/parity/reports.md).
  */
-export function ReportTable({ columnLabels, blocks, showTotals, collapsedNames, onToggle, closingRows, onDrill, drillableColumns = columnLabels.length }: ReportTableProperties) {
+export function ReportTable({ columnLabels, blocks, showTotals, collapsedNames, onToggle, closingRows, onDrill, drillableColumns = columnLabels.length, wide = null }: ReportTableProperties) {
   const columnCount = columnLabels.length;
   const shared = { columnLabels, showTotals, collapsedNames, onToggle, onDrill, drillableColumns };
   // Each heading's right edge resizes its column, per report (a report with other columns starts over); Account takes what's left.
   const columns = useColumnResize(`report:${usePathname()}`, columnCount + 1, 0);
-  return (
-    // Many period columns scroll sideways inside the card.
-    <div className="overflow-x-auto">
-      <table style={columns.tableStyle} className={`${COLUMN_LINES} w-full border-collapse text-sm`}>
-        <colgroup>
-          <col style={columns.columnStyle(0)} />
+  const table = (
+    <table style={columns.tableStyle} className={`${COLUMN_LINES} w-full border-collapse text-sm`}>
+      <colgroup>
+        <col style={columns.columnStyle(0)} />
+        {columnLabels.map((label, index) => (
+          <col key={`${index}:${label}`} style={columns.columnStyle(index + 1)} />
+        ))}
+      </colgroup>
+      <thead>
+        <tr className="border-y border-[var(--color-divider-tertiary)] bg-[var(--color-container-background-accent)]">
+          <th className={`${CELL_CLASSES} relative overflow-hidden text-ellipsis whitespace-nowrap text-left font-medium`}>
+            Account
+            {columns.handle(0, "Account")}
+          </th>
           {columnLabels.map((label, index) => (
-            <col key={`${index}:${label}`} style={columns.columnStyle(index + 1)} />
-          ))}
-        </colgroup>
-        <thead>
-          <tr className="border-y border-[var(--color-divider-tertiary)] bg-[var(--color-container-background-accent)]">
-            <th className={`${CELL_CLASSES} relative overflow-hidden text-ellipsis whitespace-nowrap text-left font-medium`}>
-              Account
-              {columns.handle(0, "Account")}
+            <th key={index} className={`${CELL_CLASSES} relative overflow-hidden text-ellipsis whitespace-nowrap text-right font-medium`}>
+              {label}
+              {columns.handle(index + 1, label)}
             </th>
-            {columnLabels.map((label, index) => (
-              <th key={index} className={`${CELL_CLASSES} relative overflow-hidden text-ellipsis whitespace-nowrap text-right font-medium`}>
-                {label}
-                {columns.handle(index + 1, label)}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {blocks.map((block) => {
-            if (block.kind === "group") return <GroupRows key={block.key} block={block} {...shared} />;
-            if (block.kind === "line") return <LineRow key={block.key} block={block} columnCount={columnCount} showTotals={showTotals} />;
-            return <SectionRows key={block.key} block={block} nested={false} {...shared} />;
-          })}
-          {closingRows}
-        </tbody>
-      </table>
-    </div>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {blocks.map((block) => {
+          if (block.kind === "group") return <GroupRows key={block.key} block={block} {...shared} />;
+          if (block.kind === "line") return <LineRow key={block.key} block={block} columnCount={columnCount} showTotals={showTotals} />;
+          return <SectionRows key={block.key} block={block} nested={false} {...shared} />;
+        })}
+        {closingRows}
+      </tbody>
+    </table>
+  );
+  if (!wide) return <div className="overflow-x-auto">{table}</div>;
+  return (
+    <WideTableFrame columnCount={columnCount} totalLast={wide.totalLast}>
+      {table}
+    </WideTableFrame>
   );
 }

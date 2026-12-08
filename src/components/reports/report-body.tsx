@@ -9,9 +9,9 @@ const SKELETON_ROWS = 8;
 // More would run past the card while a report of many columns loads.
 const MAXIMUM_SKELETON_COLUMNS = 5;
 
-function ReportNote({ text }: { text: string }) {
+function ReportNote({ text, printed = true }: { text: string; printed?: boolean }) {
   return (
-    <p role="note" className="mb-4 rounded border border-[var(--color-divider-tertiary)] bg-[var(--color-container-background-secondary)] px-3 py-2 text-xs text-[var(--color-text-primary)]">
+    <p role="note" className={`${printed ? "" : "no-print"} mb-4 rounded border border-[var(--color-divider-tertiary)] bg-[var(--color-container-background-secondary)] px-3 py-2 text-xs text-[var(--color-text-primary)]`}>
       {text}
     </p>
   );
@@ -64,7 +64,8 @@ export function ReportBody({ columnCount, answer, nodeUrl, roundedNote, limitNot
 
   return (
     <>
-      {limitNote ? <ReportNote text={limitNote} /> : null}
+      {/* Past the column limit the table isn't printed, so neither is its note. */}
+      {limitNote ? <ReportNote text={limitNote} printed={false} /> : null}
       {roundedNote ? <ReportNote text={roundedNote} /> : null}
       {children}
     </>

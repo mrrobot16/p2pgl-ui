@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-import { Figures, ToggleLabel } from "@/components/reports/report-table";
+import { Figures, ToggleLabel } from "@/components/reports/report-figures";
 import { Badge } from "@/components/ui/badge";
 import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import type { Amounts } from "@/lib/money/amounts";

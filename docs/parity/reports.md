@@ -291,26 +291,31 @@ Decided with the maintainer, 2026-12-07: a year by months showed January to
 August in an 840px card, and looked as if it ended there (macOS hides the
 scrollbar). **changed** from the old app, whose card is always 840px.
 
-- [ ] The card is 840px wide, and grows with its columns until it fills
+- [x] The card is 840px wide, and grows with its columns until it fills
       the window; only past that does the table scroll sideways
-- [ ] *Account* is at least 200px wide when there are several columns, so
+- [x] *Account* is at least 200px wide when there are several columns, so
       names break less
-- [ ] Scrolled sideways, *Account* stays on the left and the Profit and
+- [x] Scrolled sideways, *Account* stays on the left and the Profit and
       Loss's *Total* on the right (the Balance Sheet by periods has none).
       With less than 640px for the table, only *Account* stays
-- [ ] A soft shadow on each side that has hidden columns, gone at the end,
+- [x] A soft shadow on each side that has hidden columns, gone at the end,
       in light and dark
-- [ ] The table can be scrolled with the arrow keys
-- [ ] Resized columns, collapsing, drill-down and the column limit's note
+- [x] The table can be scrolled with the arrow keys
+- [x] Resized columns, collapsing, drill-down and the column limit's note
       work as before; a drill-down's card is 840px
-- [ ] Printing (columns past the page's edge were cut off without a word):
+- [x] Printing (columns past the page's edge were cut off without a word):
       up to 5 columns as before; 6 to 13 (12 months and *Total*) landscape,
       the text shrunk to fit; over 13, in place of the table, *54 columns
       are too many to print on a page. Show 13 or fewer, then print again.*
-- [ ] The Trial Balance and P&L Detail are unchanged
-- [ ] Proof. Playwright: the card's widths, what stays in place, the
+- [x] The Trial Balance and P&L Detail are unchanged
+- [x] Proof. Playwright: the card's widths, what stays in place, the
       shadows, the arrow keys, a year by months on one landscape page, the
-      message. Screenshots in light and dark. Both pages within 250 KB
+      message. Screenshots in light and dark. Both pages within 250 KB.
+      *Built 2026-12-07:* also resizing on a wide report. 247.6 KB (Balance
+      Sheet) and 247.5 KB (Profit and Loss): the drill-down loads when a
+      figure is clicked, and the scrolling's measurements with the first
+      report of several columns. P&L Detail no longer loads the statements'
+      table (246.6 KB, from 249.3). Printing was checked in Chromium only
 
 ## Drill-down (P&L and Balance Sheet)
 
