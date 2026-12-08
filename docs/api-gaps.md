@@ -239,6 +239,14 @@ answers, and Node status reads the node's health through GraphQL.
   in the inbox, its `^plaid-` link no longer `ALREADY_BOOKED`. Void, a
   batch with one undo, cleared marks and reconciliation come later.
   *Request written for the gl-node session; no answer yet.*
+- **24. The `.bean` download names no operating currency** (the
+  maintainer, 2026-12-08, opening it in Fava: *No operating currency
+  specified*). gl-node keeps no Beancount `option` lines, so the file has
+  none. Wanted at its top: `option "operating_currency"`, one for each
+  currency the income and expense accounts use, the most used first; and
+  `option "title"`, the Company name, or its ID. The UI saves the file as
+  it's sent, so it isn't added there. *Request written for the gl-node
+  session; no answer yet.*
 
 Later units, already in gl-node's plan:
 
