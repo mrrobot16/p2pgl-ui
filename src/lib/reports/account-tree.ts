@@ -151,27 +151,34 @@ export function statementSection(root: string, lines: readonly ReportLine[], col
  * - `parent`: a heading over accounts; open, it shows its own figures (if
  *   gl-node sent any); collapsed, its total;
  * - `parentTotal`: *Total for <parent>*, after an open parent's accounts.
+ * A parent's `key` is what it's collapsed under.
  */
 export type ReportRow = { key: string; kind: "account" | "parent" | "parentTotal"; node: AccountTreeNode; collapsed: boolean };
 
+/** An account's key in the section or group `scope`: the same name in two groups opens and closes in each one separately. */
+export function scopedKey(scope: string, name: string): string {
+  return `${scope}/${name}`;
+}
+
 /** The rows to draw, top to bottom; nothing under a collapsed parent. Without totals, no `parentTotal` rows. */
-export function reportRows(nodes: readonly AccountTreeNode[], collapsedNames: ReadonlySet<string>, showTotals: boolean): ReportRow[] {
+export function reportRows(scope: string, nodes: readonly AccountTreeNode[], collapsedNames: ReadonlySet<string>, showTotals: boolean): ReportRow[] {
   const rows: ReportRow[] = [];
   for (const node of nodes) {
+    const key = scopedKey(scope, node.name);
     if (node.children.length === 0) {
-      rows.push({ key: node.name, kind: "account", node, collapsed: false });
+      rows.push({ key, kind: "account", node, collapsed: false });
       continue;
     }
-    const collapsed = collapsedNames.has(node.name);
-    rows.push({ key: node.name, kind: "parent", node, collapsed });
+    const collapsed = collapsedNames.has(key);
+    rows.push({ key, kind: "parent", node, collapsed });
     if (collapsed) continue;
-    rows.push(...reportRows(node.children, collapsedNames, showTotals));
-    if (showTotals) rows.push({ key: `${node.name} total`, kind: "parentTotal", node, collapsed: false });
+    rows.push(...reportRows(scope, node.children, collapsedNames, showTotals));
+    if (showTotals) rows.push({ key: `${key} total`, kind: "parentTotal", node, collapsed: false });
   }
   return rows;
 }
 
-/** Every parent's name, for *Collapse all*. */
-export function parentNames(nodes: readonly AccountTreeNode[]): string[] {
-  return nodes.flatMap((node) => (node.children.length > 0 ? [node.name, ...parentNames(node.children)] : []));
+/** Every parent's key in `scope`, for *Collapse all*. */
+export function parentKeys(scope: string, nodes: readonly AccountTreeNode[]): string[] {
+  return nodes.flatMap((node) => (node.children.length > 0 ? [scopedKey(scope, node.name), ...parentKeys(scope, node.children)] : []));
 }

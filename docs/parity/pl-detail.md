@@ -11,6 +11,8 @@ shipped in gl-node 0.7.0 (2026-12-02); built third of the 0.7.0 screens,
 after Bank Transactions and the Transactions list (`docs/plan.md`).
 Revisited 2026-12-03 against the 0.7.0 schema (no change to the query);
 the layout changed to QuickBooks' one table (below). Built 2026-12-03.
+QuickBooks' sections and the *Gross Profit* row added 2026-12-08
+(`docs/parity/report-sections.md`).
 
 Old app: `src/components/reports/pl-detail-page.tsx` (its frame, filters,
 *Account* select, account blocks, *Total for*, *Net Operating Income* and
@@ -100,11 +102,11 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       out Net Income then)
 - [x] Every line of the period on one report: one request for most periods
       (each root up to the most its selection's weight allows beside
-      `incomeStatement` in 4,096, about 7,400 lines; computed from the
+      `incomeStatement` and `accounts` in 4,096; computed from the
       exact selection, since a request over it is refused whole); past
       that, the next lines are asked for until `total` is reached, as the
-      Transactions list does (8,500 lines a root in the first request with
-      this selection; on the 10,000-entry company, all dates take one more
+      Transactions list does (7,300 lines a root in the first request with
+      this selection, 8,500 before `accounts` joined it on 2026-12-08; on the 10,000-entry company, all dates take one more
       request for Income). A message under
       the card while it's still loading more: *Loading more lines…*
 - [x] Empty: *No income or expense activity in this period.* (the old

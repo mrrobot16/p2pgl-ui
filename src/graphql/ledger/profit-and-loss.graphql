@@ -26,4 +26,12 @@ query ProfitAndLoss($periods: [PeriodInput!]!) {
       currency
     }
   }
+  # Each account's type (`ui-type`), which puts it in its group (docs/parity/report-sections.md).
+  accounts {
+    name
+    metadata {
+      key
+      value
+    }
+  }
 }

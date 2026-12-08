@@ -8,7 +8,7 @@ export type BalanceSheetQueryVariables = Exact<{
 }>;
 
 
-export type BalanceSheetQuery = { balanceSheets: Array<{ at: string, exact: boolean, assets: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, liabilities: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, equity: Array<{ account: string, balances: Array<{ number: string, currency: string }> }> }> };
+export type BalanceSheetQuery = { balanceSheets: Array<{ at: string, exact: boolean, assets: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, liabilities: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, equity: Array<{ account: string, balances: Array<{ number: string, currency: string }> }> }>, accounts: Array<{ name: string, metadata: Array<{ key: string, value: string }> }> };
 
 export class TypedDocumentString<TResult, TVariables>
   extends String
@@ -54,6 +54,13 @@ export const BalanceSheetDocument = new TypedDocumentString(`
         number
         currency
       }
+    }
+  }
+  accounts {
+    name
+    metadata {
+      key
+      value
     }
   }
 }

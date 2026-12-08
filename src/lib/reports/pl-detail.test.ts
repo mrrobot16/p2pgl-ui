@@ -5,6 +5,7 @@ import { FIRST_LIMIT, MORE_LIMIT, linesWithin, loadMoreLines, morePages, selecti
 import { accountChoices, collapsibleKeys, detailRows, findAccount, joinLines, lineBalance, lineCount, plDetailReport, sectionKey } from "@/lib/reports/pl-detail";
 
 const usd = (number: string) => ({ number, currency: "USD" });
+const NO_TYPES = new Map<string, string>();
 const figure = (account: string, number: string) => ({ account, balances: [usd(number)] });
 
 let lineNumber = 0;
@@ -53,11 +54,11 @@ describe("the request's size", () => {
     expect(linesWithin(10, 20)).toBe(100);
   });
 
-  test("the first request's two pages and incomeStatement fit in gl-node's 4,096", () => {
+  test("the first request's two pages, incomeStatement and accounts fit in gl-node's 4,096", () => {
     const weight = selectionWeight(PlDetailLinesFragmentDoc.toString());
     const pageWeight = (limit: number) => Math.max(512, Math.floor(limit / 100) * (weight + 1));
-    expect(2 * pageWeight(FIRST_LIMIT) + 512).toBeLessThanOrEqual(4096);
-    expect(2 * pageWeight(FIRST_LIMIT + 100) + 512).toBeGreaterThan(4096);
+    expect(2 * pageWeight(FIRST_LIMIT) + 1024).toBeLessThanOrEqual(4096);
+    expect(2 * pageWeight(FIRST_LIMIT + 100) + 1024).toBeGreaterThan(4096);
     expect(pageWeight(MORE_LIMIT)).toBeLessThanOrEqual(4096);
   });
 
@@ -89,7 +90,7 @@ describe("the request's size", () => {
 
 describe("plDetailReport", () => {
   test("nests the accounts as the Profit and Loss, each with its lines", () => {
-    const report = plDetailReport(statement, lines);
+    const report = plDetailReport(statement, lines, NO_TYPES);
     const [income, expenses] = report.sections;
     expect(income.accounts.map((account) => account.name)).toEqual(["Income:Sales", "Income:Services"]);
     expect(income.accounts[1].own).toBeNull();
@@ -101,16 +102,16 @@ describe("plDetailReport", () => {
 
   test("keeps an account whose lines come to nothing, with a zero total; leaves out one with neither", () => {
     const refunded = { Income: [line("Income:Refunds", "2026-01-05", "-10", "-10"), line("Income:Refunds", "2026-01-06", "10", "0")], Expenses: [] };
-    const report = plDetailReport({ ...statement, income: [figure("Income:Refunds", "0")], expenses: [] }, refunded);
+    const report = plDetailReport({ ...statement, income: [figure("Income:Refunds", "0")], expenses: [] }, refunded, NO_TYPES);
     expect(report.sections[0].accounts.map((account) => [account.name, account.own, account.lines.length])).toEqual([["Income:Refunds", [], 2]]);
     expect(report.sections[1].accounts).toEqual([]);
-    const totalRow = detailRows(report, null, new Set()).find((row) => row.key === "Income:Refunds total");
+    const totalRow = detailRows(report, null, new Set()).find((row) => row.key === "income/Income:Refunds total");
     expect(totalRow).toMatchObject({ figures: [] });
   });
 });
 
 describe("detailRows", () => {
-  const report = plDetailReport(statement, lines);
+  const report = plDetailReport(statement, lines, NO_TYPES);
 
   test("one table: section, account headings, lines, Total for each, then the net rows; income shown positive", () => {
     const rows = detailRows(report, null, new Set());
@@ -125,6 +126,7 @@ describe("detailRows", () => {
       "Total for Consulting",
       "Total for Services",
       "Total for Income",
+      "Gross Profit",
       "Expenses",
       "Office",
       "Rent",
@@ -140,41 +142,77 @@ describe("detailRows", () => {
     ]);
     const sale = rows.find((row) => row.kind === "line" && row.line.account === "Income:Sales");
     expect(sale).toMatchObject({ amount: usd("250.5"), balance: usd("250.5") });
-    expect(rows.find((row) => row.key === "section:Income total")).toMatchObject({ figures: [usd("550.5")], strong: true });
-    expect(rows.find((row) => row.key === "Income:Sales total")).toMatchObject({ figures: [usd("250.5")], depth: 0 });
+    expect(rows.find((row) => row.key === "section:income total")).toMatchObject({ figures: [usd("550.5")], strong: true });
+    expect(rows.find((row) => row.key === "income/Income:Sales total")).toMatchObject({ figures: [usd("250.5")], depth: 0 });
     expect(rows.find((row) => row.key === "net-income")).toMatchObject({ figures: [usd("10.25")] });
   });
 
   test("a leaf's total is gl-node's figure, never its lines added up", () => {
-    const rows = detailRows(plDetailReport({ ...statement, income: [figure("Income:Sales", "-999.00")] }, { Income: [lines.Income[0]], Expenses: [] }), null, new Set());
-    expect(rows.find((row) => row.key === "Income:Sales total")).toMatchObject({ figures: [usd("999")] });
+    const rows = detailRows(plDetailReport({ ...statement, income: [figure("Income:Sales", "-999.00")] }, { Income: [lines.Income[0]], Expenses: [] }, NO_TYPES), null, new Set());
+    expect(rows.find((row) => row.key === "income/Income:Sales total")).toMatchObject({ figures: [usd("999")] });
   });
 
   test("when gl-node rounded a figure, the added totals are left out; leaves' figures and Net Income stay", () => {
-    const rows = detailRows(plDetailReport({ ...statement, exact: false }, lines), null, new Set());
-    expect(rows.some((row) => row.key === "section:Income total" || row.key === "Expenses:Office total")).toBe(false);
-    expect(rows.find((row) => row.key === "Expenses:Office")).toMatchObject({ figures: null });
-    expect(rows.find((row) => row.key === "Expenses:Office:Rent total")).toMatchObject({ figures: [usd("500.00")] });
-    expect(rows.filter((row) => row.kind === "net")).toHaveLength(2);
+    const rows = detailRows(plDetailReport({ ...statement, exact: false }, lines, NO_TYPES), null, new Set());
+    expect(rows.some((row) => row.key === "section:income total" || row.key === "expenses/Expenses:Office total")).toBe(false);
+    expect(rows.find((row) => row.key === "expenses/Expenses:Office")).toMatchObject({ figures: null });
+    expect(rows.find((row) => row.key === "expenses/Expenses:Office:Rent total")).toMatchObject({ figures: [usd("500.00")] });
+    expect(rows.filter((row) => row.kind === "net").map((row) => [row.label, row.figures])).toEqual([["Gross Profit", null], ["Net Operating Income", [usd("10.25")]], ["Net Income", [usd("10.25")]]]);
   });
 
   test("collapsed: a section or account is its heading with its total", () => {
-    const rows = detailRows(report, null, new Set([sectionKey("Income"), "Expenses:Office:Rent"]));
-    expect(rows.slice(0, 2).map((row) => row.key)).toEqual(["section:Income", "section:Expenses"]);
+    const rows = detailRows(report, null, new Set([sectionKey("income"), "expenses/Expenses:Office:Rent"]));
+    expect(rows.slice(0, 2).map((row) => row.key)).toEqual(["section:income", "gross-profit"]);
     expect(rows[0]).toMatchObject({ collapsed: true, figures: [usd("550.5")] });
-    const rent = rows.findIndex((row) => row.key === "Expenses:Office:Rent");
+    const rent = rows.findIndex((row) => row.key === "expenses/Expenses:Office:Rent");
     expect(rows[rent]).toMatchObject({ collapsed: true, figures: [usd("500.00")] });
-    expect(rows[rent + 1].key).toBe("Expenses:Office:Supplies");
-    expect(collapsibleKeys(report)).toEqual(["section:Income", "Income:Sales", "Income:Services", "Income:Services:Consulting", "section:Expenses", "Expenses:Office", "Expenses:Office:Rent", "Expenses:Office:Supplies"]);
+    expect(rows[rent + 1].key).toBe("expenses/Expenses:Office:Supplies");
+    const accountKeys = (income: string, expenses: string) => [["Income:Sales", "Income:Services", "Income:Services:Consulting"].map((name) => `${income}/${name}`), ["Expenses:Office", "Expenses:Office:Rent", "Expenses:Office:Supplies"].map((name) => `${expenses}/${name}`)];
+    const [incomeKeys, expenseKeys] = accountKeys("income", "expenses");
+    expect(collapsibleKeys(report)).toEqual(["section:income", ...incomeKeys, "section:expenses", ...expenseKeys, ...accountKeys("Income", "Expenses").flat()]);
   });
 
   test("an account chosen: it and the accounts under it, from the top, with no sections or Net Income", () => {
     const rows = detailRows(report, "Expenses:Office", new Set());
-    expect(rows.map((row) => row.key)).toEqual(["Expenses:Office", "Expenses:Office:Rent", rows[2].key, "Expenses:Office:Rent total", "Expenses:Office:Supplies", rows[5].key, "Expenses:Office:Supplies total", "Expenses:Office total"]);
+    expect(rows.map((row) => row.key)).toEqual(["Expenses/Expenses:Office", "Expenses/Expenses:Office:Rent", rows[2].key, "Expenses/Expenses:Office:Rent total", "Expenses/Expenses:Office:Supplies", rows[5].key, "Expenses/Expenses:Office:Supplies total", "Expenses/Expenses:Office total"]);
     expect(rows[1]).toMatchObject({ depth: 1 });
     expect(findAccount(report, "Expenses:Nothing")).toBeNull();
     // One the report doesn't show: every account.
     expect(detailRows(report, "Expenses:Nothing", new Set())).toEqual(detailRows(report, null, new Set()));
+  });
+});
+
+describe("the Profit and Loss's sections", () => {
+  // Office is an overhead; its Supplies are sold on, and Consulting is a sideline.
+  const types = new Map([["Expenses:Office", "expenses"], ["Expenses:Office:Supplies", "cost-of-goods-sold"], ["Income:Services", "other-income"]]);
+  const report = plDetailReport(statement, lines, types);
+
+  test("each account goes in its type's section, its parent's heading in both", () => {
+    const rows = detailRows(report, null, new Set()).filter((row) => row.kind !== "line");
+    expect(rows.map((row) => row.label)).toEqual([
+      ...["Income", "Sales", "Total for Sales", "Total for Income"],
+      ...["Cost of Goods Sold", "Office", "Supplies", "Total for Supplies", "Total for Office", "Total for Cost of Goods Sold", "Gross Profit"],
+      ...["Expenses", "Office", "Rent", "Total for Rent", "Total for Office", "Total for Expenses", "Net Operating Income"],
+      ...["Other Income", "Services", "Consulting", "Total for Consulting", "Total for Services", "Total for Other Income", "Net Other Income", "Net Income"]
+    ]);
+    expect(rows.filter((row) => row.kind === "net").map((row) => row.figures)).toEqual([[usd("210.25")], [usd("-289.75")], [usd("300")], [usd("10.25")]]);
+  });
+
+  test("collapsing a name in one section leaves it open in the other", () => {
+    const rows = detailRows(report, null, new Set(["cost-of-goods-sold/Expenses:Office"]));
+    expect(rows.filter((row) => row.kind === "account" && row.label === "Office").map((row) => row.kind === "account" && row.collapsed)).toEqual([true, false]);
+  });
+
+  test("the Account filter's parent shows everything under it, whatever the types", () => {
+    const rows = detailRows(report, "Expenses:Office", new Set()).filter((row) => row.kind === "account");
+    expect(rows.map((row) => row.label)).toEqual(["Office", "Rent", "Supplies"]);
+  });
+
+  test("a section shows with lines that come to nothing; a rounded answer leaves out what's added up", () => {
+    const refunded = { Income: [line("Income:Services", "2026-01-05", "-10", "-10"), line("Income:Services", "2026-01-06", "10", "0")], Expenses: [] };
+    const empty = plDetailReport({ ...statement, income: [], expenses: [], net: [], exact: false }, refunded, types);
+    expect(empty.sections.map((section) => section.label)).toEqual(["Income", "Expenses", "Other Income"]);
+    expect(detailRows(empty, null, new Set()).filter((row) => row.kind === "net").map((row) => row.figures)).toEqual([null, null, null, []]);
   });
 });
 

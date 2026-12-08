@@ -140,10 +140,10 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 - [x] Date line *As of <Month D, YYYY>*
 - [x] Assets section: rows from `balanceSheet(to).assets`, *Total for
       Assets*
-- [ ] Inside Assets, *Current Assets* › *Bank Accounts* with its total,
+- [x] Inside Assets, *Current Assets* › *Bank Accounts* with its total,
       other current assets, *Total for Current Assets*, then *Fixed Assets*
-      with its total: `docs/parity/report-sections.md` (2026-12-08); until
-      then every asset is one list under Assets
+      with its total, and the liabilities' groups:
+      `docs/parity/report-sections.md` (built 2026-12-08)
 - [x] *Liabilities and Equity* section with nested *Liabilities* (total)
       and *Equity* (rows, *Net Income* row, *Total for Equity*), then
       *Total for Liabilities and Equity*
@@ -176,11 +176,10 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 - [x] *Income* section (rows, *Total for Income*), *Gross Profit* row,
       *Expenses* section (rows, *Total for Expenses*), *Net Operating
       Income*, *Net Income*
-- [x] *Net Income* is gl-node's `net`, never a sum the UI made. As in the
-      old app (no Cost of Goods Sold or Other Income categories yet),
-      *Gross Profit* is *Total for Income* and *Net Operating Income* is
-      `net`; Cost of Goods Sold and Other Income/Expense sections:
-      `docs/parity/report-sections.md` (2026-12-08)
+- [x] *Net Income* is gl-node's `net`, never a sum the UI made. With no
+      Cost of Goods Sold, *Gross Profit* is *Total for Income*; with no
+      other income or expenses, *Net Operating Income* is `net`. Those
+      sections: `docs/parity/report-sections.md` (built 2026-12-08)
 - [x] From `incomeStatement(from, to)`; an open end asks from
       `0001-01-01` or to `9999-12-31`, so *All dates* takes in everything
       in the books (gl-node takes both)

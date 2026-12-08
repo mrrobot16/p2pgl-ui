@@ -14,7 +14,7 @@ export type ProfitAndLossQueryVariables = Exact<{
 }>;
 
 
-export type ProfitAndLossQuery = { incomeStatements: Array<{ from: string, to: string, exact: boolean, income: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, expenses: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, net: Array<{ number: string, currency: string }> }> };
+export type ProfitAndLossQuery = { incomeStatements: Array<{ from: string, to: string, exact: boolean, income: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, expenses: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, net: Array<{ number: string, currency: string }> }>, accounts: Array<{ name: string, metadata: Array<{ key: string, value: string }> }> };
 
 export class TypedDocumentString<TResult, TVariables>
   extends String
@@ -58,6 +58,13 @@ export const ProfitAndLossDocument = new TypedDocumentString(`
     net {
       number
       currency
+    }
+  }
+  accounts {
+    name
+    metadata {
+      key
+      value
     }
   }
 }

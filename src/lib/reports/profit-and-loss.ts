@@ -1,31 +1,47 @@
 import type { ProfitAndLossQuery } from "@/graphql/generated/ledger/profit-and-loss";
 import type { Amount } from "@/lib/money/amounts";
+import type { AccountTypes } from "@/lib/reports/account-groups";
 import { linesFromColumns, statementSection, type ReportSection } from "@/lib/reports/account-tree";
+import { PROFIT_AND_LOSS_SECTIONS, profitAndLossTotals, sectionOfAccount, type ProfitAndLossSectionKey, type ProfitAndLossSectionLayout } from "@/lib/reports/profit-and-loss-sections";
+
+/** A section of the statement: its place in the layout, its accounts and its total in stored signs. */
+export type ProfitAndLossSection = ProfitAndLossSectionLayout & Pick<ReportSection, "nodes" | "total">;
 
 export type ProfitAndLossReport = {
-  income: ReportSection;
-  expenses: ReportSection;
-  /**
-   * gl-node's `net` in each column: income less expenses, a profit
-   * positive. The screen shows it as both *Net Operating Income* and *Net
-   * Income* until accounts have categories (no Other Income or Expenses yet).
-   */
+  /** The sections to show: *Income* and *Expenses*, and the others with a figure in some column. */
+  sections: ReadonlyMap<ProfitAndLossSectionKey, ProfitAndLossSection>;
+  /** Added up here, per column, a profit positive. */
+  grossProfit: Amount[][];
+  netOperatingIncome: Amount[][];
+  /** Null with neither *Other Income* nor *Other Expenses*: *Net Operating Income* is then gl-node's `net` too. */
+  netOtherIncome: Amount[][] | null;
+  /** gl-node's `net` in each column: income less expenses, a profit positive. */
   net: Amount[][];
   /** Whether the screen may show totals it adds up itself; false when gl-node rounded a figure in any column. */
   showAddedTotals: boolean;
 };
 
 /**
- * gl-node's income statements, one per column, as the screen's sections.
- * Each column's totals for Income and Expenses add up rows of that
- * column's answer; Net Income is never added up here, it is each answer's
- * `net`.
+ * gl-node's income statements, one per column, as QuickBooks' sections
+ * (docs/parity/report-sections.md). Each column's totals add up rows of
+ * that column's answer; Net Income is never added up here, it is each
+ * answer's `net`.
  */
-export function profitAndLossReport(columns: ProfitAndLossQuery["incomeStatements"]): ProfitAndLossReport {
-  const columnCount = columns.length;
+export function profitAndLossReport(columns: ProfitAndLossQuery["incomeStatements"], types: AccountTypes): ProfitAndLossReport {
+  const lines = { Income: linesFromColumns(columns.map((column) => column.income)), Expenses: linesFromColumns(columns.map((column) => column.expenses)) };
+  const sections = new Map(
+    PROFIT_AND_LOSS_SECTIONS.flatMap((layout) => {
+      const sectionLines = lines[layout.root].filter((line) => sectionOfAccount(layout.root, line.account, types) === layout.key);
+      const { nodes, total } = statementSection(layout.label, sectionLines, columns.length);
+      return layout.always || nodes.length > 0 ? [[layout.key, { ...layout, nodes, total }] as const] : [];
+    })
+  );
+  const totals = columns.map((column, index) => profitAndLossTotals((key) => sections.get(key)?.total[index] ?? []));
   return {
-    income: statementSection("Income", linesFromColumns(columns.map((column) => column.income)), columnCount),
-    expenses: statementSection("Expenses", linesFromColumns(columns.map((column) => column.expenses)), columnCount),
+    sections,
+    grossProfit: totals.map((column) => column.grossProfit),
+    netOperatingIncome: totals.map((column) => column.netOperatingIncome),
+    netOtherIncome: sections.has("other-income") || sections.has("other-expense") ? totals.map((column) => column.netOtherIncome) : null,
     net: columns.map((column) => column.net.map((amount) => ({ number: amount.number, currency: amount.currency }))),
     showAddedTotals: columns.every((column) => column.exact)
   };

@@ -12,7 +12,8 @@ import { ReportTable, blocksWithChange, blockKeys, findSectionBlock, type Report
 import { BalanceSheetDocument } from "@/graphql/generated/ledger/balance-sheet";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
-import { parentNames, type ReportSection } from "@/lib/reports/account-tree";
+import { accountTypes, type AccountGroup, type GroupedSection } from "@/lib/reports/account-groups";
+import type { ReportSection } from "@/lib/reports/account-tree";
 import { balanceSheetReport, type BalanceSheetReport } from "@/lib/reports/balance-sheet";
 import { balanceSheetColumns, readStatementFilters, statementQuery } from "@/lib/reports/statement-columns";
 import { CHANGE_COLUMN_LABELS } from "@/lib/reports/change-columns";
@@ -27,10 +28,19 @@ function sectionBlock(section: ReportSection, sign: 1 | -1, total = section.tota
   return { kind: "section", key: section.root, label: section.root, nodes: section.nodes, total, sign };
 }
 
+function groupBlock(group: AccountGroup, sign: 1 | -1): SectionBlock {
+  return { kind: "section", key: group.key, label: group.label, groups: group.groups.map((inner) => groupBlock(inner, sign)), nodes: group.nodes, total: group.total, sign };
+}
+
+function groupedBlock(section: GroupedSection, sign: 1 | -1): SectionBlock {
+  return { ...sectionBlock(section, sign), groups: section.groups.map((group) => groupBlock(group, sign)) };
+}
+
 /**
- * The statement's layout, as the old app's: Assets; then Liabilities and
- * Equity, holding Liabilities and Equity (its accounts, then the Net
- * Income row). Liabilities and Equity are stored negative and shown
+ * The statement's layout: Assets; then Liabilities and Equity, holding
+ * Liabilities and Equity (its accounts, then the Net Income row). Assets
+ * and Liabilities hold QuickBooks' groups, then the accounts with no type
+ * (docs/parity/report-sections.md). Liabilities and Equity are stored negative and shown
  * positive.
  */
 function balanceSheetBlocks(report: BalanceSheetReport): ReportBlock[] {
@@ -43,8 +53,8 @@ function balanceSheetBlocks(report: BalanceSheetReport): ReportBlock[] {
     ]
   };
   return [
-    sectionBlock(report.assets, 1),
-    { kind: "group", key: "liabilities-and-equity", label: "Liabilities and Equity", sections: [sectionBlock(report.liabilities, -1), equity], total: report.totalLiabilitiesAndEquity, sign: -1 }
+    groupedBlock(report.assets, 1),
+    { kind: "group", key: "liabilities-and-equity", label: "Liabilities and Equity", sections: [groupedBlock(report.liabilities, -1), equity], total: report.totalLiabilitiesAndEquity, sign: -1 }
   ];
 }
 
@@ -70,14 +80,13 @@ function BalanceSheetContent() {
   const { columns, labels: answerLabels, dateLine, compared, limitNote } = shown;
   // A comparison is followed by its change columns, from the two answers of one response.
   const columnLabels = compared ? [...answerLabels, ...CHANGE_COLUMN_LABELS] : answerLabels;
-  const report = answer.data ? balanceSheetReport(answer.data.balanceSheets) : null;
+  const report = answer.data ? balanceSheetReport(answer.data.balanceSheets, accountTypes(answer.data.accounts)) : null;
   const statementBlocks = report ? balanceSheetBlocks(report) : [];
   const blocks = report && compared ? blocksWithChange(statementBlocks, report.showAddedTotals) : statementBlocks;
   const collapsed = useCollapsedNames();
   // The section drilled into, and the filters it was opened under: a new filter shows the summary again.
   const [drill, setDrill] = useState<{ query: string; sectionKey: string; columnIndex: number } | null>(null);
   const drilled = drill !== null && drill.query === query && shown.query === query && report !== null ? findSectionBlock(blocks, drill.sectionKey) : null;
-  const accountParents = report ? [report.assets, report.liabilities, report.equity].flatMap((section) => parentNames(section.nodes)) : [];
 
   return (
     <ReportFrame
@@ -89,7 +98,7 @@ function BalanceSheetContent() {
       receivedAt={answer.receivedAt}
       updating={answer.loading && report !== null}
       columnCount={drilled === null ? columnLabels.length : 1}
-      treeControls={drilled !== null ? null : { onExpandAll: collapsed.expandAll, onCollapseAll: () => collapsed.collapse([...blockKeys(blocks), ...accountParents]) }}
+      treeControls={drilled !== null ? null : { onExpandAll: collapsed.expandAll, onCollapseAll: () => collapsed.collapse(blockKeys(blocks)) }}
       filters={<StatementFilterFields filters={filters} onChange={(next) => replaceReportQuery(PATH, statementQuery(next))} />}
     >
       <ReportBody columnCount={columnLabels.length} answer={answer} nodeUrl={active?.nodeUrl ?? ""} limitNote={drilled === null ? limitNote : null} roundedNote={report !== null && !report.showAddedTotals ? "The node rounded some figures once, so the totals are left out: adding rounded figures up could be off." : null}>

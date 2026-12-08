@@ -14,7 +14,7 @@ export type PlDetailQueryVariables = Exact<{
 }>;
 
 
-export type PlDetailQuery = { income: { total: number, rows: Array<{ id: string, account: string, txid: string, date: string, flag: string, payee: string | null, narration: string | null, exact: boolean, otherAccounts: Array<string>, amount: { number: string, currency: string }, periodBalance: Array<{ number: string, currency: string }>, entryMetadata: Array<{ key: string, value: string }> }> }, expenses: { total: number, rows: Array<{ id: string, account: string, txid: string, date: string, flag: string, payee: string | null, narration: string | null, exact: boolean, otherAccounts: Array<string>, amount: { number: string, currency: string }, periodBalance: Array<{ number: string, currency: string }>, entryMetadata: Array<{ key: string, value: string }> }> }, incomeStatement: { from: string, to: string, exact: boolean, income: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, expenses: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, net: Array<{ number: string, currency: string }> } };
+export type PlDetailQuery = { income: { total: number, rows: Array<{ id: string, account: string, txid: string, date: string, flag: string, payee: string | null, narration: string | null, exact: boolean, otherAccounts: Array<string>, amount: { number: string, currency: string }, periodBalance: Array<{ number: string, currency: string }>, entryMetadata: Array<{ key: string, value: string }> }> }, expenses: { total: number, rows: Array<{ id: string, account: string, txid: string, date: string, flag: string, payee: string | null, narration: string | null, exact: boolean, otherAccounts: Array<string>, amount: { number: string, currency: string }, periodBalance: Array<{ number: string, currency: string }>, entryMetadata: Array<{ key: string, value: string }> }> }, incomeStatement: { from: string, to: string, exact: boolean, income: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, expenses: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, net: Array<{ number: string, currency: string }> }, accounts: Array<{ name: string, metadata: Array<{ key: string, value: string }> }> };
 
 export type PlDetailMoreQueryVariables = Exact<{
   account: string;
@@ -122,6 +122,13 @@ export const PlDetailDocument = new TypedDocumentString(`
   }
   incomeStatement(from: $from, to: $to) {
     ...PlDetailStatement
+  }
+  accounts {
+    name
+    metadata {
+      key
+      value
+    }
   }
 }
     fragment PlDetailLines on RegisterPage {

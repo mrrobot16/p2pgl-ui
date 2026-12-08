@@ -14,6 +14,7 @@ import { useLedgerLoad } from "@/lib/gl-node/use-ledger-load";
 import { useLedgerQueries, type LedgerQueryState } from "@/lib/gl-node/use-ledger-query";
 import { joinParameters } from "@/lib/navigation/list-address";
 import { formatDateRange, type IsoDate } from "@/lib/reports/dates";
+import { accountTypes } from "@/lib/reports/account-groups";
 import { FIRST_LIMIT, loadMoreLines, morePages, type MoreLinesAsked } from "@/lib/reports/pl-detail-lines";
 import { accountChoices, collapsibleKeys, detailRows, findAccount, joinLines, lineCount, plDetailReport } from "@/lib/reports/pl-detail";
 import { EARLIEST_DATE, LATEST_DATE, periodQuery, readPeriodFilter } from "@/lib/reports/report-period";
@@ -72,7 +73,7 @@ function PlDetailContent() {
   const more = useLedgerLoad(loadMoreLines, JSON.stringify(moreAsked));
   const loadingMore = pages.length > 0 && more.data === null && more.error === null;
 
-  const report = firstAnswer ? plDetailReport(firstAnswer.incomeStatement, joinLines({ Income: firstAnswer.income.rows, Expenses: firstAnswer.expenses.rows }, pages.length > 0 ? more.data : null)) : null;
+  const report = firstAnswer ? plDetailReport(firstAnswer.incomeStatement, joinLines({ Income: firstAnswer.income.rows, Expenses: firstAnswer.expenses.rows }, pages.length > 0 ? more.data : null), accountTypes(firstAnswer.accounts)) : null;
   // An account the report doesn't show is no filter: every account, as the old app.
   const found = report && chosen !== ALL_ACCOUNTS ? findAccount(report, chosen) : null;
   const account = report === null ? (chosen === ALL_ACCOUNTS ? null : chosen) : (found?.account.name ?? null);

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { buildReportSections, parentNames, reportRows, type ReportLine } from "@/lib/reports/account-tree";
+import { buildReportSections, parentKeys, reportRows, type ReportLine } from "@/lib/reports/account-tree";
 
 const usd = (number: string) => ({ number, currency: "USD" });
 const line = (account: string, ...numbers: string[]): ReportLine => ({ account, columns: numbers.map((number) => [usd(number)]) });
@@ -67,7 +67,7 @@ describe("reportRows", () => {
   const [section] = buildReportSections([line("Expenses:Office", "10"), line("Expenses:Office:Supplies", "40"), line("Expenses:Rent", "500")], 1);
 
   test("an open parent: its heading, its accounts, then its total", () => {
-    expect(reportRows(section.nodes, new Set(), true).map((row) => [row.kind, row.node.label])).toEqual([
+    expect(reportRows("Expenses", section.nodes, new Set(), true).map((row) => [row.kind, row.node.label])).toEqual([
       ["parent", "Office"],
       ["account", "Supplies"],
       ["parentTotal", "Office"],
@@ -76,7 +76,7 @@ describe("reportRows", () => {
   });
 
   test("a collapsed parent is its heading alone", () => {
-    const rows = reportRows(section.nodes, new Set(["Expenses:Office"]), true);
+    const rows = reportRows("Expenses", section.nodes, new Set(["Expenses/Expenses:Office"]), true);
     expect(rows.map((row) => [row.kind, row.node.label, row.collapsed])).toEqual([
       ["parent", "Office", true],
       ["account", "Rent", false]
@@ -84,11 +84,11 @@ describe("reportRows", () => {
   });
 
   test("without totals, no total rows", () => {
-    expect(reportRows(section.nodes, new Set(), false).map((row) => row.kind)).toEqual(["parent", "account", "account"]);
+    expect(reportRows("Expenses", section.nodes, new Set(), false).map((row) => row.kind)).toEqual(["parent", "account", "account"]);
   });
 
-  test("parentNames lists every parent, nested ones too", () => {
+  test("parentKeys lists every parent's key, nested ones too", () => {
     const [nested] = buildReportSections([line("Expenses:Office:Supplies:Paper", "1"), line("Expenses:Rent", "2")], 1);
-    expect(parentNames(nested.nodes)).toEqual(["Expenses:Office", "Expenses:Office:Supplies"]);
+    expect(parentKeys("Expenses", nested.nodes)).toEqual(["Expenses/Expenses:Office", "Expenses/Expenses:Office:Supplies"]);
   });
 });

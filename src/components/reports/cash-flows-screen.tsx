@@ -13,7 +13,7 @@ import { CashFlowsDocument, type CashFlowsQuery } from "@/graphql/generated/ledg
 import { useCompanies } from "@/lib/companies/use-companies";
 import { useLedgerQueries } from "@/lib/gl-node/use-ledger-query";
 import type { Amounts } from "@/lib/money/amounts";
-import { parentNames, type ReportSection } from "@/lib/reports/account-tree";
+import type { ReportSection } from "@/lib/reports/account-tree";
 import { cashFlowReport, endsBeforeItStarts, netIncomeAddress, type CashFlowReport } from "@/lib/reports/cash-flows";
 import { CHANGE_COLUMN_LABELS } from "@/lib/reports/change-columns";
 import { profitAndLossColumns, readStatementFilters, statementQuery } from "@/lib/reports/statement-columns";
@@ -94,7 +94,6 @@ function CashFlowsContent() {
   // The section drilled into, and the filters it was opened under: a new filter shows the summary again.
   const [drill, setDrill] = useState<{ query: string; sectionKey: string; columnIndex: number } | null>(null);
   const drilled = drill !== null && drill.query === query && shown.query === query && report !== null ? findSectionBlock(blocks, drill.sectionKey) : null;
-  const accountParents = report ? [report.adjustments, report.investing, report.financing].flatMap((section) => parentNames(section.nodes)) : [];
 
   return (
     <ReportFrame
@@ -106,7 +105,7 @@ function CashFlowsContent() {
       receivedAt={data === null ? null : answer.receivedAt}
       updating={answer.loading && report !== null}
       columnCount={drilled !== null || inverted ? 1 : columnLabels.length}
-      treeControls={drilled !== null || inverted ? null : { onExpandAll: collapsed.expandAll, onCollapseAll: () => collapsed.collapse([...blockKeys(blocks), ...accountParents]) }}
+      treeControls={drilled !== null || inverted ? null : { onExpandAll: collapsed.expandAll, onCollapseAll: () => collapsed.collapse(blockKeys(blocks)) }}
       filters={<StatementFilterFields filters={filters} onChange={(next) => replaceReportQuery(PATH, statementQuery(next))} />}
     >
       {inverted ? (

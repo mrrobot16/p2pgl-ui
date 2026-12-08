@@ -14,7 +14,7 @@ export const DETAIL_ROOTS: readonly DetailRoot[] = ["Income", "Expenses"];
 export type DetailLines = Record<DetailRoot, DetailLine[]>;
 
 // gl-node's request budget (GRAPHQL_MAXIMUM_COMPLEXITY), what a report weighs
-// (HEAVY_RESOLVER_COMPLEXITY, `incomeStatement` whatever its selection), the
+// (HEAVY_RESOLVER_COMPLEXITY, `incomeStatement` and `accounts` whatever their selection), the
 // most rows a page takes (MAXIMUM_JOURNAL_LIMIT) and the rows each unit of
 // a page's weight pays for (JOURNAL_ROWS_PER_WEIGHT_UNIT).
 const REQUEST_BUDGET = 4096;
@@ -44,8 +44,8 @@ export function linesWithin(budget: number, weight: number): number {
 
 const LINES_WEIGHT = selectionWeight(PlDetailLinesFragmentDoc.toString());
 
-/** Lines per root in the first request: two pages beside `incomeStatement`. */
-export const FIRST_LIMIT = linesWithin((REQUEST_BUDGET - REPORT_WEIGHT) / DETAIL_ROOTS.length, LINES_WEIGHT);
+/** Lines per root in the first request: two pages beside `incomeStatement` and `accounts`. */
+export const FIRST_LIMIT = linesWithin((REQUEST_BUDGET - 2 * REPORT_WEIGHT) / DETAIL_ROOTS.length, LINES_WEIGHT);
 
 /** Lines per page after that: one page to a request. */
 export const MORE_LIMIT = linesWithin(REQUEST_BUDGET, LINES_WEIGHT);

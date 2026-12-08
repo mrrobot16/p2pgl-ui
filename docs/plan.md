@@ -343,7 +343,7 @@ On gl-node 0.7.0 (`docs/api-gaps.md`, *Shipped in 0.7.0*), out on
     register's pager with the total (`docs/parity/register.md`).
     *P&L Detail built (2026-12-03, `docs/parity/pl-detail.md`):*
     QuickBooks' one table, every line of the period from one request
-    (8,500 lines a root), the rest paged until `total`; *Run report* on
+    (8,500 lines a root, 7,300 since step 27), the rest paged until `total`; *Run report* on
     the chart.
 
 On gl-node 0.8.0 (`docs/api-gaps.md`, *Shipped in 0.8.0*), out on
@@ -416,6 +416,11 @@ On gl-node 0.9.0 (`docs/api-gaps.md`, *Shipped in 0.9.0*), out on
     `/ledgers/<name>/ledger.bean`; `docs/parity/export-data.md`). *Built
     (2026-12-08):* an *Export data* card in Settings › Company, for every
     key, with *Copy* and *Download*.
+27. **QuickBooks' sections in the reports**, by account type
+    (`docs/parity/report-sections.md`). *Built (2026-12-08):* the Balance
+    Sheet's current, fixed and other assets and its liabilities' groups;
+    Cost of Goods Sold, Other Income and Other Expenses on the Profit and
+    Loss and P&L Detail. Accounts with no type stay where they were.
 
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in

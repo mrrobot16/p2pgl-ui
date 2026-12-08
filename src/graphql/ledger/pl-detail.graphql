@@ -3,8 +3,8 @@
 # each with its running total from the period's start (`periodBalance`),
 # beside the period's income statement, whose figures are the report's
 # totals. One request: each root asks for as many lines as its selection's
-# weight lets fit beside `incomeStatement` (src/lib/reports/pl-detail.ts);
-# past that, `PlDetailMore` asks for the rest until `total`.
+# weight lets fit beside `incomeStatement` and `accounts`
+# (src/lib/reports/pl-detail-lines.ts); past that, `PlDetailMore` asks for the rest until `total`.
 fragment PlDetailLines on RegisterPage {
   total
   rows {
@@ -67,6 +67,14 @@ query PlDetail($from: Date!, $to: Date!, $limit: Int!) {
   }
   incomeStatement(from: $from, to: $to) {
     ...PlDetailStatement
+  }
+  # Each account's type (`ui-type`), which puts it in its group (docs/parity/report-sections.md).
+  accounts {
+    name
+    metadata {
+      key
+      value
+    }
   }
 }
 

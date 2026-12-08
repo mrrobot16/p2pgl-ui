@@ -10,7 +10,7 @@ import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { figuresWithChange, nodesWithChange } from "@/lib/reports/change-columns";
 import { negateAmounts, type Amounts } from "@/lib/money/amounts";
 import { formatAmount } from "@/lib/money/format-amount";
-import { reportRows, type AccountTreeNode, type ReportRow } from "@/lib/reports/account-tree";
+import { parentKeys, reportRows, type AccountTreeNode, type ReportRow } from "@/lib/reports/account-tree";
 
 /** A row inside a section after its accounts, such as the Balance Sheet's *Net Income*. `links`: where each column's figure leads. */
 export type ExtraRow = { key: string; label: string; figures: readonly Amounts[]; links?: { name: string; addresses: readonly string[] } };
@@ -18,11 +18,12 @@ export type ExtraRow = { key: string; label: string; figures: readonly Amounts[]
 /** How a section or group's total reads: *Total for <label>* unless named, and `totalFromNode` when gl-node gave it (shown even when the answer isn't exact). */
 type BlockTotal = { total: readonly Amounts[]; totalLabel?: string; totalFromNode?: boolean };
 
-/** A collapsible section: its accounts, any extra rows, and its total. */
+/** A collapsible section: any groups inside it (the Balance Sheet's *Current Assets*), its accounts, any extra rows, and its total. */
 export type SectionBlock = BlockTotal & {
   kind: "section";
   key: string;
   label: string;
+  groups?: readonly SectionBlock[];
   nodes: readonly AccountTreeNode[];
   extraRows?: readonly ExtraRow[];
   sign: DisplaySign;
@@ -47,25 +48,29 @@ export function blockKey(key: string): string {
   return `section:${key}`;
 }
 
-/** Every section and group's collapse key, for *Collapse all*. */
+function sectionKeys(section: SectionBlock): string[] {
+  return [blockKey(section.key), ...(section.groups ?? []).flatMap(sectionKeys), ...parentKeys(section.key, section.nodes)];
+}
+
+/** The collapse key of every section, group and parent account, for *Collapse all*. */
 export function blockKeys(blocks: readonly ReportBlock[]): string[] {
   return blocks.flatMap((block) => {
     if (block.kind === "line") return [];
-    if (block.kind === "group") return [blockKey(block.key), ...block.sections.map((section) => blockKey(section.key))];
-    return [blockKey(block.key)];
+    return block.kind === "group" ? [blockKey(block.key), ...block.sections.flatMap(sectionKeys)] : sectionKeys(block);
   });
 }
 
-/** The section under `key`, at the top or inside a group; null when there's none. */
+function withGroups(section: SectionBlock): SectionBlock[] {
+  return [section, ...(section.groups ?? []).flatMap(withGroups)];
+}
+
+/** The section under `key`, wherever it sits, with the accounts of every group inside it; null when there's none. */
 export function findSectionBlock(blocks: readonly ReportBlock[], key: string): SectionBlock | null {
-  for (const block of blocks) {
-    if (block.kind === "section" && block.key === key) return block;
-    if (block.kind === "group") {
-      const found = block.sections.find((section) => section.key === key);
-      if (found) return found;
-    }
-  }
-  return null;
+  const sections = blocks.flatMap((block) => (block.kind === "line" ? [] : block.kind === "group" ? block.sections : [block])).flatMap(withGroups);
+  const found = sections.find((section) => section.key === key);
+  if (!found) return null;
+  // The groups' accounts come before the section's own, as the table lists them.
+  return { ...found, nodes: [...withGroups(found).slice(1), found].flatMap((section) => section.nodes) };
 }
 
 const ROW_CLASSES = "border-b border-[var(--color-container-background-secondary)]";
@@ -74,6 +79,8 @@ const AMOUNT_CLASSES = `${CELL_CLASSES} text-right tabular-nums`;
 // Accounts start 1.5rem in and go 1.5rem further per level (the old app's).
 const INDENT_BASE_REM = 1.5;
 const INDENT_STEP_REM = 1.5;
+// A group inside a section starts where the section's accounts do; a group inside it, and its accounts, 1rem further.
+const GROUP_STEP_REM = 1;
 
 function columnIndexes(columnCount: number): number[] {
   return Array.from({ length: columnCount }, (unused, index) => index);
@@ -96,6 +103,8 @@ function TotalRow({ label, figures, sign, columnCount, paddingLeft, strong = "fo
 
 type AccountRowProperties = {
   row: ReportRow;
+  /** How many groups the account's section is inside, itself counted; 0 for a section. */
+  level: number;
   columnLabels: readonly string[];
   sign: DisplaySign;
   showTotals: boolean;
@@ -120,10 +129,10 @@ function DrillButton({ amounts, sign, label, onDrill }: { amounts: Amounts; sign
   );
 }
 
-function AccountRow({ row, columnLabels, sign, showTotals, onToggle, onDrill, drillableColumns }: AccountRowProperties) {
+function AccountRow({ row, level, columnLabels, sign, showTotals, onToggle, onDrill, drillableColumns }: AccountRowProperties) {
   const columnCount = columnLabels.length;
   const { node } = row;
-  const paddingLeft = `${INDENT_BASE_REM + node.depth * INDENT_STEP_REM}rem`;
+  const paddingLeft = `${INDENT_BASE_REM + level * GROUP_STEP_REM + node.depth * INDENT_STEP_REM}rem`;
   if (row.kind === "parentTotal") return <TotalRow label={`Total for ${node.label}`} figures={node.total} sign={sign} columnCount={columnCount} paddingLeft={paddingLeft} />;
 
   // Open, a parent shows its own figures (if gl-node sent any); collapsed, its total.
@@ -134,7 +143,7 @@ function AccountRow({ row, columnLabels, sign, showTotals, onToggle, onDrill, dr
   return (
     <tr className={ROW_CLASSES}>
       <td className="py-1 pr-3 text-[var(--color-text-primary)]" style={{ paddingLeft }}>
-        {row.kind === "parent" ? <ToggleLabel label={node.label} open={!row.collapsed} onToggle={() => onToggle(node.name)} strong={false} /> : node.label}
+        {row.kind === "parent" ? <ToggleLabel label={node.label} open={!row.collapsed} onToggle={() => onToggle(row.key)} strong={false} /> : node.label}
       </td>
       {columnIndexes(columnCount).map((index) => {
         const figures = figuresOf(index);
@@ -188,15 +197,29 @@ function ExtraRows({ rows, sign, columnLabels }: { rows: readonly ExtraRow[] | u
   ));
 }
 
-/** A section's heading (its total on it when collapsed, as QuickBooks), its rows, then *Total for <section>*. */
-function SectionRows({ block, nested, columnLabels, showTotals, collapsedNames, onToggle, onDrill, drillableColumns }: BlockProperties & { block: SectionBlock; nested: boolean }) {
+/** Where a section's heading and total start: the cell's own padding, or further in for a group and for the total of a section under a heading. */
+function sectionPadding(level: number, nested: boolean): { heading?: string; total?: string } {
+  if (level === 0) return { total: nested ? "1rem" : undefined };
+  const padding = `${INDENT_BASE_REM + (level - 1) * GROUP_STEP_REM}rem`;
+  return { heading: padding, total: padding };
+}
+
+/**
+ * A section's heading (its total on it when collapsed, as QuickBooks), the
+ * groups inside it, its rows, then *Total for <section>*. `level`: 0 for a
+ * section, 1 for a group inside it, and so on.
+ */
+function SectionRows({ block, nested, level = 0, ...shared }: BlockProperties & { block: SectionBlock; nested: boolean; level?: number }) {
+  const { columnLabels, showTotals, collapsedNames, onToggle, onDrill, drillableColumns } = shared;
   const columnCount = columnLabels.length;
   const open = !collapsedNames.has(blockKey(block.key));
   const totalShown = showTotals || block.totalFromNode;
+  const padding = sectionPadding(level, nested);
+  const background = level > 0 ? "" : nested ? "bg-[var(--color-container-background-secondary)]" : "bg-[var(--color-report-row-alt)]";
   return (
     <>
-      <tr className={`${ROW_CLASSES} ${nested ? "bg-[var(--color-container-background-secondary)]" : "bg-[var(--color-report-row-alt)]"}`}>
-        <td className={CELL_CLASSES}>
+      <tr className={`${ROW_CLASSES} ${background}`}>
+        <td className={CELL_CLASSES} style={padding.heading ? { paddingLeft: padding.heading } : undefined}>
           <ToggleLabel label={block.label} open={open} onToggle={() => onToggle(blockKey(block.key))} strong />
         </td>
         {columnIndexes(columnCount).map((index) => (
@@ -205,20 +228,24 @@ function SectionRows({ block, nested, columnLabels, showTotals, collapsedNames, 
           </td>
         ))}
       </tr>
+      {open ? block.groups?.map((group) => <SectionRows key={group.key} block={group} nested={nested} level={level + 1} {...shared} />) : null}
       {open
-        ? reportRows(block.nodes, collapsedNames, showTotals).map((row) => <AccountRow
+        ? reportRows(block.key, block.nodes, collapsedNames, showTotals).map((row) => (
+            <AccountRow
               key={row.key}
               row={row}
+              level={level}
               columnLabels={columnLabels}
               sign={block.sign}
               showTotals={showTotals}
               onToggle={onToggle}
               onDrill={onDrill ? (columnIndex) => onDrill(block.key, columnIndex) : undefined}
               drillableColumns={drillableColumns}
-            />)
+            />
+          ))
         : null}
       {open ? <ExtraRows rows={block.extraRows} sign={block.sign} columnLabels={columnLabels} /> : null}
-      {open && totalShown ? <TotalRow label={block.totalLabel ?? `Total for ${block.label}`} figures={block.total} sign={block.sign} columnCount={columnCount} paddingLeft={nested ? "1rem" : undefined} /> : null}
+      {open && totalShown ? <TotalRow label={block.totalLabel ?? `Total for ${block.label}`} figures={block.total} sign={block.sign} columnCount={columnCount} paddingLeft={padding.total} /> : null}
     </>
   );
 }
@@ -273,6 +300,7 @@ export function blocksWithChange(blocks: readonly ReportBlock[], include: boolea
   const extraWithChange = (extra: ExtraRow): ExtraRow => ({ ...extra, figures: figuresWithChange(extra.figures, include) });
   const sectionWithChange = (block: SectionBlock): SectionBlock => ({
     ...block,
+    groups: block.groups?.map(sectionWithChange),
     nodes: nodesWithChange(block.nodes, include),
     extraRows: block.extraRows?.map(extraWithChange),
     total: figuresWithChange(block.total, include)

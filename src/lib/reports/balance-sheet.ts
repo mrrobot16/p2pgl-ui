@@ -1,5 +1,6 @@
 import type { BalanceSheetQuery } from "@/graphql/generated/ledger/balance-sheet";
 import { addAmounts, type Amount } from "@/lib/money/amounts";
+import { groupedSection, type AccountTypes, type GroupedSection, type GroupLayout } from "@/lib/reports/account-groups";
 import { linesFromColumns, statementSection, type AccountFigures, type ReportSection } from "@/lib/reports/account-tree";
 
 /**
@@ -19,9 +20,37 @@ export const RETAINED_EARNINGS_ACCOUNT = "Equity:Retained-Earnings";
 
 const COMPUTED_EQUITY: ReadonlySet<string> = new Set([NET_INCOME_ACCOUNT, RETAINED_EARNINGS_ACCOUNT]);
 
+/** QuickBooks' groups (docs/parity/report-sections.md). */
+const ASSET_GROUPS: readonly GroupLayout[] = [
+  {
+    key: "current-assets",
+    label: "Current Assets",
+    groups: [
+      { type: "bank", label: "Bank Accounts" },
+      { type: "accounts-receivable", label: "Accounts Receivable" },
+      { type: "other-current-asset", label: "Other Current Assets" }
+    ]
+  },
+  { type: "fixed-asset", label: "Fixed Assets" },
+  { type: "other-asset", label: "Other Assets" }
+];
+
+const LIABILITY_GROUPS: readonly GroupLayout[] = [
+  {
+    key: "current-liabilities",
+    label: "Current Liabilities",
+    groups: [
+      { type: "accounts-payable", label: "Accounts Payable" },
+      { type: "credit-card", label: "Credit Cards" },
+      { type: "other-current-liability", label: "Other Current Liabilities" }
+    ]
+  },
+  { type: "long-term-liability", label: "Long Term Liabilities" }
+];
+
 export type BalanceSheetReport = {
-  assets: ReportSection;
-  liabilities: ReportSection;
+  assets: GroupedSection;
+  liabilities: GroupedSection;
   /** Equity's accounts, without the Retained Earnings and Net Income rows. */
   equity: ReportSection;
   /** gl-node's `Equity:Retained-Earnings` figures, per column; empty without a fiscal year start or before a year closes. */
@@ -42,20 +71,18 @@ function withoutComputedLines(figures: readonly AccountFigures[]): AccountFigure
 /**
  * gl-node's balance sheets, one per column (each as of its own date), as
  * the screen's sections. Every total in a column adds up rows of that
- * column's answer.
+ * column's answer. `types` put the accounts in their groups.
  */
-export function balanceSheetReport(columns: BalanceSheetQuery["balanceSheets"]): BalanceSheetReport {
+export function balanceSheetReport(columns: BalanceSheetQuery["balanceSheets"], types: AccountTypes): BalanceSheetReport {
   const columnCount = columns.length;
-  const section = (root: string, pick: (column: BalanceSheetQuery["balanceSheets"][number]) => readonly AccountFigures[]) =>
-    statementSection(root, linesFromColumns(columns.map(pick)), columnCount);
-  const liabilities = section("Liabilities", (column) => column.liabilities);
-  const equity = section("Equity", (column) => withoutComputedLines(column.equity));
+  const liabilities = groupedSection("Liabilities", linesFromColumns(columns.map((column) => column.liabilities)), columnCount, LIABILITY_GROUPS, types);
+  const equity = statementSection("Equity", linesFromColumns(columns.map((column) => withoutComputedLines(column.equity))), columnCount);
   const computedLine = (account: string) => columns.map((column) => column.equity.filter((entry) => entry.account === account).flatMap((entry) => entry.balances));
   const retainedEarnings = computedLine(RETAINED_EARNINGS_ACCOUNT);
   const netIncome = computedLine(NET_INCOME_ACCOUNT);
   const totalEquity = netIncome.map((figures, index) => addAmounts(equity.total[index], retainedEarnings[index], figures));
   return {
-    assets: section("Assets", (column) => column.assets),
+    assets: groupedSection("Assets", linesFromColumns(columns.map((column) => column.assets)), columnCount, ASSET_GROUPS, types),
     liabilities,
     equity,
     retainedEarnings,

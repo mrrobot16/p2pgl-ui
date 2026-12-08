@@ -11,7 +11,6 @@ import { ReportTable, blockKeys, type SectionBlock } from "@/components/reports/
 import { TrialBalanceDocument } from "@/graphql/generated/ledger/trial-balance";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
-import { parentNames } from "@/lib/reports/account-tree";
 import { isIsoDate, todayIsoDate } from "@/lib/reports/dates";
 import { trialBalanceReport } from "@/lib/reports/trial-balance";
 import { useCollapsedNames } from "@/lib/reports/use-collapsed-names";
@@ -50,7 +49,7 @@ function TrialBalanceContent() {
       dateLine={`As of ${report?.at ?? asOf}`}
       receivedAt={answer.receivedAt}
       updating={answer.loading && report !== null}
-      treeControls={{ onExpandAll: collapsed.expandAll, onCollapseAll: () => collapsed.collapse([...blockKeys(blocks), ...blocks.flatMap((block) => parentNames(block.nodes))]) }}
+      treeControls={{ onExpandAll: collapsed.expandAll, onCollapseAll: () => collapsed.collapse(blockKeys(blocks)) }}
       filters={<DateFilterField label="As of" value={asOf} onCommit={(date) => date && replaceReportQuery(PATH, date === todayIsoDate() ? "" : `asOf=${date}`)} />}
     >
       <ReportBody columnCount={COLUMN_LABELS.length} answer={answer} nodeUrl={active?.nodeUrl ?? ""} roundedNote={report !== null && !report.showAddedTotals ? "The node rounded some figures once, so the section totals are left out: adding rounded figures up could be off. The bottom totals are the node's own." : null}>

@@ -63,6 +63,7 @@ test("a year's report: one table, each account's lines then Total for it, the se
     ["Total for Consulting", "$300.00"],
     ["Total for Services", "$300.00"],
     ["Total for Income", "$550.50"],
+    ["Gross Profit", "$550.50"],
     ["Expenses"],
     ["Office"],
     ["Rent"],
@@ -190,7 +191,7 @@ test("on 10,000 entries, all dates: as many lines as fit in the first request, t
   const first = requests.filter((request) => request.query.includes("query PlDetail("));
   const more = requests.filter((request) => request.query.includes("query PlDetailMore("));
   // gl-node takes the first request's two pages at the most their weight allows (it refuses one over it whole).
-  expect(first.map((request) => request.variables.limit)).toEqual([8500]);
+  expect(first.map((request) => request.variables.limit)).toEqual([7300]);
   // The books' income passes it over all dates: its next lines, in one more request.
-  expect(more.map((request) => [request.variables.account, request.variables.offset])).toEqual([["Income", 8500]]);
+  expect(more.map((request) => [request.variables.account, request.variables.offset])).toEqual([["Income", 7300]]);
 });

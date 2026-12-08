@@ -12,7 +12,9 @@ import { ReportTable, blocksWithChange, blockKeys, findSectionBlock, type Report
 import { ProfitAndLossDocument } from "@/graphql/generated/ledger/profit-and-loss";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
-import { parentNames } from "@/lib/reports/account-tree";
+import { accountTypes } from "@/lib/reports/account-groups";
+import type { Amounts } from "@/lib/money/amounts";
+import type { ProfitAndLossSectionKey } from "@/lib/reports/profit-and-loss-sections";
 import { profitAndLossReport, type ProfitAndLossReport } from "@/lib/reports/profit-and-loss";
 import { profitAndLossColumns, readStatementFilters, statementQuery } from "@/lib/reports/statement-columns";
 import { CHANGE_COLUMN_LABELS } from "@/lib/reports/change-columns";
@@ -24,19 +26,29 @@ const ReportDrillDown = dynamic(() => import("@/components/reports/report-drill-
 const PATH = "/app/reports/profit-loss";
 
 /**
- * The statement's layout, as the old app's and QuickBooks': Income, *Gross
- * Profit*, Expenses, *Net Operating Income*, *Net Income*. With no Cost of
- * Goods Sold or Other Income yet, Gross Profit is Total for Income (added
- * up here) and both net rows are gl-node's `net`. Income is stored
- * negative and shown positive.
+ * QuickBooks' layout (docs/parity/report-sections.md): Income, Cost of
+ * Goods Sold, *Gross Profit*, Expenses, *Net Operating Income*, Other
+ * Income, Other Expenses, *Net Other Income*, *Net Income*. Net Income is
+ * gl-node's `net`, and so is Net Operating Income with no other income or
+ * expenses; the other rows are added up here.
  */
 function profitAndLossBlocks(report: ProfitAndLossReport): ReportBlock[] {
+  const section = (key: ProfitAndLossSectionKey): ReportBlock[] => {
+    const found = report.sections.get(key);
+    return found ? [{ kind: "section", key, label: found.label, nodes: found.nodes, total: found.total, sign: found.sign }] : [];
+  };
+  const line = (key: string, label: string, figures: readonly Amounts[], fromNode: boolean): ReportBlock => ({ kind: "line", key, label, figures, sign: 1, fromNode });
+  const { netOtherIncome } = report;
   return [
-    { kind: "section", key: "Income", label: "Income", nodes: report.income.nodes, total: report.income.total, sign: -1 },
-    { kind: "line", key: "gross-profit", label: "Gross Profit", figures: report.income.total, sign: -1, fromNode: false },
-    { kind: "section", key: "Expenses", label: "Expenses", nodes: report.expenses.nodes, total: report.expenses.total, sign: 1 },
-    { kind: "line", key: "net-operating-income", label: "Net Operating Income", figures: report.net, sign: 1, fromNode: true },
-    { kind: "line", key: "net-income", label: "Net Income", figures: report.net, sign: 1, fromNode: true }
+    ...section("income"),
+    ...section("cost-of-goods-sold"),
+    line("gross-profit", "Gross Profit", report.grossProfit, false),
+    ...section("expenses"),
+    netOtherIncome ? line("net-operating-income", "Net Operating Income", report.netOperatingIncome, false) : line("net-operating-income", "Net Operating Income", report.net, true),
+    ...section("other-income"),
+    ...section("other-expense"),
+    ...(netOtherIncome ? [line("net-other-income", "Net Other Income", netOtherIncome, false)] : []),
+    line("net-income", "Net Income", report.net, true)
   ];
 }
 
@@ -62,14 +74,13 @@ function ProfitAndLossContent() {
   const { columns, labels: answerLabels, dateLine, compared, limitNote } = shown;
   // A comparison is followed by its change columns, from the two answers of one response.
   const columnLabels = compared ? [...answerLabels, ...CHANGE_COLUMN_LABELS] : answerLabels;
-  const report = answer.data ? profitAndLossReport(answer.data.incomeStatements) : null;
+  const report = answer.data ? profitAndLossReport(answer.data.incomeStatements, accountTypes(answer.data.accounts)) : null;
   const statementBlocks = report ? profitAndLossBlocks(report) : [];
   const blocks = report && compared ? blocksWithChange(statementBlocks, report.showAddedTotals) : statementBlocks;
   const collapsed = useCollapsedNames();
   // The section drilled into, and the filters it was opened under: a new filter shows the summary again.
   const [drill, setDrill] = useState<{ query: string; sectionKey: string; columnIndex: number } | null>(null);
   const drilled = drill !== null && drill.query === query && shown.query === query && report !== null ? findSectionBlock(blocks, drill.sectionKey) : null;
-  const accountParents = report ? [report.income, report.expenses].flatMap((section) => parentNames(section.nodes)) : [];
 
   return (
     <ReportFrame
@@ -81,7 +92,7 @@ function ProfitAndLossContent() {
       receivedAt={answer.receivedAt}
       updating={answer.loading && report !== null}
       columnCount={drilled === null ? columnLabels.length : 1}
-      treeControls={drilled !== null ? null : { onExpandAll: collapsed.expandAll, onCollapseAll: () => collapsed.collapse([...blockKeys(blocks), ...accountParents]) }}
+      treeControls={drilled !== null ? null : { onExpandAll: collapsed.expandAll, onCollapseAll: () => collapsed.collapse(blockKeys(blocks)) }}
       filters={<StatementFilterFields filters={filters} onChange={(next) => replaceReportQuery(PATH, statementQuery(next))} />}
     >
       <ReportBody
