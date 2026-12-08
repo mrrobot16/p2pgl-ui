@@ -142,7 +142,7 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       Assets*
 - [ ] Inside Assets, *Current Assets* › *Bank Accounts* with its total,
       other current assets, *Total for Current Assets*, then *Fixed Assets*
-      with its total: **waiting:** account categories (011 unit 3); until
+      with its total: `docs/parity/report-sections.md` (2026-12-08); until
       then every asset is one list under Assets
 - [x] *Liabilities and Equity* section with nested *Liabilities* (total)
       and *Equity* (rows, *Net Income* row, *Total for Equity*), then
@@ -180,7 +180,7 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       old app (no Cost of Goods Sold or Other Income categories yet),
       *Gross Profit* is *Total for Income* and *Net Operating Income* is
       `net`; Cost of Goods Sold and Other Income/Expense sections:
-      **waiting:** account categories (011 unit 3)
+      `docs/parity/report-sections.md` (2026-12-08)
 - [x] From `incomeStatement(from, to)`; an open end asks from
       `0001-01-01` or to `9999-12-31`, so *All dates* takes in everything
       in the books (gl-node takes both)
