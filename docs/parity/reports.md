@@ -252,6 +252,35 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       **left out** (inert in the old app)
 - [x] Columnar display wins over compare when both are set
 
+## Columns from one request (gl-node 0.9.0)
+
+Decided with the maintainer, 2026-12-07 (`docs/api-gaps.md` items 12 and
+7). It replaces, above, the requests of at most seven reports and the
+limit of 60 columns.
+
+- [ ] The Profit and Loss asks `incomeStatements`, and the Balance Sheet
+      `balanceSheets`, once for every column, *Total only* and *Compare to*
+      included: one request, and every column from one state of the books
+- [ ] The Profit and Loss's *Total* is the whole range as one more period,
+      never the columns added up
+- [ ] At most 119 period columns (the old app's 60 before), then *Total*:
+      gl-node takes 120 periods. The Balance Sheet, with no *Total*, has
+      the same limit
+- [ ] A range that needs more shows the first 119 under a note (before, the
+      columns stopped at 60 without a word while *Total* covered the whole
+      range). Profit and Loss: *Showing the first 119 of 157 weeks. Total
+      covers the whole range. Choose a shorter period to see every week.*
+      The Balance Sheet's leaves out the sentence about Total. The unit is
+      the one chosen: weeks, months, quarters, years
+- [ ] Unchanged: the figures, headings, drill-down, change columns, the
+      rounded figures' rule and the addresses
+- [ ] A node before 0.9.0 gets no message of its own: every node moves to
+      0.9.0 before this is deployed
+- [ ] Custom period and the % calculations stay **left out**
+- [ ] Proof. bun test: the request, 119 and 120 columns, the note.
+      Playwright: fourteen columns in one request, a comparison in one, the
+      note. Both pages within 250 KB
+
 ## Drill-down (P&L and Balance Sheet)
 
 - [x] Clicking an account's own figure opens the section's detail inside
