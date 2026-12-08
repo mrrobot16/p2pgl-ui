@@ -376,6 +376,18 @@ On gl-node 0.8.0 (`docs/api-gaps.md`, *Shipped in 0.8.0*), out on
     end of a full run, so P&L Detail's and the timeout's tests use keys
     of their own on it.
 
+On gl-node 0.9.0 (`docs/api-gaps.md`, *Shipped in 0.9.0*), out on
+2026-12-07:
+
+20. **Moving to 0.9.0.** The published `v0.9.0` binary (`a81295e`, its
+    checksum verified); the client regenerated from the tag's schema;
+    every check and test on it. *Done (2026-12-07):* only the bank
+    inbox's input types changed (a booking takes `account` or `lines`);
+    lint, typecheck, the 338 unit tests, build and budget pass, and so do
+    the app's 153 end-to-end tests and the 22 large-books and budget
+    tests. The kit project wasn't run (port 3000's dev server was up). No
+    screen uses 0.9.0's additions yet: each gets its checklist first.
+
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in
 `docs/api-gaps.md` as **blocked: needs endpoint X**, or as **needs a

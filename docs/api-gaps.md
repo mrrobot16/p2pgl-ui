@@ -1,7 +1,6 @@
 # What the UI needs and gl-node lacks
 
-Status: 2026-12-06, after gl-node 0.8.0, with 0.9.0's first units built
-but not yet released (first written 2026-11-24). For the
+Status: 2026-12-07, after gl-node 0.9.0 (first written 2026-11-24). For the
 session that builds gl-node's API (openledger-v2 entry 011 and after). Each
 line names the screen that waits for it; the screen shows nothing in its
 place until it exists.
@@ -57,14 +56,14 @@ decision on how it works on an append-only ledger.
 
 ## Blocked: needs an endpoint
 
-In the order the UI would like them (2026-12-06, after 0.8.0). Each item
-keeps its number, so earlier notes still point at it.
+In the order the UI would like them (2026-12-06). Each item keeps its
+number, so earlier notes still point at it; one that has shipped says so.
 
-**The node's next units** (gl-node session, 2026-12-06): 12 and 7, and
-the statement of cash flows (22), are built for 0.9.0, not yet released;
-next in 0.9.0, 4 (splitting a bank transaction), then ledger-file
-downloads; 15 is planned for 0.10.0. The UI builds on none of it until
-0.9.0's tag. 0.8.0 shipped 21 and 20 (*Shipped in 0.8.0*), and changed `/health`: without a key it
+**The node's next units** (gl-node session, 2026-12-07), for 0.10.0: 15,
+grouping reports by metadata, adding entries from a file, and importing a
+QuickBooks Online chart of accounts. The UI builds on none of it until
+0.10.0's tag. 0.9.0 shipped 12 and 7, 22, 4 and the `.bean` download
+(*Shipped in 0.9.0*). 0.8.0 shipped 21 and 20 (*Shipped in 0.8.0*), and changed `/health`: without a key it
 answers `{"status":"ok","version":"…"}` on every node, loopback
 included (a node can leave the version out, `http.healthShowsVersion:
 false`); with a valid key, everything (heads, peers, version, and new
@@ -148,8 +147,7 @@ answers, and Node status reads the node's health through GraphQL.
   change columns are built (step 13). Still wanted: the periods unit, for
   a column per period in one field. *Next:* after 21 and 20 (gl-node
   session, 2026-12-02).
-  *Built, ships in 0.9.0 (not yet released)* (gl-node session,
-  2026-12-06; unit 12, `da4bbd1`): `input PeriodInput { from: Date!, to:
+  *Shipped in 0.9.0*, as built (gl-node session, 2026-12-06; unit 12): `input PeriodInput { from: Date!, to:
   Date! }` (both days included); `incomeStatements(periods:
   [PeriodInput!]!): [IncomeStatement!]!` and `balanceSheets(dates:
   [Date!]!): [BalanceSheet!]!`. Each element is what `incomeStatement` or
@@ -167,8 +165,21 @@ answers, and Node status reads the node's health through GraphQL.
   against several accounts with their own amounts and memos.
   `ClassifyInput` takes one account. Wanted: `ClassifyInput` with lines
   (`account`, `amount`, `narration`, and 0.6.0's line `metadata`) that
-  must add up to the bank amount. *Next (gl-node session, 2026-12-06):*
-  in 0.9.0, after 12 and 7 and the statement of cash flows.
+  must add up to the bank amount. *Shipped in 0.9.0* (gl-node session,
+  2026-12-07; unit 4b): `ClassifyInput` takes `lines: [SplitLineInput!]`
+  in place of `account`, exactly one of the two; `SplitLineInput {
+  account, amount, metadata }`. Amounts are in the bank's sign, as the
+  inbox shows them (money out negative), and add up exactly to the bank
+  amount. 1 to 100 lines, none zero or on the bank's own account; a line
+  may have the opposite sign, and an account may appear twice. A split
+  that breaks these rules gets `INVALID_INPUT` and books nothing. A line
+  has no narration of its own: its memo is metadata (`ui-memo`).
+  `BankBooking.notOpen: [AccountOpening!]!` (`account`, `openedOn`) comes
+  with it, for one-account bookings too: with `ACCOUNT_NOT_OPEN`, every
+  account not open on the transaction's date, the bank's own first. With
+  an `openedOn`, `openAccountEarlier`; with null (never opened),
+  `openAccount`; then the booking again. Other refusals keep their codes
+  and leave it empty.
 - **15. Where each peer is.** `Peer { id }` only, so Node status can't say
   which server a peer is (asked by the maintainer, 2026-11-29). Wanted:
   the web address of its API when it serves one (a node could advertise
@@ -176,8 +187,8 @@ answers, and Node status reads the node's health through GraphQL.
   it was last heard from. *Planned (gl-node session, 2026-12-06):* for
   0.10.0.
 - **22. The statement of cash flows.** A new report, QuickBooks' (the old
-  app had none). *Built, ships in 0.9.0 (not yet released)* (gl-node
-  session, 2026-12-06; unit 12b, its commit to follow):
+  app had none). *Shipped in 0.9.0*, as built (gl-node session,
+  2026-12-06; unit 12b):
   `cashFlowStatements(periods: [PeriodInput!]!): [CashFlowStatement!]!`,
   each with `from`, `to`, `netIncome` (the income statement's `net`),
   `operating`, `investing`, `financing` and `cash` (a row per account,
@@ -210,8 +221,8 @@ answers, and Node status reads the node's health through GraphQL.
   mapped account with no `ui-type` differently; a closing entry booked to
   a real `Equity:Retained-Earnings` or `Equity:Net-Income` shows as
   financing (`ui-cash-flow: operating` on it fixes that). No screen is
-  planned yet: a report checklist, and a way to set an account's
-  `ui-cash-flow`, wait for 0.9.0's tag.
+  planned yet: it needs a report checklist, and a way to set an account's
+  `ui-cash-flow`.
 
 Later units, already in gl-node's plan:
 
@@ -220,6 +231,28 @@ Later units, already in gl-node's plan:
 | Corrections | Bank transactions' Undo on posted rows; chart of accounts' Edit, Make inactive by correction | 014 |
 | Store: vendors, customers, products, attachments | Bank transactions' From/To picker, Product/Service, attachments; the More apps flyout | 015 |
 | Bank rules and suggestions | Bank transactions' Create rule and category suggestions | 011 bank feed |
+
+## Shipped in 0.9.0
+
+Tagged `v0.9.0` on `a81295e` and published with its binaries (gl-node
+session, 2026-12-07). It carries 12 and 7 (`incomeStatements`,
+`balanceSheets`), 22 (`cashFlowStatements`), 4 (a split's `lines`, and
+`notOpen`), each described at its item above, and a download of the books.
+`node-schema.graphql` is unchanged, and nothing used from 0.8.0 breaks.
+
+- **A request holds at most two** of `incomeStatements`, `balanceSheets`
+  and `cashFlowStatements`, with nothing heavy beside them.
+- **The books as a Beancount file:** `GET /ledgers/<name>/ledger.bean`
+  with `X-Api-Key`, any key the company accepts, read keys included. A
+  plain link can't send the key, so the UI uses `fetch` and a blob, and
+  names the file itself (`<name>.bean`: a cross-origin page can't read
+  `Content-Disposition`). The default company's is
+  `/ledgers/default/ledger.bean`; the installer's proxy doesn't forward
+  `/ledger.bean`. It's a clean copy for accountants and Beancount tools,
+  not a backup.
+
+No screen uses any of it yet. The UI's client is generated from the schema
+at the tag (`docs/plan.md`, step 20).
 
 ## Shipped in 0.8.0
 
