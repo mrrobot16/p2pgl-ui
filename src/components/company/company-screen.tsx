@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
+import { ExportDataCard } from "@/components/company/export-data-card";
 import { FiscalYearPanel } from "@/components/company/fiscal-year-panel";
+import { InfoRow } from "@/components/company/info-row";
 import { Button } from "@/components/ui/button";
 import { InputField } from "@/components/ui/input-field";
 import { SidePanel } from "@/components/ui/side-panel";
@@ -18,18 +20,6 @@ import { rememberKeyHolder, useCompanies } from "@/lib/companies/use-companies";
 import { useAllows } from "@/lib/companies/use-key-holder";
 import { GlNodeError } from "@/lib/gl-node/client";
 import { sendLedgerRequests, useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
-
-const ROW = "grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto] items-center gap-4 border-t border-[var(--color-divider-tertiary)] px-6 py-5";
-
-function InfoRow({ label, children, action }: { label: string; children: ReactNode; action?: ReactNode }) {
-  return (
-    <div className={ROW}>
-      <dt className="text-sm font-semibold text-[var(--color-text-global)]">{label}</dt>
-      <dd className="min-w-0 break-words text-sm text-[var(--color-text-primary)]">{children}</dd>
-      <div className="justify-self-end">{action}</div>
-    </div>
-  );
-}
 
 /** *Edit*: the side panel that sets the Company name (`setLabel`). */
 function NamePanel({ current, onClose, onSaved }: { current: string; onClose: () => void; onSaved: (label: string) => void }) {
@@ -89,8 +79,9 @@ function NamePanel({ current, onClose, onSaved }: { current: string; onClose: ()
 /**
  * Settings › Company (docs/parity/company-label.md), as QuickBooks'
  * Settings › Company: a *Company info* card with the Company name, which
- * an admin edits, and the Company ID. One request: `me`, so a name set on
- * another browser or server shows, and is kept here too.
+ * an admin edits, and the Company ID; then *Export data*. One request:
+ * `me`, so a name set on another browser or server shows, and is kept
+ * here too.
  */
 export function CompanyScreen() {
   const { active } = useCompanies();
@@ -172,6 +163,7 @@ export function CompanyScreen() {
           </InfoRow>
         </dl>
       </section>
+      <ExportDataCard />
       {editing === "name" ? <NamePanel current={label ?? ""} onClose={() => setEditing(null)} onSaved={saved} /> : null}
       {editing === "fiscal-year" ? (
         <FiscalYearPanel

@@ -267,8 +267,7 @@ session, 2026-12-07). It carries 12 and 7 (`incomeStatements`,
   `/ledger.bean`. It's a clean copy for accountants and Beancount tools,
   not a backup. Its checklist: `docs/parity/export-data.md`.
 
-Everything but the download is in use (`docs/plan.md`, steps 21, 23 and
-25). The UI's client is generated from the schema at the tag (step 20).
+All of it is in use (`docs/plan.md`, steps 21, 23, 25 and 26). The UI's client is generated from the schema at the tag (step 20).
 
 ## Shipped in 0.8.0
 

@@ -412,6 +412,10 @@ On gl-node 0.9.0 (`docs/api-gaps.md`, *Shipped in 0.9.0*), out on
     a figure opens its entries, and Net Income the Profit and Loss; *Cash
     flow section* in the account panels moves an account to another
     section.
+26. **Downloading the books as a `.bean` file** (gl-node 0.9.0's
+    `/ledgers/<name>/ledger.bean`; `docs/parity/export-data.md`). *Built
+    (2026-12-08):* an *Export data* card in Settings › Company, for every
+    key, with *Copy* and *Download*.
 
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in
@@ -428,7 +432,7 @@ Not in gl-node 0.6.0, so not built or faked: live updates
 refresh after an action, or poll slowly), editing,
 voiding or deleting transactions, and the store areas (vendors,
 customers, invoices, bills, reconciliation, recurring, receipts, `.bean`
-upload and download). When a step is blocked by one of these, it goes in
+upload). When a step is blocked by one of these, it goes in
 `docs/api-gaps.md`; that list sets the order of the next node releases.
 
 ## Performance
