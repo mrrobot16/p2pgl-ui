@@ -421,6 +421,9 @@ On gl-node 0.9.0 (`docs/api-gaps.md`, *Shipped in 0.9.0*), out on
     Sheet's current, fixed and other assets and its liabilities' groups;
     Cost of Goods Sold, Other Income and Other Expenses on the Profit and
     Loss and P&L Detail. Accounts with no type stay where they were.
+28. **Home** (`docs/parity/home.md`): the greeting, shortcuts, *Create
+    actions* and *Business at a glance*, each part shown, hidden or moved
+    with *Customize*. Checklist decided 2026-12-08.
 
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in

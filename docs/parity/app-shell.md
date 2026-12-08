@@ -66,8 +66,8 @@ screen shows yet, on the development-only UI kit page `/dev/ui-kit`
       focus went back to the icon. Shown once it has a page (**steps 5
       and 6**)
 - [x] Accounting stays active on its pages and on pages under them
-- [ ] Home: **waiting:** its dashboard (the register, the entry forms).
-      Hidden until then; the logo and `/` open Bank Transactions instead
+- [ ] Home: `docs/parity/home.md` (checklist 2026-12-08). Hidden until
+      it's built; the logo and `/` open Bank Transactions instead
       (plan question 2, answered; `/` becomes that redirect in **step 6**).
       Owed: Home comes back with its greeting, create actions and metrics,
       and the logo goes home again

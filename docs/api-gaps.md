@@ -256,6 +256,13 @@ answers, and Node status reads the node's health through GraphQL.
   `option "title"`, the Company name, or its ID. The UI saves the file as
   it's sent, so it isn't added there. *Request written for the gl-node
   session; no answer yet.*
+- **25. A person's screen settings, outside the ledger** (the maintainer,
+  2026-12-08, for Home: saved in the browser and on the server, with no
+  record in the ledger file). `writeRecord` is the only place 0.9.0 has,
+  and it writes to the ledger. Wanted, in the store (015): a small value
+  per person and company, read and replaced by that person with any key, a
+  read key included, and synced between the company's servers. Until then
+  Home keeps its settings in the browser (`docs/parity/home.md`).
 
 Later units, already in gl-node's plan:
 
