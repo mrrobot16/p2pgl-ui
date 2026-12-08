@@ -223,12 +223,28 @@ answers, and Node status reads the node's health through GraphQL.
   financing (`ui-cash-flow: operating` on it fixes that). No screen is
   planned yet: it needs a report checklist, and a way to set an account's
   `ui-cash-flow`.
+- **23. Editing and deleting a transaction** (entry 014's first part;
+  asked by the maintainer, 2026-12-07, to come ahead of more reports). To
+  the person it's an edit or a delete, as in QuickBooks; in the books, a
+  reversal, plus a replacement for an edit, seen only in the history.
+  Wanted: edit and delete calls, the reversal and its replacement one
+  atomic change; one id for an entry's whole life (bank bookings have no
+  `ui-id`); `journal`, `journalPage`, `register` and the bank feed's
+  entries giving only the current version unless asked for all, totals and
+  running balances too; the reversal on the date of the version it
+  reverses; an entry's versions on request, with who and when; a change
+  made from an old version refused, and two nodes' changes settled the
+  same way everywhere. For a bank transaction: an edit keeps it posted
+  (the bank's own line can't change), and a delete or *Undo* puts it back
+  in the inbox, its `^plaid-` link no longer `ALREADY_BOOKED`. Void, a
+  batch with one undo, cleared marks and reconciliation come later.
+  *Request written for the gl-node session; no answer yet.*
 
 Later units, already in gl-node's plan:
 
 | Need | Screens waiting | Unit |
 |---|---|---|
-| Corrections | Bank transactions' Undo on posted rows; chart of accounts' Edit, Make inactive by correction | 014 |
+| Corrections | Editing and deleting transactions; Bank transactions' Undo on posted rows; chart of accounts' Edit, Make inactive by correction | 014 (item 23) |
 | Store: vendors, customers, products, attachments | Bank transactions' From/To picker, Product/Service, attachments; the More apps flyout | 015 |
 | Bank rules and suggestions | Bank transactions' Create rule and category suggestions | 011 bank feed |
 
