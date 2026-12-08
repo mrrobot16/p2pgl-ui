@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { createCompanyOnNode, grantKey, seedCompanies, type TestCompany } from "@tests/e2e/companies";
 import { LARGE_ENTRY_COUNT, seededCompany } from "@tests/e2e/seeded-books";
 
-// The register (docs/parity/register.md), read-only: from the chart's View
+// The register (docs/parity/register.md): from the chart's View
 // register, a bank's and a card's lines newest first with their running
 // balance, dates, pages, a row's entry, an address naming no account.
 
@@ -83,13 +83,13 @@ test("View register on the chart opens a bank's register: its lines newest first
   await expect(page.getByRole("group", { name: "Ending Balance" })).toContainText("$560.00");
 
   const table = await waitForRows(page);
-  expect(await table.locator("thead th").allInnerTexts()).toEqual(["DATE", "REF NO.", "PAYEE", "MEMO", "PAYMENT", "DEPOSIT", "BALANCE", "", "Account", ""]);
+  expect(await table.locator("thead th").allInnerTexts()).toEqual(["DATE", "REF NO.", "PAYEE", "MEMO", "PAYMENT", "DEPOSIT", "BALANCE", "", "Type", "Account", ""]);
   expect(await rowTexts(table)).toEqual([
-    ["06/01/2026Needs review", "-Split-", "Landlord", "Rent and supplies", "$510.00", "", "$560.00"],
-    ["05/01/2026", "Liabilities › Visa", "Visa", "Card payment", "$20.00", "", "$1,070.00"],
-    ["04/01/2026", "Expenses › Office", "Shop", "Paper", "$30.00", "", "$1,090.00"],
-    ["03/01/2026", "Income › Sales", "Customer", "Sale", "", "$120.00", "$1,120.00"],
-    ["01/02/2026", "Equity › Opening-Balances", "Owner", "Opening", "", "$1,000.00", "$1,000.00"]
+    ["06/01/2026Needs review", "", "Landlord -Split-", "Rent and supplies", "$510.00", "", "$560.00"],
+    ["05/01/2026", "", "Visa Liabilities › Visa", "Card payment", "$20.00", "", "$1,070.00"],
+    ["04/01/2026", "", "Shop Expenses › Office", "Paper", "$30.00", "", "$1,090.00"],
+    ["03/01/2026", "", "Customer Income › Sales", "Sale", "", "$120.00", "$1,120.00"],
+    ["01/02/2026", "", "Owner Equity › Opening-Balances", "Opening", "", "$1,000.00", "$1,000.00"]
   ]);
   // The old app's pager, with gl-node's count of the lines.
   await expect(page.getByRole("navigation", { name: "Pages" })).toHaveText(/^Go to:\s*1\s*of 1.*1-5 of 5/);
@@ -108,8 +108,8 @@ test("a credit card's register: Charge and Payment, what's owed shown positive; 
   const table = await waitForRows(page);
   expect((await table.locator("thead tr").first().locator("th").allInnerTexts()).slice(4, 6)).toEqual(["CHARGE", "PAYMENT"]);
   expect(await rowTexts(table)).toEqual([
-    ["05/01/2026", "Assets › Bank › Checking", "Visa", "Card payment", "", "$20.00", "$20.25"],
-    ["04/10/2026", "Expenses › Office", "Cafe", "Lunch on the card", "$40.25", "", "$40.25"]
+    ["05/01/2026", "", "Visa Assets › Bank › Checking", "Card payment", "", "$20.00", "$20.25"],
+    ["04/10/2026", "", "Cafe Expenses › Office", "Lunch on the card", "$40.25", "", "$40.25"]
   ]);
 
   await page.getByLabel("Dates").selectOption("custom");
@@ -172,6 +172,9 @@ test("an address naming no register asks for an account; a read key sees registe
   await selector.fill("Visa");
   await page.getByRole("option", { name: "Liabilities › Visa", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Credit Card Register" })).toBeVisible();
+  // Entering transactions takes a write key.
+  await waitForRows(page);
+  await expect(page.getByRole("button", { name: "Add expense" })).toHaveCount(0);
 
   await page.goto("/app/chart-of-accounts");
   await expect(page.getByRole("link", { name: "View register, Checking" })).toBeVisible();

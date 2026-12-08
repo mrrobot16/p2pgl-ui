@@ -1,13 +1,16 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, type ReactNode } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 
 import { RegisterPager } from "@/components/register/register-pager";
 import { PeriodFilters, replaceReportQuery } from "@/components/reports/report-filters";
-import { TransactionDialog } from "@/components/transactions/transaction-dialog";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { Select } from "@/components/ui/select";
 import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,6 +18,7 @@ import { RetryButton } from "@/components/ui/retry-button";
 import { RegisterAccountsDocument, RegisterDocument, type RegisterQuery } from "@/graphql/generated/ledger/register";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
+import { useAllows } from "@/lib/companies/use-key-holder";
 import { useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
 import { formatAmount } from "@/lib/money/format-amount";
 import { formatShortDate } from "@/lib/reports/dates";
@@ -31,8 +35,13 @@ import {
   registerTitle,
   shownBalance
 } from "@/lib/register/register";
+import { addLabel, entryTypeLabel, registerEntryTypes, shownEntryType, type RegisterEntryType } from "@/lib/register/entry-types";
 import { entryReference } from "@/lib/transactions/entry-metadata";
 import { accountTitle, otherAccountCell } from "@/lib/transactions/transaction-rows";
+
+// Loaded when a row is opened, and when *Add* is clicked.
+const TransactionDialog = dynamic(() => import("@/components/transactions/transaction-dialog").then((loaded) => loaded.TransactionDialog), { ssr: false });
+const EntryRow = dynamic(() => import("@/components/register/entry-row").then((loaded) => loaded.EntryRow), { ssr: false });
 
 const PATH = "/app/register";
 const HEADER_CELL = "relative overflow-hidden text-ellipsis whitespace-nowrap px-[10px] text-left text-xs font-semibold uppercase tracking-wide text-[var(--color-text-global)]";
@@ -82,6 +91,32 @@ function Breadcrumb({ title, banking }: { title: string; banking: boolean }) {
   );
 }
 
+/** *Add check* ▾ (docs/parity/register.md, *Entering transactions*): opens the entry row; its menu picks the type, or opens the Journal Entry form. */
+function AddTransaction({ types, onAdd }: { types: readonly RegisterEntryType[]; onAdd: (type: RegisterEntryType) => void }) {
+  const router = useRouter();
+  const [chosen, setChosen] = useState(types[0]);
+  const add = (type: RegisterEntryType) => {
+    setChosen(type);
+    onAdd(type);
+  };
+  return (
+    <div className="flex items-center">
+      <Button variant="secondary" onClick={() => add(chosen)} className="!rounded-r-none">
+        {addLabel(chosen)}
+      </Button>
+      <DropdownMenu
+        align="left"
+        items={[...types.map((type) => ({ label: entryTypeLabel(type), onSelect: () => add(type) })), { label: "Journal entry", onSelect: () => router.push("/app/journal") }]}
+        trigger={(attributes) => (
+          <Button {...attributes} variant="secondary" aria-label="More transaction types" className="!min-w-0 !rounded-l-none border-l-0 px-2">
+            <ChevronDown className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        )}
+      />
+    </div>
+  );
+}
+
 function Lines({ amounts }: { amounts: readonly { number: string; currency: string }[] }) {
   return (
     <>
@@ -117,18 +152,19 @@ function RowView({ row, accountName, onOpen }: { row: RegisterRow; accountName: 
           </Badge>
         ) : null}
       </td>
-      {/* Ref No. (the entry's ui-ref), and Account under it, as QuickBooks. */}
+      {/* Ref No. over Type, Payee over Account, as QuickBooks; the top one keeps its line when it's blank. */}
       <td className={`${CELL} text-[var(--color-text-primary)]`}>
-        {entryReference(row.entryMetadata) !== "" ? (
-          <span className="block truncate text-[var(--color-text-global)]" title={entryReference(row.entryMetadata)}>
-            {entryReference(row.entryMetadata)}
-          </span>
-        ) : null}
+        <span className="block min-h-[21px] truncate text-[var(--color-text-global)]" title={entryReference(row.entryMetadata)}>
+          {entryReference(row.entryMetadata)}
+        </span>
+        <span className="block truncate">{shownEntryType(row.entryMetadata)}</span>
+      </td>
+      <td className={`${CELL} text-[var(--color-text-primary)]`}>
+        <span className="block min-h-[21px] truncate text-[var(--color-text-global)]">{row.payee}</span>
         <span className="block truncate" title={row.otherAccounts.map(accountTitle).join(", ")}>
           {otherAccountCell(row.otherAccounts)}
         </span>
       </td>
-      <td className={`${CELL} truncate text-[var(--color-text-global)]`}>{row.payee}</td>
       <td className={`${CELL} text-[var(--color-text-primary)]`}>{row.narration}</td>
       <td className={`${CELL} text-right tabular-nums text-[var(--color-text-global)]`}>{cell.column === 0 ? formatAmount(cell.shown) : ""}</td>
       <td className={`${CELL} text-right tabular-nums text-[var(--color-text-global)]`}>{cell.column === 1 ? formatAmount(cell.shown) : ""}</td>
@@ -183,6 +219,8 @@ function AccountRegister({ accountName }: { accountName: string }) {
   const pageIndex = readPageIndex(parameters);
   const query = joinParameters(accountQuery, datesQuery, pageParameter(pageIndex));
   const openTxid = parameters.get("txid");
+  const allows = useAllows();
+  const [entering, setEntering] = useState<RegisterEntryType | null>(null);
   // Each heading's right edge resizes its column; Memo takes what's left.
   const columns = useColumnResize("register", 7, 3);
   const answer = useLedgerQuery(RegisterDocument, {
@@ -228,19 +266,23 @@ function AccountRegister({ accountName }: { accountName: string }) {
       </div>
 
       <div className="mb-4 flex flex-wrap items-end justify-between gap-5">
-        <PeriodFilters filter={filter} choices={REGISTER_PERIOD_CHOICES} label="Dates" onChange={(next) => replaceReportQuery(PATH, joinParameters(accountQuery, periodQuery(next, REGISTER_PERIOD_CHOICES)))} />
+        <div className="flex flex-wrap items-end gap-5">
+          <PeriodFilters filter={filter} choices={REGISTER_PERIOD_CHOICES} label="Dates" onChange={(next) => replaceReportQuery(PATH, joinParameters(accountQuery, periodQuery(next, REGISTER_PERIOD_CHOICES)))} />
+          {account !== null && allows("appendTransaction") ? <AddTransaction types={registerEntryTypes(account)} onAdd={setEntering} /> : null}
+        </div>
         {/* Its place is kept while there are no rows yet (hidden, out of reach), so nothing moves when they come. */}
         <div className={answer.data !== null && rows.length > 0 ? undefined : "invisible"}>
           <RegisterPager pager={pager} onPage={(next) => replaceReportQuery(PATH, joinParameters(accountQuery, datesQuery, pageParameter(next)))} />
         </div>
       </div>
 
-      <div className={`overflow-x-auto transition-opacity motion-reduce:transition-none ${answer.loading && answer.data !== null ? "opacity-60" : ""}`} aria-busy={answer.loading}>
+      {/* With the entry row open, room under it for its lists. */}
+      <div className={`overflow-x-auto transition-opacity motion-reduce:transition-none ${entering !== null ? "min-h-[30rem]" : ""} ${answer.loading && answer.data !== null ? "opacity-60" : ""}`} aria-busy={answer.loading}>
         <table style={columns.tableStyle} className={`${COLUMN_LINES} w-full min-w-[1000px] table-fixed border-collapse`}>
           <colgroup>
             <col style={columns.columnStyle(0, { width: "13%" })} />
-            <col style={columns.columnStyle(1, { width: "17%" })} />
-            <col style={columns.columnStyle(2, { width: "16%" })} />
+            <col style={columns.columnStyle(1, { width: "14%" })} />
+            <col style={columns.columnStyle(2, { width: "19%" })} />
             <col style={columns.columnStyle(3, { width: "18%" })} />
             <col style={columns.columnStyle(4, { width: "11%" })} />
             <col style={columns.columnStyle(5, { width: "11%" })} />
@@ -279,11 +321,13 @@ function AccountRegister({ accountName }: { accountName: string }) {
             </tr>
             <tr className="border-b border-[var(--color-table-divider-strong)]">
               <th className={`${HEADER_CELL} pb-2`} />
+              <th className={`${HEADER_CELL} pb-2 font-normal normal-case tracking-normal`}>Type</th>
               <th className={`${HEADER_CELL} pb-2 font-normal normal-case tracking-normal`}>Account</th>
-              <th colSpan={5} />
+              <th colSpan={4} />
             </tr>
           </thead>
           <tbody>
+            {entering !== null ? <EntryRow type={entering} account={accountName} columns={[outLabel, inLabel]} rows={rows} onSaved={answer.retry} onClose={() => setEntering(null)} /> : null}
             {answer.error !== null ? (
               <BodyMessage>
                 <span role="alert" className="flex flex-col items-center gap-3 text-[var(--color-negative)]">
@@ -322,9 +366,9 @@ function RegisterContent() {
 }
 
 /**
- * One balance sheet account's register, read-only (docs/parity/register.md):
- * its lines newest first, 100 a page, each with the balance after it, from
- * one request; a row opens its entry.
+ * One balance sheet account's register (docs/parity/register.md): its
+ * lines newest first, 100 a page, each with the balance after it, from one
+ * request; a row opens its entry, and *Add* a row to enter one in.
  */
 export function RegisterScreen() {
   // useSearchParams needs a boundary in a static export.

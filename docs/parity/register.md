@@ -58,7 +58,8 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 
 - [x] Two header rows, as the old app and QuickBooks: *Date*, *Ref No.*,
       *Payee*, *Memo*, then the two amount columns, *Balance*; under them
-      *Account* (beneath Ref No.)
+      *Account* (beneath Ref No.; since 2026-12-07,
+      *Type* there and *Account* beneath Payee)
 - [x] The amount columns by the account, as QuickBooks names them: *Payment*
       / *Deposit* for asset accounts (money out / in); *Charge* / *Payment*
       for a credit card (owed more / less); *Increase* / *Decrease* for
@@ -102,75 +103,77 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 
 ## Entering transactions
 
-Decided with the maintainer, 2026-12-07, wording approved. The old app's
+Decided with the maintainer, 2026-12-07, wording approved; built the same
+day. The old app's
 entry row (`add-transaction-form.tsx`, `action-toolbar.tsx`,
 `transaction-type-policy.ts`), on gl-node 0.9.0's `appendTransaction`.
 
 **The button**
 
-- [ ] *Add check* ▾ above the table, for a key `me` lets write
+- [x] *Add check* ▾ above the table, for a key `me` lets write
       (`appendTransaction`); a read key doesn't see it. The menu picks the
       type: *Add check*, *Add deposit*, *Add expense*, *Add transfer*,
       *Add CC credit*
-- [ ] Bank accounts: Check, Deposit, Expense, Transfer. Credit cards:
+- [x] Bank accounts: Check, Deposit, Expense, Transfer. Credit cards:
       Expense, CC credit, Transfer. Other accounts: Transfer. Each menu
-      also has *Journal entry*, which opens its form
+      also has *Journal entry*, which opens its form. An asset with no type
+      recorded (made outside the app) is offered a bank's
 - [ ] Sales receipt, Receive payment, Bill payment, Refund: **waiting:**
       the store (015)
 
 **The row**
 
-- [ ] It opens at the top of the table, dated today: *Date*, *Ref No.*
+- [x] It opens at the top of the table, dated today: *Date*, *Ref No.*
       with the type under it, *Payee* with *Account* under it, *Memo*, the
       two amounts; *Cancel* and *Save* (*Saving...*)
-- [ ] *Ref No.*: a check starts at one more than the highest check number
+- [x] *Ref No.*: a check starts at one more than the highest check number
       among the rows on screen; other types start blank. Can be changed;
       saved as `ui-ref`
-- [ ] **changed:** *Payee* suggests the payees of the rows on screen and
+- [x] **changed:** *Payee* suggests the payees of the rows on screen and
       takes any name. Choosing one fills *Account*, while it's empty, with
       the account last used for that payee
-- [ ] *Account*: every open account but this one, with *+ Add new*; for a
+- [x] *Account*: every open account but this one, with *+ Add new*; for a
       transfer, balance sheet accounts only
-- [ ] Check and Expense take the money-out column, Deposit and CC credit
+- [x] Check and Expense take the money-out column, Deposit and CC credit
       the other; the unused one is greyed. A transfer takes either
-- [ ] A currency choice only when the account takes several
-- [ ] *Split into multiple accounts* / *Use a single account instead*, not
+- [x] A currency choice only when the account takes several
+- [x] *Split into multiple accounts* / *Use a single account instead*, not
       for a transfer: lines under the row, 2 to 100, as the bank split's
       (*Add lines*, *Difference*, what's left filled in, minus lines, a
       description per line as `ui-memo`)
-- [ ] **new:** on an account a connected bank imports to: *This account
+- [x] **new:** on an account a connected bank imports to: *This account
       imports from your bank. When the bank brings this transaction in,
       exclude it there so it isn't counted twice.* None where the node
       can't say (`connectedBanks` refused)
 
 **Saving**
 
-- [ ] Errors, on *Save*: *Date is required.*, *Select an account.*, *Enter
+- [x] Errors, on *Save*: *Date is required.*, *Select an account.*, *Enter
       an amount.*, *Amounts are numbers, like 1250.50.*, *The lines must
       add up to $120.00.*; gl-node's refusals in its words, the row kept
-- [ ] An account that opens after the date: the bank inbox's dialog (*Open
+- [x] An account that opens after the date: the bank inbox's dialog (*Open
       Supplies earlier?*), one for them all, then it saves
-- [ ] The entry carries `ui-id`, `ui-type` (`check`, `deposit`, `expense`,
+- [x] The entry carries `ui-id`, `ui-type` (`check`, `deposit`, `expense`,
       `transfer`, `cc-credit`) and `ui-ref`. A retry after no answer sends
       the same `ui-id`, so it's never saved twice
-- [ ] Toast *Check saved* (*Deposit saved*, …); the register reloads.
+- [x] Toast *Check saved* (*Deposit saved*, …); the register reloads.
       **changed:** a new row is ready: the same type and date, the next
       check number, the rest blank
-- [ ] **changed:** closing a typed row asks *Discard this transaction?*:
+- [x] **changed:** closing a typed row asks *Discard this transaction?*:
       *What you typed won't be kept.*, with *Keep editing* and *Discard*
 - [ ] Editing and deleting: **waiting:** corrections (014). The row is
       built so that editing can use it
 
 **The table**
 
-- [ ] **changed:** QuickBooks' and the old app's layout: *Type* under *Ref
+- [x] **changed:** QuickBooks' and the old app's layout: *Type* under *Ref
       No.*, *Account* under *Payee* (it was under *Ref No.*). *Type* is
       blank on an entry without one, such as the bank feed's
 - [ ] *✓* (cleared) and attachments: **later**
 
 **Proof**
 
-- [ ] bun test: the types per account, which side each amount posts to,
+- [x] bun test: the types per account, which side each amount posts to,
       the next check number, a payee's last account, the checks on *Save*.
       Playwright against gl-node: each type, a split, a late account, the
       bank note, a retry saved once, a read key. Screenshots in light and

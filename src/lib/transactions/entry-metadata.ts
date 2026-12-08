@@ -26,10 +26,15 @@ export function lineMemo(metadata: readonly Metadata[] | null | undefined): stri
   return metadata?.find((entry) => entry.key === ENTRY_METADATA_KEYS.lineMemo)?.value ?? "";
 }
 
-/** A journal entry's own keys but its `ui-id`: its type, and the number when one is typed (trimmed). */
+/** A journal entry's own keys but its `ui-id`. */
 export function journalEntryMetadata(reference: string): MetadataInput[] {
+  return entryMetadata(JOURNAL_ENTRY_TYPE, reference);
+}
+
+/** An entry's own keys but its `ui-id`: its type, and the number when one is typed (trimmed). */
+export function entryMetadata(type: string, reference: string): MetadataInput[] {
   const trimmed = reference.trim();
-  return [{ key: ENTRY_METADATA_KEYS.type, value: JOURNAL_ENTRY_TYPE }, ...(trimmed === "" ? [] : [{ key: ENTRY_METADATA_KEYS.reference, value: trimmed }])];
+  return [{ key: ENTRY_METADATA_KEYS.type, value: type }, ...(trimmed === "" ? [] : [{ key: ENTRY_METADATA_KEYS.reference, value: trimmed }])];
 }
 
 /** The reversal's number: the entry's with `-R` (the old app's), none without one. */

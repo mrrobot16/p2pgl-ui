@@ -50,8 +50,9 @@ export function splitTotals(lines: readonly SplitLine[], bankAmount: Amount): { 
   return { split: split.toFixed(), original: original.toFixed(), difference: original.minus(split).toFixed() };
 }
 
-/** What's left, as an amount field holds it (`40.00`); "" when nothing is. */
+/** What's left, as an amount field holds it (`40.00`); "" when nothing is, or the amount to split isn't known yet (the register's, until typed). */
 function amountLeft(lines: readonly SplitLine[], bankAmount: Amount): string {
+  if (new Big(bankAmount.number).eq(0)) return "";
   const { difference } = splitTotals(lines, bankAmount);
   return new Big(difference).eq(0) ? "" : new Big(difference).toFixed(Math.max(2, decimalsOf(difference)));
 }

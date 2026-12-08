@@ -36,14 +36,16 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       change to the form after a failed save gets a new `ui-id`, so no two
       different entries share one
 - [x] `ui-type`: `journal` on journal entries; not shown anywhere yet (the
-      other forms, expense, check and so on, come later)
+      other forms, expense, check and so on, come later). Since 2026-12-07
+      the register's entry row writes `check`, `deposit`, `expense`,
+      `transfer` and `cc-credit`, and the register shows it as *Type*
 - [x] `ui-ref`: the typed *Journal no.*, trimmed; left out when blank
 - [x] Bank bookings (*Post* on Bank Transactions) carry none: 0.6.0's
       `classifyBankTransactions` takes no metadata (**waiting:** item 4's
       `ClassifyInput` with lines and metadata); their Ref No. stays blank
 - [x] `ui-memo`, on a line: the *Description* typed for it when a bank
       transaction is split (gl-node 0.9.0; `docs/parity/bank-transactions.md`,
-      *Split*). At most 1,000 characters; left out when blank; shown under
+      *Split*) or the register's entry row is. At most 1,000 characters; left out when blank; shown under
       the line's account in the transaction window
 
 ## Journal Entry form

@@ -401,6 +401,11 @@ On gl-node 0.9.0 (`docs/api-gaps.md`, *Shipped in 0.9.0*), out on
     (2026-12-07):* the old app's window, with minus lines, what's left
     filled in, and a description per line (`ui-memo`). With dialogs over
     one another, Escape and Tab now reach only the one on top.
+24. **Entering transactions in the register** (`docs/parity/register.md`,
+    *Entering transactions*). *Built (2026-12-07):* *Add check* ▾ opens the
+    old app's entry row: checks, deposits, expenses, transfers and card
+    credits, split or not; *Type* shows in the register. The transaction
+    window now loads when a row is opened, to keep the page in budget.
 
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in

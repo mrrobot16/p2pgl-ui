@@ -1,0 +1,11 @@
+# The ledger accounts connected banks import to, for the register's entry
+# row (docs/parity/register.md, *Entering transactions*): its reminder that
+# the bank will bring the transaction in too. Asked apart from the rest: a
+# node that doesn't hold the company's banks refuses it.
+query RegisterBankImports {
+  connectedBanks {
+    accounts {
+      ledgerAccount
+    }
+  }
+}

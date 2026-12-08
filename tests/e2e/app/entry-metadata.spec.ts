@@ -68,8 +68,8 @@ test("an entry's number: the list's No., its dialog and the filter; the register
   table = page.getByRole("table");
   // Read until the rows are there: before the table draws, no loading row shows either.
   await expect.poll(async () => (await rowTexts(table)).map((row) => row.slice(0, 3))).toEqual([
-    ["02/05/2026", "Expenses › Office › Supplies", "Shop"],
-    ["02/04/2026", "JE-1007 Expenses › Office › Supplies", "Shop"]
+    ["02/05/2026", "Journal entry", "Shop Expenses › Office › Supplies"],
+    ["02/04/2026", "JE-1007 Journal entry", "Shop Expenses › Office › Supplies"]
   ]);
 
   await page.goto("/app/reports/profit-loss?reportPeriod=all_dates");
