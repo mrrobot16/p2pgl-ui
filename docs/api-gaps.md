@@ -238,7 +238,16 @@ answers, and Node status reads the node's health through GraphQL.
   (the bank's own line can't change), and a delete or *Undo* puts it back
   in the inbox, its `^plaid-` link no longer `ALREADY_BOOKED`. Void, a
   batch with one undo, cleared marks and reconciliation come later.
-  *Request written for the gl-node session; no answer yet.*
+  *Proposed for 0.10.0 (gl-node session, 2026-12-08; openledger-v2 entry
+  014):* `editTransaction` (the whole entry, not a patch),
+  `deleteTransactions` (100 a call, `excludeFromInbox`), `entryHistory`,
+  `deletedEntries` and `Transaction.entryId`. It fits the screens. *Our
+  comments, the same day:* a line's `@@` price and its cost's date don't
+  survive being read and sent back; a transaction deleted and posted again
+  while another server edits it would count twice; an edited entry should
+  keep its place in its day; each delete should say where its bank
+  transaction went; the bank's line needs marking; a deleted entry
+  shouldn't stop its account from closing.
 - **24. The `.bean` download names no operating currency** (the
   maintainer, 2026-12-08, opening it in Fava: *No operating currency
   specified*). gl-node keeps no Beancount `option` lines, so the file has
