@@ -220,9 +220,9 @@ answers, and Node status reads the node's health through GraphQL.
   up); bank mappings are each server's own, so two servers can sort a
   mapped account with no `ui-type` differently; a closing entry booked to
   a real `Equity:Retained-Earnings` or `Equity:Net-Income` shows as
-  financing (`ui-cash-flow: operating` on it fixes that). No screen is
-  planned yet: it needs a report checklist, and a way to set an account's
-  `ui-cash-flow`.
+  financing (`ui-cash-flow: operating` on it fixes that). The
+  screen's checklist, with a way to set an account's `ui-cash-flow`, is
+  `docs/parity/cash-flows.md` (2026-12-08).
 - **23. Editing and deleting a transaction** (entry 014's first part;
   asked by the maintainer, 2026-12-07, to come ahead of more reports). To
   the person it's an edit or a delete, as in QuickBooks; in the books, a
