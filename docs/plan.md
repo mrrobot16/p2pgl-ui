@@ -387,6 +387,11 @@ On gl-node 0.9.0 (`docs/api-gaps.md`, *Shipped in 0.9.0*), out on
     the app's 153 end-to-end tests and the 22 large-books and budget
     tests. The kit project wasn't run (port 3000's dev server was up). No
     screen uses 0.9.0's additions yet: each gets its checklist first.
+21. **Every report column from one request** (`incomeStatements`,
+    `balanceSheets`; `docs/parity/reports.md`, *Columns from one request*).
+    *Built (2026-12-07):* up to 119 period columns and *Total*, and a note
+    when a range needs more. Every node needs 0.9.0 before this is
+    deployed: an older one refuses both reports.
 
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in

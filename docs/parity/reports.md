@@ -258,28 +258,32 @@ Decided with the maintainer, 2026-12-07 (`docs/api-gaps.md` items 12 and
 7). It replaces, above, the requests of at most seven reports and the
 limit of 60 columns.
 
-- [ ] The Profit and Loss asks `incomeStatements`, and the Balance Sheet
+- [x] The Profit and Loss asks `incomeStatements`, and the Balance Sheet
       `balanceSheets`, once for every column, *Total only* and *Compare to*
       included: one request, and every column from one state of the books
-- [ ] The Profit and Loss's *Total* is the whole range as one more period,
+- [x] The Profit and Loss's *Total* is the whole range as one more period,
       never the columns added up
-- [ ] At most 119 period columns (the old app's 60 before), then *Total*:
+- [x] At most 119 period columns (the old app's 60 before), then *Total*:
       gl-node takes 120 periods. The Balance Sheet, with no *Total*, has
       the same limit
-- [ ] A range that needs more shows the first 119 under a note (before, the
+- [x] A range that needs more shows the first 119 under a note (before, the
       columns stopped at 60 without a word while *Total* covered the whole
       range). Profit and Loss: *Showing the first 119 of 157 weeks. Total
       covers the whole range. Choose a shorter period to see every week.*
       The Balance Sheet's leaves out the sentence about Total. The unit is
       the one chosen: weeks, months, quarters, years
-- [ ] Unchanged: the figures, headings, drill-down, change columns, the
+- [x] Unchanged: the figures, headings, drill-down, change columns, the
       rounded figures' rule and the addresses
-- [ ] A node before 0.9.0 gets no message of its own: every node moves to
+- [x] A node before 0.9.0 gets no message of its own: every node moves to
       0.9.0 before this is deployed
-- [ ] Custom period and the % calculations stay **left out**
-- [ ] Proof. bun test: the request, 119 and 120 columns, the note.
+- [x] Custom period and the % calculations stay **left out**
+- [x] Proof. bun test: the request, 119 and 120 columns, the note.
       Playwright: fourteen columns in one request, a comparison in one, the
-      note. Both pages within 250 KB
+      note. Both pages within 250 KB. *Built 2026-12-07:* also, on the
+      10,000-entry company, 119 weeks and *Total* in one request; the note
+      is hidden in a drill-down, which shows one column; the loading rows
+      show at most five placeholder columns (more ran past the card). 248.6
+      KB (Balance Sheet) and 248.4 KB (Profit and Loss)
 
 ## Drill-down (P&L and Balance Sheet)
 

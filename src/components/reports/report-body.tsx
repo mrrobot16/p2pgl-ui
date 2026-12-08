@@ -6,6 +6,16 @@ import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import type { LedgerQueryState } from "@/lib/gl-node/use-ledger-query";
 
 const SKELETON_ROWS = 8;
+// More would run past the card while a report of many columns loads.
+const MAXIMUM_SKELETON_COLUMNS = 5;
+
+function ReportNote({ text }: { text: string }) {
+  return (
+    <p role="note" className="mb-4 rounded border border-[var(--color-divider-tertiary)] bg-[var(--color-container-background-secondary)] px-3 py-2 text-xs text-[var(--color-text-primary)]">
+      {text}
+    </p>
+  );
+}
 
 type ReportBodyProperties = {
   columnCount: number;
@@ -13,6 +23,8 @@ type ReportBodyProperties = {
   nodeUrl: string;
   /** Said when gl-node marked the answer inexact (the totals the screen adds up are left out); null otherwise. */
   roundedNote: string | null;
+  /** Said when the range needs more columns than are shown. */
+  limitNote?: string | null;
   /** The report itself, once an answer is in. */
   children: ReactNode;
 };
@@ -20,9 +32,9 @@ type ReportBodyProperties = {
 /**
  * What the card shows under its heading: skeleton rows until the first
  * answer, the failure with *Try again*, or the report (with a note when
- * gl-node rounded a figure).
+ * gl-node rounded a figure, or not every column fits).
  */
-export function ReportBody({ columnCount, answer, nodeUrl, roundedNote, children }: ReportBodyProperties) {
+export function ReportBody({ columnCount, answer, nodeUrl, roundedNote, limitNote = null, children }: ReportBodyProperties) {
   if (answer.error !== null) {
     return (
       <div role="alert" className="flex flex-col items-center gap-3 py-8 text-center">
@@ -40,7 +52,7 @@ export function ReportBody({ columnCount, answer, nodeUrl, roundedNote, children
           <div key={index} className="flex h-[29px] items-center justify-between gap-6 px-3">
             <Skeleton className="h-3.5 w-48 rounded" />
             <div className="flex gap-6">
-              {Array.from({ length: columnCount }, (unusedColumn, column) => (
+              {Array.from({ length: Math.min(columnCount, MAXIMUM_SKELETON_COLUMNS) }, (unusedColumn, column) => (
                 <Skeleton key={column} className="h-3.5 w-20 rounded" />
               ))}
             </div>
@@ -52,11 +64,8 @@ export function ReportBody({ columnCount, answer, nodeUrl, roundedNote, children
 
   return (
     <>
-      {roundedNote ? (
-        <p role="note" className="mb-4 rounded border border-[var(--color-divider-tertiary)] bg-[var(--color-container-background-secondary)] px-3 py-2 text-xs text-[var(--color-text-primary)]">
-          {roundedNote}
-        </p>
-      ) : null}
+      {limitNote ? <ReportNote text={limitNote} /> : null}
+      {roundedNote ? <ReportNote text={roundedNote} /> : null}
       {children}
     </>
   );

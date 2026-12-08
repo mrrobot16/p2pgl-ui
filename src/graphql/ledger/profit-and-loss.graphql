@@ -1,27 +1,29 @@
-# One Profit and Loss column: each income and expense account's postings
-# over a range, gl-node's net income for it, and whether every figure is
-# exact (docs/plan.md, Report totals). The screen asks for one per column,
-# up to seven in a request (src/lib/gl-node/aliased-requests.ts).
-fragment IncomeStatementFigures on IncomeStatement {
-  from
-  to
-  exact
-  income {
-    account
-    balances {
+# The Profit and Loss screen, every column from one read of the books: for
+# each period, the income and expense accounts' postings, gl-node's net
+# income, and whether every figure is exact (docs/plan.md, Report totals).
+# *Total* is the whole range as one more period. At most 120 periods.
+query ProfitAndLoss($periods: [PeriodInput!]!) {
+  incomeStatements(periods: $periods) {
+    from
+    to
+    exact
+    income {
+      account
+      balances {
+        number
+        currency
+      }
+    }
+    expenses {
+      account
+      balances {
+        number
+        currency
+      }
+    }
+    net {
       number
       currency
     }
-  }
-  expenses {
-    account
-    balances {
-      number
-      currency
-    }
-  }
-  net {
-    number
-    currency
   }
 }

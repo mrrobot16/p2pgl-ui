@@ -18,8 +18,10 @@ export type ColumnsBy = (typeof COLUMNS_BY_OPTIONS)[number]["value"];
 
 export const DEFAULT_COLUMNS_BY = "total_only" satisfies ColumnsBy;
 
-/** The most period columns a report shows (the old app's cap), so a long range can't flood gl-node. */
-export const MAXIMUM_PERIOD_COLUMNS = 60;
+/** The most period columns a report shows: gl-node takes 120 periods in one question, and *Total* is one. */
+export const MAXIMUM_PERIOD_COLUMNS = 119;
+
+const MILLISECONDS_PER_DAY = 86_400_000;
 
 /** One period column: its days, both ends included, and its heading. */
 export type ColumnPeriod = { from: IsoDate; to: IsoDate; label: string };
@@ -98,6 +100,36 @@ export function columnPeriods(range: DateRange, columnsBy: ColumnsBy): ColumnPer
     start = new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1);
   }
   return periods;
+}
+
+/** How many columns a whole range takes, past the limit too; counted, not built: a range can run to thousands of years. */
+function periodCount(from: IsoDate, to: IsoDate, columnsBy: Exclude<ColumnsBy, "total_only">): number {
+  const [fromYear, fromMonth] = from.split("-").map(Number);
+  const [toYear, toMonth] = to.split("-").map(Number);
+  switch (columnsBy) {
+    case "weeks":
+      return Math.floor((Date.parse(to) - Date.parse(from)) / MILLISECONDS_PER_DAY / 7) + 1;
+    case "months":
+      return (toYear - fromYear) * 12 + toMonth - fromMonth + 1;
+    case "quarter":
+      return (toYear - fromYear) * 4 + Math.floor((toMonth - 1) / 3) - Math.floor((fromMonth - 1) / 3) + 1;
+    case "years":
+      return toYear - fromYear + 1;
+  }
+}
+
+const UNIT_NAMES = { weeks: "week", months: "month", quarter: "quarter", years: "year" } as const;
+
+/**
+ * What the report says when a range needs more columns than it shows;
+ * null when every one is there. `withTotal`: a *Total* column follows them.
+ */
+export function columnLimitNote({ from, to }: DateRange, columnsBy: ColumnsBy, withTotal: boolean): string | null {
+  if (columnsBy === "total_only" || from === null || to === null || from > to) return null;
+  const count = periodCount(from, to, columnsBy);
+  if (count <= MAXIMUM_PERIOD_COLUMNS) return null;
+  const unit = UNIT_NAMES[columnsBy];
+  return `Showing the first ${MAXIMUM_PERIOD_COLUMNS} of ${count.toLocaleString("en-US")} ${unit}s. ${withTotal ? "Total covers the whole range. " : ""}Choose a shorter period to see every ${unit}.`;
 }
 
 /** Joins parts of a query (`reportPeriod=…`, `displayColumnsBy=…`), leaving out empty ones. */

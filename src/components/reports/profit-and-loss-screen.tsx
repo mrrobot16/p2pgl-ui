@@ -9,10 +9,9 @@ import { replaceReportQuery } from "@/components/reports/report-filters";
 import { StatementFilterFields } from "@/components/reports/statement-filter-fields";
 import { ReportFrame } from "@/components/reports/report-frame";
 import { ReportTable, blocksWithChange, blockKeys, findSectionBlock, type ReportBlock } from "@/components/reports/report-table";
-import { IncomeStatementFiguresFragmentDoc, type IncomeStatementFiguresFragment } from "@/graphql/generated/ledger/profit-and-loss";
+import { ProfitAndLossDocument } from "@/graphql/generated/ledger/profit-and-loss";
 import { useCompanies } from "@/lib/companies/use-companies";
-import { aliasedAnswers, aliasedRequests, type AliasedField } from "@/lib/gl-node/aliased-requests";
-import { useLedgerQueries } from "@/lib/gl-node/use-ledger-query";
+import { useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
 import { parentNames } from "@/lib/reports/account-tree";
 import { profitAndLossReport, type ProfitAndLossReport } from "@/lib/reports/profit-and-loss";
 import { profitAndLossColumns, readStatementFilters, statementQuery } from "@/lib/reports/statement-columns";
@@ -20,13 +19,6 @@ import { CHANGE_COLUMN_LABELS } from "@/lib/reports/change-columns";
 import { useCollapsedNames } from "@/lib/reports/use-collapsed-names";
 
 const PATH = "/app/reports/profit-loss";
-
-const INCOME_STATEMENT: AliasedField<IncomeStatementFiguresFragment> = {
-  operationName: "ProfitAndLossColumns",
-  field: "incomeStatement",
-  fragment: IncomeStatementFiguresFragmentDoc,
-  arguments: [{ name: "from", type: "Date!" }, { name: "to", type: "Date!" }]
-};
 
 /**
  * The statement's layout, as the old app's and QuickBooks': Income, *Gross
@@ -60,13 +52,14 @@ function ProfitAndLossContent() {
   const filters = readStatementFilters(new URLSearchParams(searchParameters.toString()));
   const query = statementQuery(filters);
   const asked = { query, ...profitAndLossColumns(filters) };
-  const answer = useLedgerQueries(aliasedRequests(INCOME_STATEMENT, asked.columns), asked);
+  // Every column in one question, so all of them come from one state of the books.
+  const answer = useLedgerQuery(ProfitAndLossDocument, { periods: asked.columns }, asked);
   // The columns of the answer shown: while new ones load, the last answer stays under its own headings.
   const shown = answer.askedWith ?? asked;
-  const { columns, labels: answerLabels, dateLine, compared } = shown;
+  const { columns, labels: answerLabels, dateLine, compared, limitNote } = shown;
   // A comparison is followed by its change columns, from the two answers of one response.
   const columnLabels = compared ? [...answerLabels, ...CHANGE_COLUMN_LABELS] : answerLabels;
-  const report = answer.data ? profitAndLossReport(aliasedAnswers<IncomeStatementFiguresFragment>(answer.data)) : null;
+  const report = answer.data ? profitAndLossReport(answer.data.incomeStatements) : null;
   const statementBlocks = report ? profitAndLossBlocks(report) : [];
   const blocks = report && compared ? blocksWithChange(statementBlocks, report.showAddedTotals) : statementBlocks;
   const collapsed = useCollapsedNames();
@@ -91,6 +84,7 @@ function ProfitAndLossContent() {
         columnCount={columnLabels.length}
         answer={answer}
         nodeUrl={active?.nodeUrl ?? ""}
+        limitNote={drilled === null ? limitNote : null}
         roundedNote={report !== null && !report.showAddedTotals ? "The node rounded some figures once, so the totals are left out: adding rounded figures up could be off. Net Income is the node's own." : null}
       >
         {report === null ? null : drill !== null && drilled !== null ? (

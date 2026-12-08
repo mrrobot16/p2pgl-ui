@@ -3,7 +3,7 @@ import type { DocumentTypeDecoration } from "@graphql-typed-document-node/core";
 import type { LedgerRequest } from "@/lib/gl-node/use-ledger-query";
 
 /**
- * gl-node prices a report, or a journal page of up to a few thousand rows
+ * gl-node prices a journal page of up to a few thousand rows
  * (`JOURNAL_PAGE_SIZE`, src/lib/reports/drill-down.ts),
  * at 512 of a request's 4096 (its query cost, `HEAVY_RESOLVER_COMPLEXITY`
  * and `journal_complexity`), its fields on top: seven fit in a request,
@@ -23,7 +23,7 @@ export type GeneratedFragment<Figures> = DocumentTypeDecoration<Figures, unknown
 export type AliasedField<Figures> = {
   /** The operation's name, for gl-node's logs (`ProfitAndLossColumns`). */
   operationName: string;
-  field: "incomeStatement" | "balanceSheet" | "journal" | "bankInbox" | "ignoredBankTransactions";
+  field: "journal" | "bankInbox" | "ignoredBankTransactions";
   fragment: GeneratedFragment<Figures>;
   /** Its arguments and their GraphQL types (`from: Date!`). */
   arguments: readonly { name: string; type: string }[];

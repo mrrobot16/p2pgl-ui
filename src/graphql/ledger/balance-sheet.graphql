@@ -1,29 +1,30 @@
-# One Balance Sheet column: each account's balance on a date, by section,
-# and whether every figure is exact (docs/plan.md, Report totals). The
-# screen asks for one per column, up to seven in a request
-# (src/lib/gl-node/aliased-requests.ts).
-fragment BalanceSheetFigures on BalanceSheet {
-  at
-  exact
-  assets {
-    account
-    balances {
-      number
-      currency
+# The Balance Sheet screen, every column from one read of the books: for
+# each date, every account's balance by section, and whether every figure
+# is exact (docs/plan.md, Report totals). At most 120 dates.
+query BalanceSheet($dates: [Date!]!) {
+  balanceSheets(dates: $dates) {
+    at
+    exact
+    assets {
+      account
+      balances {
+        number
+        currency
+      }
     }
-  }
-  liabilities {
-    account
-    balances {
-      number
-      currency
+    liabilities {
+      account
+      balances {
+        number
+        currency
+      }
     }
-  }
-  equity {
-    account
-    balances {
-      number
-      currency
+    equity {
+      account
+      balances {
+        number
+        currency
+      }
     }
   }
 }

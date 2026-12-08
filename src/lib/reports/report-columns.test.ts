@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { MAXIMUM_PERIOD_COLUMNS, columnPeriods, columnsByQuery, joinQuery, readColumnsBy } from "@/lib/reports/report-columns";
+import { MAXIMUM_PERIOD_COLUMNS, columnLimitNote, columnPeriods, columnsByQuery, joinQuery, readColumnsBy } from "@/lib/reports/report-columns";
 
 describe("columnPeriods", () => {
   test("months across a range, clipped at both edges", () => {
@@ -29,15 +29,37 @@ describe("columnPeriods", () => {
   });
 
   test("never more than the cap", () => {
-    const periods = columnPeriods({ from: "2020-01-01", to: "2026-12-31" }, "months");
+    const periods = columnPeriods({ from: "2010-01-01", to: "2026-12-31" }, "months");
     expect(periods).toHaveLength(MAXIMUM_PERIOD_COLUMNS);
-    expect(periods.at(-1)).toEqual({ from: "2024-12-01", to: "2024-12-31", label: "Dec 2024" });
+    expect(periods.at(-1)).toEqual({ from: "2019-11-01", to: "2019-11-30", label: "Nov 2019" });
   });
 
   test("none for Total only, an open range, or one that ends before it starts", () => {
     expect(columnPeriods({ from: "2026-01-01", to: "2026-12-31" }, "total_only")).toEqual([]);
     expect(columnPeriods({ from: null, to: "2026-12-31" }, "months")).toEqual([]);
     expect(columnPeriods({ from: "2026-12-31", to: "2026-01-01" }, "months")).toEqual([]);
+  });
+});
+
+describe("columnLimitNote", () => {
+  test("nothing at 119 columns; at 120, how many there are", () => {
+    expect(columnPeriods({ from: "2010-01-15", to: "2019-11-03" }, "months")).toHaveLength(119);
+    expect(columnLimitNote({ from: "2010-01-15", to: "2019-11-03" }, "months", true)).toBeNull();
+    expect(columnLimitNote({ from: "2010-01-15", to: "2019-12-01" }, "months", true)).toBe("Showing the first 119 of 120 months. Total covers the whole range. Choose a shorter period to see every month.");
+  });
+
+  test("each unit by its name; without a Total, nothing about one", () => {
+    // 119 weeks are 833 days: the 834th starts another.
+    expect(columnLimitNote({ from: "2024-01-01", to: "2026-04-12" }, "weeks", false)).toBeNull();
+    expect(columnLimitNote({ from: "2024-01-01", to: "2026-04-13" }, "weeks", false)).toBe("Showing the first 119 of 120 weeks. Choose a shorter period to see every week.");
+    expect(columnLimitNote({ from: "1990-03-31", to: "2020-01-01" }, "quarter", false)).toBe("Showing the first 119 of 121 quarters. Choose a shorter period to see every quarter.");
+    expect(columnLimitNote({ from: "0500-01-01", to: "2026-01-01" }, "years", false)).toBe("Showing the first 119 of 1,527 years. Choose a shorter period to see every year.");
+  });
+
+  test("nothing without period columns", () => {
+    expect(columnLimitNote({ from: "1900-01-01", to: "2026-12-31" }, "total_only", true)).toBeNull();
+    expect(columnLimitNote({ from: null, to: "2026-12-31" }, "weeks", true)).toBeNull();
+    expect(columnLimitNote({ from: "2026-12-31", to: "1900-01-01" }, "weeks", true)).toBeNull();
   });
 });
 

@@ -1,4 +1,4 @@
-import type { IncomeStatementFiguresFragment } from "@/graphql/generated/ledger/profit-and-loss";
+import type { ProfitAndLossQuery } from "@/graphql/generated/ledger/profit-and-loss";
 import type { Amount } from "@/lib/money/amounts";
 import { linesFromColumns, statementSection, type ReportSection } from "@/lib/reports/account-tree";
 
@@ -21,7 +21,7 @@ export type ProfitAndLossReport = {
  * column's answer; Net Income is never added up here, it is each answer's
  * `net`.
  */
-export function profitAndLossReport(columns: readonly IncomeStatementFiguresFragment[]): ProfitAndLossReport {
+export function profitAndLossReport(columns: ProfitAndLossQuery["incomeStatements"]): ProfitAndLossReport {
   const columnCount = columns.length;
   return {
     income: statementSection("Income", linesFromColumns(columns.map((column) => column.income)), columnCount),

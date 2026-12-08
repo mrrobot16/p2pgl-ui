@@ -1,7 +1,20 @@
 import type { DocumentTypeDecoration } from '@graphql-typed-document-node/core';
 /** Internal type. DO NOT USE DIRECTLY. */
+type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
+/** Internal type. DO NOT USE DIRECTLY. */
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
-export type IncomeStatementFiguresFragment = { from: string, to: string, exact: boolean, income: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, expenses: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, net: Array<{ number: string, currency: string }> };
+/** A report period, both days included (011 unit 12). */
+export type PeriodInput = {
+  from: string;
+  to: string;
+};
+
+export type ProfitAndLossQueryVariables = Exact<{
+  periods: Array<PeriodInput> | PeriodInput;
+}>;
+
+
+export type ProfitAndLossQuery = { incomeStatements: Array<{ from: string, to: string, exact: boolean, income: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, expenses: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, net: Array<{ number: string, currency: string }> }> };
 
 export class TypedDocumentString<TResult, TVariables>
   extends String
@@ -21,28 +34,31 @@ export class TypedDocumentString<TResult, TVariables>
     return this.value;
   }
 }
-export const IncomeStatementFiguresFragmentDoc = new TypedDocumentString(`
-    fragment IncomeStatementFigures on IncomeStatement {
-  from
-  to
-  exact
-  income {
-    account
-    balances {
+
+export const ProfitAndLossDocument = new TypedDocumentString(`
+    query ProfitAndLoss($periods: [PeriodInput!]!) {
+  incomeStatements(periods: $periods) {
+    from
+    to
+    exact
+    income {
+      account
+      balances {
+        number
+        currency
+      }
+    }
+    expenses {
+      account
+      balances {
+        number
+        currency
+      }
+    }
+    net {
       number
       currency
     }
-  }
-  expenses {
-    account
-    balances {
-      number
-      currency
-    }
-  }
-  net {
-    number
-    currency
   }
 }
-    `, {"fragmentName":"IncomeStatementFigures"}) as unknown as TypedDocumentString<IncomeStatementFiguresFragment, unknown>;
+    `) as unknown as TypedDocumentString<ProfitAndLossQuery, ProfitAndLossQueryVariables>;

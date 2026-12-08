@@ -251,8 +251,9 @@ session, 2026-12-07). It carries 12 and 7 (`incomeStatements`,
   `/ledger.bean`. It's a clean copy for accountants and Beancount tools,
   not a backup.
 
-No screen uses any of it yet. The UI's client is generated from the schema
-at the tag (`docs/plan.md`, step 20).
+The Profit and Loss and the Balance Sheet ask `incomeStatements` and
+`balanceSheets` (`docs/plan.md`, step 21); no screen uses the rest yet. The
+UI's client is generated from the schema at the tag (step 20).
 
 ## Shipped in 0.8.0
 

@@ -383,25 +383,8 @@ test("the balance sheet by months: each column as of its month's end, with no To
   expect(await rowCells(table, "Total for Liabilities and Equity")).toEqual(["Total for Liabilities and Equity", "$1,000.00", "$1,250.50", "$1,050.50"]);
 });
 
-test("fourteen columns go to gl-node as two requests, seven reports each", async ({ page }) => {
-  await seedCompanies(page, [seededCompany("small")]);
-  const requests: string[] = [];
-  page.on("request", (request) => {
-    if (request.url().includes("/ledgers/") && request.method() === "POST") requests.push(request.postData() ?? "");
-  });
-  await page.goto(`/app/reports/profit-loss?${FIRST_QUARTER}&displayColumnsBy=weeks`);
-  const table = page.getByRole("table");
-  await expect(table.getByRole("cell", { name: "Net Income", exact: true })).toBeVisible();
-  const headers = await table.getByRole("columnheader").allInnerTexts();
-  expect(headers).toHaveLength(15);
-  expect([headers[1], headers[13], headers[14]]).toEqual(["Jan 1", "Mar 26", "Total"]);
-  expect((await rowCells(table, "Net Income")).at(-1)).toBe("$10.25");
-  expect(requests.map((body) => body.match(/incomeStatement\(/g)?.length)).toEqual([7, 7]);
-});
-
-// Compare to: the range and the compared period, each its own gl-node
-// answer. Change ($) and Change (%) wait for gl-node's ruling on taking one
-// report from another (docs/parity/reports.md).
+// Compare to: the range and the compared period, then Change ($) and
+// Change (%) (docs/parity/reports.md).
 
 test("the profit and loss compared with the previous period: two columns, then the change", async ({ page }) => {
   const table = await openProfitAndLoss(page, "?reportPeriod=custom&from=2026-03-01&to=2026-03-31");

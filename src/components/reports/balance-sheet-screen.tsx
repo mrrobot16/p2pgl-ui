@@ -9,10 +9,9 @@ import { replaceReportQuery } from "@/components/reports/report-filters";
 import { StatementFilterFields } from "@/components/reports/statement-filter-fields";
 import { ReportFrame } from "@/components/reports/report-frame";
 import { ReportTable, blocksWithChange, blockKeys, findSectionBlock, type ReportBlock, type SectionBlock } from "@/components/reports/report-table";
-import { BalanceSheetFiguresFragmentDoc, type BalanceSheetFiguresFragment } from "@/graphql/generated/ledger/balance-sheet";
+import { BalanceSheetDocument } from "@/graphql/generated/ledger/balance-sheet";
 import { useCompanies } from "@/lib/companies/use-companies";
-import { aliasedAnswers, aliasedRequests, type AliasedField } from "@/lib/gl-node/aliased-requests";
-import { useLedgerQueries } from "@/lib/gl-node/use-ledger-query";
+import { useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
 import { parentNames, type ReportSection } from "@/lib/reports/account-tree";
 import { balanceSheetReport, type BalanceSheetReport } from "@/lib/reports/balance-sheet";
 import { balanceSheetColumns, readStatementFilters, statementQuery } from "@/lib/reports/statement-columns";
@@ -20,13 +19,6 @@ import { CHANGE_COLUMN_LABELS } from "@/lib/reports/change-columns";
 import { useCollapsedNames } from "@/lib/reports/use-collapsed-names";
 
 const PATH = "/app/reports/balance-sheet";
-
-const BALANCE_SHEET: AliasedField<BalanceSheetFiguresFragment> = {
-  operationName: "BalanceSheetColumns",
-  field: "balanceSheet",
-  fragment: BalanceSheetFiguresFragmentDoc,
-  arguments: [{ name: "at", type: "Date!" }]
-};
 
 function sectionBlock(section: ReportSection, sign: 1 | -1, total = section.total): SectionBlock {
   return { kind: "section", key: section.root, label: section.root, nodes: section.nodes, total, sign };
@@ -68,13 +60,14 @@ function BalanceSheetContent() {
   const filters = readStatementFilters(new URLSearchParams(searchParameters.toString()));
   const query = statementQuery(filters);
   const asked = { query, ...balanceSheetColumns(filters) };
-  const answer = useLedgerQueries(aliasedRequests(BALANCE_SHEET, asked.columns), asked);
+  // Every column in one question, so all of them come from one state of the books.
+  const answer = useLedgerQuery(BalanceSheetDocument, { dates: asked.columns.map((column) => column.at) }, asked);
   // The columns of the answer shown: while new ones load, the last answer stays under its own headings.
   const shown = answer.askedWith ?? asked;
-  const { columns, labels: answerLabels, dateLine, compared } = shown;
+  const { columns, labels: answerLabels, dateLine, compared, limitNote } = shown;
   // A comparison is followed by its change columns, from the two answers of one response.
   const columnLabels = compared ? [...answerLabels, ...CHANGE_COLUMN_LABELS] : answerLabels;
-  const report = answer.data ? balanceSheetReport(aliasedAnswers<BalanceSheetFiguresFragment>(answer.data)) : null;
+  const report = answer.data ? balanceSheetReport(answer.data.balanceSheets) : null;
   const statementBlocks = report ? balanceSheetBlocks(report) : [];
   const blocks = report && compared ? blocksWithChange(statementBlocks, report.showAddedTotals) : statementBlocks;
   const collapsed = useCollapsedNames();
@@ -95,7 +88,7 @@ function BalanceSheetContent() {
       treeControls={drilled !== null ? null : { onExpandAll: collapsed.expandAll, onCollapseAll: () => collapsed.collapse([...blockKeys(blocks), ...accountParents]) }}
       filters={<StatementFilterFields filters={filters} onChange={(next) => replaceReportQuery(PATH, statementQuery(next))} />}
     >
-      <ReportBody columnCount={columnLabels.length} answer={answer} nodeUrl={active?.nodeUrl ?? ""} roundedNote={report !== null && !report.showAddedTotals ? "The node rounded some figures once, so the totals are left out: adding rounded figures up could be off." : null}>
+      <ReportBody columnCount={columnLabels.length} answer={answer} nodeUrl={active?.nodeUrl ?? ""} limitNote={drilled === null ? limitNote : null} roundedNote={report !== null && !report.showAddedTotals ? "The node rounded some figures once, so the totals are left out: adding rounded figures up could be off." : null}>
         {report === null ? null : drill !== null && drilled !== null ? (
           <ReportDrillDown
             reportTitle="Balance Sheet"

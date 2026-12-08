@@ -1,6 +1,6 @@
 import { formatDateRange, formatLongDate, type IsoDate } from "@/lib/reports/dates";
 import { compareRange, compareToQuery, readCompareTo, type CompareTo } from "@/lib/reports/report-compare";
-import { columnPeriods, columnsByQuery, joinQuery, readColumnsBy, type ColumnsBy } from "@/lib/reports/report-columns";
+import { columnLimitNote, columnPeriods, columnsByQuery, joinQuery, readColumnsBy, type ColumnsBy } from "@/lib/reports/report-columns";
 import { EARLIEST_DATE, LATEST_DATE, periodQuery, readPeriodFilter, type PeriodFilter } from "@/lib/reports/report-period";
 
 /** The filters a statement (Profit and Loss, Balance Sheet) takes, all kept in the address. */
@@ -18,9 +18,10 @@ export function statementQuery(filters: StatementFilters): string {
 /**
  * What a statement asks gl-node for, one report per column, and how its
  * card heads them. `compared`: the two columns are a comparison, which the
- * screen follows with *Change ($)* and *Change (%)*.
+ * screen follows with *Change ($)* and *Change (%)*. `limitNote`: said when
+ * the range needs more period columns than are shown.
  */
-export type StatementColumns<Column> = { columns: Column[]; labels: string[]; dateLine: string; compared?: boolean };
+export type StatementColumns<Column> = { columns: Column[]; labels: string[]; dateLine: string; compared?: boolean; limitNote: string | null };
 
 /**
  * The Profit and Loss's columns. By periods: one per period, then *Total*,
@@ -36,11 +37,11 @@ export function profitAndLossColumns({ period, columnsBy, compareTo }: Statement
   const dateLine = formatDateRange(from, to);
   const periods = columnPeriods(period.range, columnsBy);
   if (periods.length > 0) {
-    return { columns: [...periods.map((column) => ({ from: column.from, to: column.to })), whole], labels: [...periods.map((column) => column.label), "Total"], dateLine };
+    return { columns: [...periods.map((column) => ({ from: column.from, to: column.to })), whole], labels: [...periods.map((column) => column.label), "Total"], dateLine, limitNote: columnLimitNote(period.range, columnsBy, true) };
   }
   const compared = compareRange(period.range, compareTo);
-  if (compared) return { columns: [whole, { from: compared.from, to: compared.to }], labels: [dateLine, compared.label], dateLine, compared: true };
-  return { columns: [whole], labels: ["Total"], dateLine };
+  if (compared) return { columns: [whole, { from: compared.from, to: compared.to }], labels: [dateLine, compared.label], dateLine, compared: true, limitNote: null };
+  return { columns: [whole], labels: ["Total"], dateLine, limitNote: null };
 }
 
 /**
@@ -53,12 +54,12 @@ export function balanceSheetColumns({ period, columnsBy, compareTo }: StatementF
   const { from, to } = period.range;
   const periods = columnPeriods(period.range, columnsBy);
   if (periods.length > 0) {
-    return { columns: periods.map((column) => ({ at: column.to })), labels: periods.map((column) => column.label), dateLine: formatDateRange(from, to) };
+    return { columns: periods.map((column) => ({ at: column.to })), labels: periods.map((column) => column.label), dateLine: formatDateRange(from, to), limitNote: columnLimitNote(period.range, columnsBy, false) };
   }
   const asOf = to ? `As of ${formatLongDate(to)}` : "All dates";
   const compared = compareRange(period.range, compareTo);
   if (compared && to) {
-    return { columns: [{ at: to }, { at: compared.to }], labels: [asOf, `As of ${formatLongDate(compared.to)}`], dateLine: asOf, compared: true };
+    return { columns: [{ at: to }, { at: compared.to }], labels: [asOf, `As of ${formatLongDate(compared.to)}`], dateLine: asOf, compared: true, limitNote: null };
   }
-  return { columns: [{ at: to ?? LATEST_DATE }], labels: ["Total"], dateLine: asOf };
+  return { columns: [{ at: to ?? LATEST_DATE }], labels: ["Total"], dateLine: asOf, limitNote: null };
 }

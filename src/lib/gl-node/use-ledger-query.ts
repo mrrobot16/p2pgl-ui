@@ -71,9 +71,8 @@ export async function sendLedgerRequests(company: LedgerCompany, requests: reado
 
 /**
  * Asks the active company's ledger one question made of `requests`, sent
- * together; the answers come back in the same order. Most screens send one
- * request (the performance skill, section 2); a report with many columns
- * sends a few, as gl-node's query cost allows. It asks again whenever the
+ * together; the answers come back in the same order. Screens send one
+ * request (the performance skill, section 2). It asks again whenever the
  * screen opens or the requests change, showing the last answer meanwhile;
  * a question no longer wanted (the screen left, a filter changed) is
  * cancelled, every request of it. If one request fails, the question
@@ -123,8 +122,8 @@ export function useLedgerQueries<Asked = undefined>(requests: readonly LedgerReq
   return { data: previous?.data ?? null, receivedAt: previous?.receivedAt ?? null, error: null, loading: true, retry, askedWith: previous === null ? null : (previous.asked as Asked) };
 }
 
-/** Asks the active company's ledger one generated GraphQL question, the screen's one request. */
-export function useLedgerQuery<Result, Variables extends Record<string, unknown>>(document: LedgerDocument<Result, Variables>, variables: Variables): LedgerQueryState<Result> {
-  const state = useLedgerQueries([{ operation: document.toString(), variables }]);
+/** Asks the active company's ledger one generated GraphQL question, the screen's one request; `asked` as in {@link useLedgerQueries}. */
+export function useLedgerQuery<Result, Variables extends Record<string, unknown>, Asked = undefined>(document: LedgerDocument<Result, Variables>, variables: Variables, asked?: Asked): LedgerQueryState<Result, Asked> {
+  const state = useLedgerQueries([{ operation: document.toString(), variables }], asked);
   return { ...state, data: state.data === null ? null : (state.data[0] as Result) };
 }

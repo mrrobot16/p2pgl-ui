@@ -1,4 +1,4 @@
-import type { BalanceSheetFiguresFragment } from "@/graphql/generated/ledger/balance-sheet";
+import type { BalanceSheetQuery } from "@/graphql/generated/ledger/balance-sheet";
 import { addAmounts, type Amount } from "@/lib/money/amounts";
 import { linesFromColumns, statementSection, type AccountFigures, type ReportSection } from "@/lib/reports/account-tree";
 
@@ -44,9 +44,9 @@ function withoutComputedLines(figures: readonly AccountFigures[]): AccountFigure
  * the screen's sections. Every total in a column adds up rows of that
  * column's answer.
  */
-export function balanceSheetReport(columns: readonly BalanceSheetFiguresFragment[]): BalanceSheetReport {
+export function balanceSheetReport(columns: BalanceSheetQuery["balanceSheets"]): BalanceSheetReport {
   const columnCount = columns.length;
-  const section = (root: string, pick: (column: BalanceSheetFiguresFragment) => readonly AccountFigures[]) =>
+  const section = (root: string, pick: (column: BalanceSheetQuery["balanceSheets"][number]) => readonly AccountFigures[]) =>
     statementSection(root, linesFromColumns(columns.map(pick)), columnCount);
   const liabilities = section("Liabilities", (column) => column.liabilities);
   const equity = section("Equity", (column) => withoutComputedLines(column.equity));

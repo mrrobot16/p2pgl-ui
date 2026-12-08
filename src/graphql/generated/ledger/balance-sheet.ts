@@ -1,7 +1,14 @@
 import type { DocumentTypeDecoration } from '@graphql-typed-document-node/core';
 /** Internal type. DO NOT USE DIRECTLY. */
+type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
+/** Internal type. DO NOT USE DIRECTLY. */
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
-export type BalanceSheetFiguresFragment = { at: string, exact: boolean, assets: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, liabilities: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, equity: Array<{ account: string, balances: Array<{ number: string, currency: string }> }> };
+export type BalanceSheetQueryVariables = Exact<{
+  dates: Array<string> | string;
+}>;
+
+
+export type BalanceSheetQuery = { balanceSheets: Array<{ at: string, exact: boolean, assets: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, liabilities: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, equity: Array<{ account: string, balances: Array<{ number: string, currency: string }> }> }> };
 
 export class TypedDocumentString<TResult, TVariables>
   extends String
@@ -21,30 +28,33 @@ export class TypedDocumentString<TResult, TVariables>
     return this.value;
   }
 }
-export const BalanceSheetFiguresFragmentDoc = new TypedDocumentString(`
-    fragment BalanceSheetFigures on BalanceSheet {
-  at
-  exact
-  assets {
-    account
-    balances {
-      number
-      currency
+
+export const BalanceSheetDocument = new TypedDocumentString(`
+    query BalanceSheet($dates: [Date!]!) {
+  balanceSheets(dates: $dates) {
+    at
+    exact
+    assets {
+      account
+      balances {
+        number
+        currency
+      }
     }
-  }
-  liabilities {
-    account
-    balances {
-      number
-      currency
+    liabilities {
+      account
+      balances {
+        number
+        currency
+      }
     }
-  }
-  equity {
-    account
-    balances {
-      number
-      currency
+    equity {
+      account
+      balances {
+        number
+        currency
+      }
     }
   }
 }
-    `, {"fragmentName":"BalanceSheetFigures"}) as unknown as TypedDocumentString<BalanceSheetFiguresFragment, unknown>;
+    `) as unknown as TypedDocumentString<BalanceSheetQuery, BalanceSheetQueryVariables>;
