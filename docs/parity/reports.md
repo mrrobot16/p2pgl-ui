@@ -285,6 +285,33 @@ limit of 60 columns.
       show at most five placeholder columns (more ran past the card). 248.6
       KB (Balance Sheet) and 248.4 KB (Profit and Loss)
 
+## Wide reports (P&L and Balance Sheet)
+
+Decided with the maintainer, 2026-12-07: a year by months showed January to
+August in an 840px card, and looked as if it ended there (macOS hides the
+scrollbar). **changed** from the old app, whose card is always 840px.
+
+- [ ] The card is 840px wide, and grows with its columns until it fills
+      the window; only past that does the table scroll sideways
+- [ ] *Account* is at least 200px wide when there are several columns, so
+      names break less
+- [ ] Scrolled sideways, *Account* stays on the left and the Profit and
+      Loss's *Total* on the right (the Balance Sheet by periods has none).
+      With less than 640px for the table, only *Account* stays
+- [ ] A soft shadow on each side that has hidden columns, gone at the end,
+      in light and dark
+- [ ] The table can be scrolled with the arrow keys
+- [ ] Resized columns, collapsing, drill-down and the column limit's note
+      work as before; a drill-down's card is 840px
+- [ ] Printing (columns past the page's edge were cut off without a word):
+      up to 5 columns as before; 6 to 13 (12 months and *Total*) landscape,
+      the text shrunk to fit; over 13, in place of the table, *54 columns
+      are too many to print on a page. Show 13 or fewer, then print again.*
+- [ ] The Trial Balance and P&L Detail are unchanged
+- [ ] Proof. Playwright: the card's widths, what stays in place, the
+      shadows, the arrow keys, a year by months on one landscape page, the
+      message. Screenshots in light and dark. Both pages within 250 KB
+
 ## Drill-down (P&L and Balance Sheet)
 
 - [x] Clicking an account's own figure opens the section's detail inside
