@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -11,23 +12,26 @@ import { negateAmounts, type Amounts } from "@/lib/money/amounts";
 import { formatAmount } from "@/lib/money/format-amount";
 import { reportRows, type AccountTreeNode, type ReportRow } from "@/lib/reports/account-tree";
 
-/** A row inside a section after its accounts, such as the Balance Sheet's *Net Income*. */
-export type ExtraRow = { key: string; label: string; figures: readonly Amounts[] };
+/** A row inside a section after its accounts, such as the Balance Sheet's *Net Income*. `links`: where each column's figure leads. */
+export type ExtraRow = { key: string; label: string; figures: readonly Amounts[]; links?: { name: string; addresses: readonly string[] } };
 
-/** A collapsible section: its accounts, any extra rows, and *Total for <label>*. */
-export type SectionBlock = {
+/** How a section or group's total reads: *Total for <label>* unless named, and `totalFromNode` when gl-node gave it (shown even when the answer isn't exact). */
+type BlockTotal = { total: readonly Amounts[]; totalLabel?: string; totalFromNode?: boolean };
+
+/** A collapsible section: its accounts, any extra rows, and its total. */
+export type SectionBlock = BlockTotal & {
   kind: "section";
   key: string;
   label: string;
   nodes: readonly AccountTreeNode[];
   extraRows?: readonly ExtraRow[];
-  /** Per column, in stored signs. */
-  total: readonly Amounts[];
   sign: DisplaySign;
+  /** How the entries behind the figures are shown, when not as the figures: a cash flow is minus its account's change. */
+  entrySign?: DisplaySign;
 };
 
-/** A collapsible heading over sections (the Balance Sheet's *Liabilities and Equity*), with its own total. */
-export type GroupBlock = { kind: "group"; key: string; label: string; sections: readonly SectionBlock[]; total: readonly Amounts[]; sign: DisplaySign };
+/** A collapsible heading over sections (the Balance Sheet's *Liabilities and Equity*), any rows before them, with its own total. */
+export type GroupBlock = BlockTotal & { kind: "group"; key: string; label: string; leadingRows?: readonly ExtraRow[]; sections: readonly SectionBlock[]; sign: DisplaySign };
 
 /**
  * A single strong row (*Gross Profit*, *Net Income*). `fromNode` marks a
@@ -102,11 +106,15 @@ type AccountRowProperties = {
   drillableColumns: number;
 };
 
+/** A cell's figures in one line, as a button's or link's name starts. */
+function spokenFigures(amounts: Amounts, sign: DisplaySign): string {
+  return (sign === -1 ? negateAmounts(amounts) : amounts).map((amount) => formatAmount(amount)).join(", ");
+}
+
 /** A figure that opens the entries behind it; its name starts with what it shows. */
 function DrillButton({ amounts, sign, label, onDrill }: { amounts: Amounts; sign: DisplaySign; label: string; onDrill: () => void }) {
-  const shown = (sign === -1 ? negateAmounts(amounts) : amounts).map((amount) => formatAmount(amount)).join(", ");
   return (
-    <button type="button" onClick={onDrill} aria-label={`${shown}: entries for ${label}`} className="tabular-nums hover:text-[var(--color-link-text)] hover:underline">
+    <button type="button" onClick={onDrill} aria-label={`${spokenFigures(amounts, sign)}: entries for ${label}`} className="tabular-nums hover:text-[var(--color-link-text)] hover:underline">
       <Figures amounts={amounts} sign={sign} />
     </button>
   );
@@ -154,10 +162,37 @@ type BlockProperties = {
   drillableColumns: number;
 };
 
+/** A section's or group's extra rows; a figure with a link opens it. */
+function ExtraRows({ rows, sign, columnLabels }: { rows: readonly ExtraRow[] | undefined; sign: DisplaySign; columnLabels: readonly string[] }) {
+  return (rows ?? []).map(({ key, label, figures, links }) => (
+    <tr key={key} className={ROW_CLASSES}>
+      <td className="py-1 pr-3 text-[var(--color-text-primary)]" style={{ paddingLeft: `${INDENT_BASE_REM}rem` }}>
+        {label}
+      </td>
+      {columnLabels.map((columnLabel, index) => {
+        const address = links?.addresses[index];
+        const shown = <Figures amounts={figures[index]} sign={sign} />;
+        return (
+          <td key={index} className={AMOUNT_CLASSES}>
+            {address && figures[index]?.length ? (
+              <Link href={address} aria-label={`${spokenFigures(figures[index], sign)}: ${columnLabels.length > 1 ? `${links?.name}, ${columnLabel}` : links?.name}`} className="hover:text-[var(--color-link-text)] hover:underline">
+                {shown}
+              </Link>
+            ) : (
+              shown
+            )}
+          </td>
+        );
+      })}
+    </tr>
+  ));
+}
+
 /** A section's heading (its total on it when collapsed, as QuickBooks), its rows, then *Total for <section>*. */
 function SectionRows({ block, nested, columnLabels, showTotals, collapsedNames, onToggle, onDrill, drillableColumns }: BlockProperties & { block: SectionBlock; nested: boolean }) {
   const columnCount = columnLabels.length;
   const open = !collapsedNames.has(blockKey(block.key));
+  const totalShown = showTotals || block.totalFromNode;
   return (
     <>
       <tr className={`${ROW_CLASSES} ${nested ? "bg-[var(--color-container-background-secondary)]" : "bg-[var(--color-report-row-alt)]"}`}>
@@ -166,7 +201,7 @@ function SectionRows({ block, nested, columnLabels, showTotals, collapsedNames, 
         </td>
         {columnIndexes(columnCount).map((index) => (
           <td key={index} className={`${AMOUNT_CLASSES} font-semibold`}>
-            {!open && showTotals ? <Figures amounts={block.total[index]} sign={block.sign} total /> : null}
+            {!open && totalShown ? <Figures amounts={block.total[index]} sign={block.sign} total /> : null}
           </td>
         ))}
       </tr>
@@ -182,21 +217,8 @@ function SectionRows({ block, nested, columnLabels, showTotals, collapsedNames, 
               drillableColumns={drillableColumns}
             />)
         : null}
-      {open
-        ? (block.extraRows ?? []).map((extra) => (
-            <tr key={extra.key} className={ROW_CLASSES}>
-              <td className="py-1 pr-3 text-[var(--color-text-primary)]" style={{ paddingLeft: `${INDENT_BASE_REM}rem` }}>
-                {extra.label}
-              </td>
-              {columnIndexes(columnCount).map((index) => (
-                <td key={index} className={AMOUNT_CLASSES}>
-                  <Figures amounts={extra.figures[index]} sign={block.sign} />
-                </td>
-              ))}
-            </tr>
-          ))
-        : null}
-      {open && showTotals ? <TotalRow label={`Total for ${block.label}`} figures={block.total} sign={block.sign} columnCount={columnCount} paddingLeft={nested ? "1rem" : undefined} /> : null}
+      {open ? <ExtraRows rows={block.extraRows} sign={block.sign} columnLabels={columnLabels} /> : null}
+      {open && totalShown ? <TotalRow label={block.totalLabel ?? `Total for ${block.label}`} figures={block.total} sign={block.sign} columnCount={columnCount} paddingLeft={nested ? "1rem" : undefined} /> : null}
     </>
   );
 }
@@ -204,6 +226,7 @@ function SectionRows({ block, nested, columnLabels, showTotals, collapsedNames, 
 function GroupRows({ block, columnLabels, showTotals, collapsedNames, onToggle, onDrill, drillableColumns }: BlockProperties & { block: GroupBlock }) {
   const columnCount = columnLabels.length;
   const open = !collapsedNames.has(blockKey(block.key));
+  const totalShown = showTotals || block.totalFromNode;
   return (
     <>
       <tr className={`${ROW_CLASSES} bg-[var(--color-report-row-alt)]`}>
@@ -212,16 +235,17 @@ function GroupRows({ block, columnLabels, showTotals, collapsedNames, onToggle, 
         </td>
         {columnIndexes(columnCount).map((index) => (
           <td key={index} className={`${AMOUNT_CLASSES} font-semibold`}>
-            {!open && showTotals ? <Figures amounts={block.total[index]} sign={block.sign} total /> : null}
+            {!open && totalShown ? <Figures amounts={block.total[index]} sign={block.sign} total /> : null}
           </td>
         ))}
       </tr>
+      {open ? <ExtraRows rows={block.leadingRows} sign={block.sign} columnLabels={columnLabels} /> : null}
       {open
         ? block.sections.map((section) => (
             <SectionRows key={section.key} block={section} nested columnLabels={columnLabels} showTotals={showTotals} collapsedNames={collapsedNames} onToggle={onToggle} onDrill={onDrill} drillableColumns={drillableColumns} />
           ))
         : null}
-      {open && showTotals ? <TotalRow label={`Total for ${block.label}`} figures={block.total} sign={block.sign} columnCount={columnCount} /> : null}
+      {open && totalShown ? <TotalRow label={block.totalLabel ?? `Total for ${block.label}`} figures={block.total} sign={block.sign} columnCount={columnCount} /> : null}
     </>
   );
 }
@@ -246,15 +270,16 @@ function LineRow({ block, columnCount, showTotals }: { block: LineBlock; columnC
  * empty when the answers aren't exact.
  */
 export function blocksWithChange(blocks: readonly ReportBlock[], include: boolean): ReportBlock[] {
+  const extraWithChange = (extra: ExtraRow): ExtraRow => ({ ...extra, figures: figuresWithChange(extra.figures, include) });
   const sectionWithChange = (block: SectionBlock): SectionBlock => ({
     ...block,
     nodes: nodesWithChange(block.nodes, include),
-    extraRows: block.extraRows?.map((extra) => ({ ...extra, figures: figuresWithChange(extra.figures, include) })),
+    extraRows: block.extraRows?.map(extraWithChange),
     total: figuresWithChange(block.total, include)
   });
   return blocks.map((block) => {
     if (block.kind === "section") return sectionWithChange(block);
-    if (block.kind === "group") return { ...block, sections: block.sections.map(sectionWithChange), total: figuresWithChange(block.total, include) };
+    if (block.kind === "group") return { ...block, leadingRows: block.leadingRows?.map(extraWithChange), sections: block.sections.map(sectionWithChange), total: figuresWithChange(block.total, include) };
     return { ...block, figures: figuresWithChange(block.figures, include) };
   });
 }

@@ -17,7 +17,7 @@ export type LedgerKind = { root: "Assets" | "Liabilities"; details: AccountDetai
 const DEPOSITORY_DETAILS: Readonly<Record<string, string>> = { checking: "Checking", savings: "Savings", "money market": "Money Market" };
 
 export function ledgerKind(account: Pick<BankAccount, "type" | "subtype">): LedgerKind {
-  const kind = (type: AccountDetails["type"], detailType: string) => ({ type, detailType, description: null });
+  const kind = (type: AccountDetails["type"], detailType: string) => ({ type, detailType, description: null, cashFlow: null });
   if (account.type === "credit") return { root: "Liabilities", details: kind("credit-card", "Credit Card") };
   if (account.type === "loan") return { root: "Liabilities", details: kind("long-term-liability", "Notes Payable") };
   if (account.type === "investment" || account.type === "brokerage") return { root: "Assets", details: kind("other-current-asset", "Investments - Other") };

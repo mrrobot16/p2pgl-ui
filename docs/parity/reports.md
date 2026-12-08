@@ -31,6 +31,8 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       name and a small trailing icon, link colour on hover
 - [x] Rows: Profit and Loss (`BarChart2`), Balance Sheet (`Scale`), Trial
       Balance (`ListChecks`)
+- [x] Statement of Cash Flows (`ArrowLeftRight`), after the Balance Sheet:
+      `docs/parity/cash-flows.md`
 - [ ] P&L Detail: step 16 (`docs/parity/pl-detail.md`), **waiting:**
       `register` with sub-accounts (`docs/api-gaps.md` item 19); By Payee,
       A/R & A/P Aging: **waiting:** the store (015). Hidden until then
@@ -38,8 +40,8 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       every `/app/reports` page
 - [x] QuickBooks' Standard reports page (collapsible groups, favourite
       stars, a search box, the Custom and Management reports sub-menu):
-      **left out** while there are four reports (P&L Detail the fourth,
-      2026-12-03); the old plain list stays
+      **left out** while there are five reports (the Statement of Cash
+      Flows the fifth, 2026-12-08); the old plain list stays
 - [x] **new** (the maintainer, 2026-12-07): Each report's filters, opened
       from this list, come back as they were left, from the address and
       the tab's memory: see `docs/parity/app-shell.md`, *coming back to a

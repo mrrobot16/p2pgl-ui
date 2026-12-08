@@ -43,7 +43,7 @@ describe("account types and details", () => {
   });
 
   test("kept in ui- metadata, read back, and only what changed is sent", () => {
-    const details = { type: "bank" as const, detailType: "Checking", description: " Main account " };
+    const details = { type: "bank" as const, detailType: "Checking", description: " Main account ", cashFlow: null };
     expect(newAccountMetadata("id-1", details)).toEqual([
       { key: "ui-id", value: "id-1" },
       { key: "ui-type", value: "bank" },
@@ -51,11 +51,11 @@ describe("account types and details", () => {
       { key: "ui-description", value: "Main account" }
     ]);
     expect(accountDetails(newAccountMetadata("id-1", details))).toEqual({ ...details, description: "Main account" });
-    expect(detailChanges(accountDetails([]), { type: "bank", detailType: "Savings", description: "" })).toEqual([
+    expect(detailChanges(accountDetails([]), { type: "bank", detailType: "Savings", description: "", cashFlow: null })).toEqual([
       { key: "ui-type", value: "bank" },
       { key: "ui-detail-type", value: "Savings" }
     ]);
-    expect(detailChanges({ type: "bank", detailType: "Savings", description: "Old" }, { type: "bank", detailType: "Savings", description: " " })).toEqual([{ key: "ui-description", value: "" }]);
+    expect(detailChanges({ type: "bank", detailType: "Savings", description: "Old", cashFlow: null }, { type: "bank", detailType: "Savings", description: " ", cashFlow: null })).toEqual([{ key: "ui-description", value: "" }]);
   });
 });
 
@@ -73,7 +73,7 @@ const newAccount = (fullName: string, opening: string | null) => ({
   fullName,
   asOf: "2026-03-01",
   currencies: ["USD"],
-  details: { type: null, detailType: null, description: null },
+  details: { type: null, detailType: null, description: null, cashFlow: null },
   openingBalance: opening === null ? null : usd(opening)
 });
 

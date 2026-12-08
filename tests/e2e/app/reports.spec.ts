@@ -67,7 +67,7 @@ test("the rail's Reports goes to Standard Reports, which lists the built reports
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Reports" }).click();
   await expect(page).toHaveURL(/\/app\/reports$/);
   await expect(page.getByRole("heading", { name: "Standard Reports" })).toBeVisible();
-  await expect(page.getByRole("main").getByRole("link")).toHaveText(["Profit and Loss", "Balance Sheet", "Trial Balance", "P&L Detail"]);
+  await expect(page.getByRole("main").getByRole("link")).toHaveText(["Profit and Loss", "Balance Sheet", "Statement of Cash Flows", "Trial Balance", "P&L Detail"]);
   await page.getByRole("link", { name: "Trial Balance" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Trial Balance" })).toBeVisible();
   const rail = page.getByRole("navigation", { name: "Main" });

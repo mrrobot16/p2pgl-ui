@@ -406,6 +406,12 @@ On gl-node 0.9.0 (`docs/api-gaps.md`, *Shipped in 0.9.0*), out on
     old app's entry row: checks, deposits, expenses, transfers and card
     credits, split or not; *Type* shows in the register. The transaction
     window now loads when a row is opened, to keep the page in budget.
+25. **The Statement of Cash Flows** (gl-node 0.9.0's
+    `cashFlowStatements`; `docs/parity/cash-flows.md`). *Built
+    (2026-12-08):* QuickBooks' layout with the Profit and Loss's filters;
+    a figure opens its entries, and Net Income the Profit and Loss; *Cash
+    flow section* in the account panels moves an account to another
+    section.
 
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in

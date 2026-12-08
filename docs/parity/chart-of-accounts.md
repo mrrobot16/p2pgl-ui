@@ -249,6 +249,8 @@ key: `bank`, `credit-card`, …), `ui-detail-type` (the detail type's words),
 - [x] The *Import to* list's *+ Add new* (QuickBooks): *New account* with
       *Bank* chosen (*Credit Card* for a credit account), and once saved,
       the new account in that row's *Import to*
+- [x] *Cash flow section* in *New account* and *Edit account*, for balance
+      sheet accounts (2026-12-08): `docs/parity/cash-flows.md`
 
 ### Proof
 

@@ -15,6 +15,7 @@ import { openingDay, openNewAccount, type LedgerAsk } from "@/lib/accounts/accou
 import { accountDetails, detailChanges, type AccountDetails, type Metadata } from "@/lib/accounts/account-details";
 import { accountNameProblem, fullAccountName, mostUsedCurrency } from "@/lib/accounts/account-names";
 import { ACCOUNT_TYPE_GROUPS, BALANCE_SHEET_ROOTS, accountType, type AccountTypeKey } from "@/lib/accounts/account-types";
+import { CASH_FLOW_SECTIONS, automaticLabel, cashFlowSection } from "@/lib/accounts/cash-flow-sections";
 import { formatShortDate, isIsoDate, todayIsoDate, type IsoDate } from "@/lib/reports/dates";
 import { accountTitle } from "@/lib/transactions/transaction-rows";
 
@@ -45,6 +46,9 @@ const AMOUNT_PATTERN = /^-?\d+(\.\d+)?$/;
 
 const TYPE_OPTIONS: SelectOption[] = ACCOUNT_TYPE_GROUPS.flatMap((group) => group.types.map((type) => ({ value: type.key, label: type.label, group: group.label, description: type.description })));
 
+// The *Cash flow section* choice that keeps no section of its own.
+const AUTOMATIC = "automatic";
+
 type Problems = Partial<Record<"name" | "type" | "detailType" | "parent" | "asOf" | "openingBalance" | "currency" | "save", string>>;
 
 /**
@@ -70,6 +74,7 @@ export function AccountPanel({ mode, accounts, ask, describe, onClose, onSaved }
   const [pick, setPick] = useState<CurrencyPick>(() => ({ currencies: [mostUsedCurrency(accounts)], any: false }));
   const [openingCurrency, setOpeningCurrency] = useState("");
   const [description, setDescription] = useState(editing ? (before.description ?? "") : "");
+  const [cashFlow, setCashFlow] = useState<string>((editing ? before : parentDetails)?.cashFlow ?? AUTOMATIC);
   const [problems, setProblems] = useState<Problems>({});
   const [saving, setSaving] = useState(false);
 
@@ -80,7 +85,8 @@ export function AccountPanel({ mode, accounts, ask, describe, onClose, onSaved }
   const knownCurrencies = [...new Set(accounts.flatMap((account) => account.currencies))].sort();
   const openingCurrencies = pick.any ? (knownCurrencies.length > 0 ? knownCurrencies : ["USD"]) : pick.currencies;
   const chosenOpeningCurrency = openingCurrencies.includes(openingCurrency) ? openingCurrency : (openingCurrencies[0] ?? "");
-  const takesOpeningBalance = !editing && root !== null && BALANCE_SHEET_ROOTS.includes(root);
+  const onBalanceSheet = root !== null && BALANCE_SHEET_ROOTS.includes(root);
+  const takesOpeningBalance = !editing && onBalanceSheet;
   const typeOptions = editingRoot ? TYPE_OPTIONS.filter((option) => accountType(option.value)?.root === editingRoot) : TYPE_OPTIONS;
   const parentOptions: SelectOption[] = root ? openNames.filter((name) => name.startsWith(`${root}:`)).map((name) => ({ value: name, label: accountTitle(name) })) : [];
 
@@ -112,7 +118,7 @@ export function AccountPanel({ mode, accounts, ask, describe, onClose, onSaved }
     setProblems(found);
     if (Object.keys(found).length > 0) return;
     setSaving(true);
-    const details: AccountDetails = { type: type?.key ?? null, detailType, description };
+    const details: AccountDetails = { type: type?.key ?? null, detailType, description, cashFlow: onBalanceSheet ? cashFlowSection(cashFlow) : null };
     if (editing) {
       const changes = detailChanges(before, details);
       try {
@@ -210,6 +216,18 @@ export function AccountPanel({ mode, accounts, ask, describe, onClose, onSaved }
           </div>
         ) : null}
         {editing ? null : <CurrencyChoice known={knownCurrencies} pick={pick} error={problems.currency} onChange={setPick} />}
+        {onBalanceSheet ? (
+          <Select
+            label="Cash flow section"
+            value={cashFlow}
+            onChange={setCashFlow}
+            options={[{ value: AUTOMATIC, label: automaticLabel(type?.key ?? null) }, ...CASH_FLOW_SECTIONS]}
+            placeholder="Select cash flow section"
+            allowCustomValue={false}
+            showCheckmark
+            hint="Where this account shows on the Statement of Cash Flows."
+          />
+        ) : null}
         <InputField label="Description" value={description} onChange={(event) => setDescription(event.target.value)} />
         {problems.save ? (
           <p role="alert" className="text-sm text-[var(--color-negative)]">

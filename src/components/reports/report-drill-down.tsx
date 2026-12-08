@@ -40,10 +40,11 @@ function shownAmount(amount: Amount, sign: 1 | -1): string {
   return shownAmounts([amount], sign)[0];
 }
 
-type AccountBlockProperties = { account: DrillAccount; entries: ReturnType<typeof drillEntries>; sign: 1 | -1 };
+/** `sign` shows the report's figures, `entrySign` the entries' own amounts. */
+type AccountBlockProperties = { account: DrillAccount; entries: ReturnType<typeof drillEntries>; sign: 1 | -1; entrySign: 1 | -1 };
 
 /** An account's heading with the report's figure for it, then its entries and their Total (the same figure). */
-function AccountBlock({ account, entries, sign }: AccountBlockProperties) {
+function AccountBlock({ account, entries, sign, entrySign }: AccountBlockProperties) {
   // Each heading's right edge resizes its column, in every account's table at once; Description takes what's left.
   const columns = useColumnResize("report-drill-down", 4, 1);
   return (
@@ -90,7 +91,7 @@ function AccountBlock({ account, entries, sign }: AccountBlockProperties) {
                 <td className={`${CELL_CLASSES} whitespace-nowrap`}>{formatShortDate(entry.date)}</td>
                 <td className={CELL_CLASSES}>{entry.description || "—"}</td>
                 {entry.reference === "" ? <td className="px-3 py-1 text-[var(--color-text-disabled)]">—</td> : <td className={CELL_CLASSES}>{entry.reference}</td>}
-                <td className={`${CELL_CLASSES} whitespace-nowrap text-right tabular-nums`}>{shownAmount(entry.amount, sign)}</td>
+                <td className={`${CELL_CLASSES} whitespace-nowrap text-right tabular-nums`}>{shownAmount(entry.amount, entrySign)}</td>
               </tr>
             ))}
           </tbody>
@@ -171,7 +172,7 @@ export function ReportDrillDown({ reportTitle, section, columnIndex, columnLabel
       ) : (
         <>
           {accounts.map((account) => (
-            <AccountBlock key={account.name} account={account} entries={drillEntries(account.name, loaded.entries?.get(account.name) ?? [])} sign={section.sign} />
+            <AccountBlock key={account.name} account={account} entries={drillEntries(account.name, loaded.entries?.get(account.name) ?? [])} sign={section.sign} entrySign={section.entrySign ?? section.sign} />
           ))}
           {(section.extraRows ?? []).map((extra) => (
             <div key={extra.key} className="mb-7 flex items-baseline justify-between border-b-2 border-[var(--color-divider-tertiary)] pb-1 font-semibold text-[var(--color-text-primary)]">
@@ -181,9 +182,9 @@ export function ReportDrillDown({ reportTitle, section, columnIndex, columnLabel
               </span>
             </div>
           ))}
-          {showTotals ? (
+          {showTotals || section.totalFromNode ? (
             <div className="mt-2 flex items-baseline justify-between border-t-2 border-[var(--color-divider-tertiary)] pt-2 font-bold text-[var(--color-text-primary)]">
-              <span>{`Total ${section.label}`}</span>
+              <span>{section.totalLabel ?? `Total ${section.label}`}</span>
               <span className="text-right tabular-nums">
                 <FigureLines amounts={section.total[columnIndex] ?? []} sign={section.sign} />
               </span>

@@ -1,0 +1,59 @@
+# The Statement of Cash Flows, every column from one read of the books
+# (docs/parity/cash-flows.md): for each period, net income, the cash each
+# operating, investing and financing account's change brought in, gl-node's
+# own totals, and the cash at its start and end. *Total* is the whole range
+# as one more period. At most 120 periods.
+query CashFlows($periods: [PeriodInput!]!) {
+  cashFlowStatements(periods: $periods) {
+    exact
+    netIncome {
+      number
+      currency
+    }
+    operating {
+      account
+      balances {
+        number
+        currency
+      }
+    }
+    operatingTotal {
+      number
+      currency
+    }
+    investing {
+      account
+      balances {
+        number
+        currency
+      }
+    }
+    investingTotal {
+      number
+      currency
+    }
+    financing {
+      account
+      balances {
+        number
+        currency
+      }
+    }
+    financingTotal {
+      number
+      currency
+    }
+    netChange {
+      number
+      currency
+    }
+    cashAtStart {
+      number
+      currency
+    }
+    cashAtEnd {
+      number
+      currency
+    }
+  }
+}

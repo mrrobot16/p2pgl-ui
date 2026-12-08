@@ -73,6 +73,14 @@ const SCREENS: Screen[] = [
     maximumGlNodeRequests: 1
   },
   {
+    name: "the statement of cash flows",
+    path: "/app/reports/cash-flows",
+    signedIn: true,
+    largeBooks: true,
+    ready: (page) => page.getByRole("cell", { name: "Cash at end of period" }),
+    maximumGlNodeRequests: 1
+  },
+  {
     // The period's lines of both roots and its income statement in one request, on the 10,000-entry company.
     // Its last row, found by CSS: naming the year's thousands of cells by role takes Playwright seconds itself.
     name: "the p&l detail",

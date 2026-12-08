@@ -25,6 +25,8 @@ type ReportBodyProperties = {
   roundedNote: string | null;
   /** Said when the range needs more columns than are shown. */
   limitNote?: string | null;
+  /** Said when the statement's parts don't add up (the Statement of Cash Flows). */
+  differenceNote?: string | null;
   /** The report itself, once an answer is in. */
   children: ReactNode;
 };
@@ -32,9 +34,10 @@ type ReportBodyProperties = {
 /**
  * What the card shows under its heading: skeleton rows until the first
  * answer, the failure with *Try again*, or the report (with a note when
- * gl-node rounded a figure, or not every column fits).
+ * gl-node rounded a figure, its parts don't add up, or not every column
+ * fits).
  */
-export function ReportBody({ columnCount, answer, nodeUrl, roundedNote, limitNote = null, children }: ReportBodyProperties) {
+export function ReportBody({ columnCount, answer, nodeUrl, roundedNote, limitNote = null, differenceNote = null, children }: ReportBodyProperties) {
   if (answer.error !== null) {
     return (
       <div role="alert" className="flex flex-col items-center gap-3 py-8 text-center">
@@ -67,6 +70,7 @@ export function ReportBody({ columnCount, answer, nodeUrl, roundedNote, limitNot
       {/* Past the column limit the table isn't printed, so neither is its note. */}
       {limitNote ? <ReportNote text={limitNote} printed={false} /> : null}
       {roundedNote ? <ReportNote text={roundedNote} /> : null}
+      {differenceNote ? <ReportNote text={differenceNote} /> : null}
       {children}
     </>
   );

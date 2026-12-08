@@ -72,6 +72,9 @@ async function openReport(page: Page, path: string): Promise<Locator> {
   return table;
 }
 
+// In order, in one worker: one company for the file (a node has ports for 100).
+test.describe.configure({ mode: "default" });
+
 let company: TestCompany;
 
 test.beforeAll(async () => {
