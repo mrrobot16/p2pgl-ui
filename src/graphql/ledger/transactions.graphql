@@ -29,6 +29,10 @@ fragment TransactionEntry on Transaction {
       number
       currency
     }
+    metadata {
+      key
+      value
+    }
   }
 }
 

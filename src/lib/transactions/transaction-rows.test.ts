@@ -15,7 +15,7 @@ function entry(txid: string, date: string, postings: [string, string, string?][]
     links: [],
     enteredBy: null,
     metadata: [],
-    postings: postings.map(([account, number, currency]) => ({ account, amount: amount(number, currency), cost: null, price: null })),
+    postings: postings.map(([account, number, currency]) => ({ account, amount: amount(number, currency), cost: null, price: null, metadata: [] })),
     ...extra
   };
 }

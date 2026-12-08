@@ -42,6 +42,8 @@ export function DropdownMenu({ trigger, items, align = "right" }: DropdownMenuPr
               role="menuitem"
               disabled={item.disabled}
               onClick={() => {
+                // The item goes with the menu: a dialog it opens hands focus back to the menu's button.
+                containerReference.current?.querySelector("button")?.focus();
                 setOpen(false);
                 item.onSelect();
               }}

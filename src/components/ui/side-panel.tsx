@@ -1,9 +1,10 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 
 import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
+import { useEscape } from "@/hooks/use-escape";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 
 type SidePanelProperties = {
@@ -25,20 +26,7 @@ export function SidePanel({ open, onClose, title, footer, children }: SidePanelP
   const panelReference = useRef<HTMLElement>(null);
   useBodyScrollLock(open);
   useFocusTrap(panelReference, open);
-
-  const onCloseReference = useRef(onClose);
-  useEffect(() => {
-    onCloseReference.current = onClose;
-  }, [onClose]);
-
-  useEffect(() => {
-    if (!open) return;
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") onCloseReference.current();
-    }
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [open]);
+  useEscape(open, onClose);
 
   if (!open) return null;
 

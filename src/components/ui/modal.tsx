@@ -1,9 +1,10 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 
 import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
+import { useEscape } from "@/hooks/use-escape";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 
 export type ModalSize = "sm" | "md" | "lg";
@@ -28,20 +29,7 @@ export function Modal({ open, onClose, title, description, size = "md", children
   const dialogReference = useRef<HTMLDivElement>(null);
   useBodyScrollLock(open);
   useFocusTrap(dialogReference, open);
-
-  const onCloseReference = useRef(onClose);
-  useEffect(() => {
-    onCloseReference.current = onClose;
-  }, [onClose]);
-
-  useEffect(() => {
-    if (!open) return;
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") onCloseReference.current();
-    }
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [open]);
+  useEscape(open, onClose);
 
   if (!open) return null;
 

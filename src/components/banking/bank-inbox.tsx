@@ -1,6 +1,7 @@
 "use client";
 
 import { Search } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useState, type ReactNode } from "react";
 
 import { BAR_BUTTON, Pager, SelectionBar, withSelection } from "@/components/banking/bank-inbox-parts";
@@ -14,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RetryButton } from "@/components/ui/retry-button";
+import { useToast } from "@/components/ui/toast/toast-context";
 import type { BankCard } from "@/lib/banking/banks";
 import { DATE_FILTERS, bankPage, matching, pendingRows, postedRows, sameBankAccount, spentAndReceived, waitingCounts, type CategoryFilter, type DateFilter, type InboxEntry } from "@/lib/banking/inbox";
 import type { BankingInbox } from "@/lib/banking/inbox-load";
@@ -27,6 +29,9 @@ import { replaceAddressQuery, useAddressQuery } from "@/lib/browser/address-quer
 import { useLedgerLoad, type LedgerLoad } from "@/lib/gl-node/use-ledger-load";
 import { choiceParameter, joinParameters, pageParameter, readChoice, readPageIndex, textParameter } from "@/lib/navigation/list-address";
 import type { IsoDate } from "@/lib/reports/dates";
+
+// Loaded when *Split* is clicked.
+const SplitWindow = dynamic(() => import("@/components/banking/split-window").then((loaded) => loaded.SplitWindow), { ssr: false });
 
 type Tab = "pending" | "posted" | "excluded";
 
@@ -132,6 +137,8 @@ export function BankInbox({ inbox, card, categories, bankSide, onChanged, onAddC
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [expanded, setExpanded] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [splitting, setSplitting] = useState<InboxEntry | null>(null);
+  const { toast } = useToast();
   // Past the screen's first page, the account's own pages (nothing is asked when the first page was all of it).
   const ownPages = useLedgerLoad(loadAccountWaiting, JSON.stringify(inbox === null || inbox.complete ? null : { itemId: card.itemId, accountId: card.accountId }));
   // The answer the rows come from: what gl-node booked or excluded leaves the list at once, until the next answer
@@ -143,11 +150,12 @@ export function BankInbox({ inbox, card, categories, bankSide, onChanged, onAddC
     onChanged();
     if (inbox !== null && !inbox.complete) ownPages.retry();
   };
-  const actions = useInboxActions(reload, (transactionIds) => {
+  const leaveList = (transactionIds: string[]) => {
     drafts.forget(transactionIds);
     setLeft((current) => ({ source, transactionIds: new Set([...(current.source === source ? current.transactionIds : []), ...transactionIds]) }));
     setSelected((current) => new Set([...current].filter((transactionId) => !transactionIds.includes(transactionId))));
-  });
+  };
+  const actions = useInboxActions(reload, leaveList);
 
   const loadedWaiting = inbox === null ? null : inbox.complete ? inbox.entries.filter((entry) => sameBankAccount(entry, card)) : ownPages.data;
   const waiting = (loadedWaiting ?? []).filter((entry) => !gone.has(entry.transactionId));
@@ -202,6 +210,11 @@ export function BankInbox({ inbox, card, categories, bankSide, onChanged, onAddC
     });
   const exclude = (entries: readonly InboxEntry[]) => busyWhile(() => actions.exclude(entries));
 
+  const bankAccountLabel = `${card.bankName} · ${card.accountLabel}`;
+  const addCategory = onAddCategory
+    ? (entry: InboxEntry, name: string, choose: (fullName: string) => void) => onAddCategory(spentAndReceived(entry.amount).spent ? "expenses" : "income", name, openingFrom(entry.date, waitingDates), choose)
+    : undefined;
+
   const tabClass = (current: boolean) =>
     `h-10 px-6 text-base font-semibold ${current ? "bg-[var(--color-text-primary)] text-[var(--color-container-background-primary)]" : "text-[var(--color-text-global)] hover:bg-[var(--color-action-passive-subtle-hover)]"}`;
   const tabs: { value: Tab; label: string }[] = [
@@ -237,17 +250,13 @@ export function BankInbox({ inbox, card, categories, bankSide, onChanged, onAddC
           selected={selected}
           expanded={expanded}
           busy={busy}
-          bankAccountLabel={`${card.bankName} · ${card.accountLabel}`}
+          bankAccountLabel={bankAccountLabel}
           onSelect={(transactionIds, checked) => setSelected((current) => withSelection(current, transactionIds, checked))}
           onExpand={setExpanded}
-          onAddCategory={
-            onAddCategory
-              ? (entry, name) =>
-                  onAddCategory(spentAndReceived(entry.amount).spent ? "expenses" : "income", name, openingFrom(entry.date, waitingDates), (account) => drafts.update(entry.transactionId, { account }))
-              : undefined
-          }
+          onAddCategory={addCategory ? (entry, name) => addCategory(entry, name, (account) => drafts.update(entry.transactionId, { account })) : undefined}
           onDraft={(transactionId, patch) => (patch.account === undefined ? drafts.update(transactionId, patch) : void chooseCategory(transactionId, patch.account))}
           onPost={(entry) => void post([entry])}
+          onSplit={setSplitting}
           onExclude={(entry) => void exclude([entry])}
         />
       </div>
@@ -321,6 +330,28 @@ export function BankInbox({ inbox, card, categories, bankSide, onChanged, onAddC
             Post
           </Button>
         </SelectionBar>
+      ) : null}
+
+      {splitting ? (
+        <SplitWindow
+          key={splitting.transactionId}
+          entry={splitting}
+          draft={drafts.drafts[splitting.transactionId]}
+          bankAccountLabel={bankAccountLabel}
+          categories={categories}
+          bankSide={bankSide}
+          canOpenEarlier={canOpenEarlier}
+          openEarlier={openEarlier}
+          waitingDates={waitingDates}
+          onAddCategory={addCategory ? (name, choose) => addCategory(splitting, name, choose) : undefined}
+          onClose={() => setSplitting(null)}
+          onPosted={() => {
+            setSplitting(null);
+            leaveList([splitting.transactionId]);
+            reload();
+            toast({ variant: "success", title: "Transaction posted" });
+          }}
+        />
       ) : null}
     </section>
   );

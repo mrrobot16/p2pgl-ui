@@ -234,46 +234,47 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 ## Split (gl-node 0.9.0)
 
 Decided with the maintainer, 2026-12-07, wording approved
-(`docs/api-gaps.md` item 4). The old app's *Split transaction* window,
-whose layout is QuickBooks'.
+(`docs/api-gaps.md` item 4); built the same day. The old app's *Split
+transaction* window, whose layout is QuickBooks'.
 
-- [ ] *Split* in the row's ▾ menu, above *Exclude*, and in its detail form,
+- [x] *Split* in the row's ▾ menu, above *Exclude*, and in its detail form,
       between *Exclude* and *Post*
-- [ ] The old app's large window: *Bank account*, *Date*, *Full bank
+- [x] The old app's large window: *Bank account*, *Date*, *Full bank
       description*, *Spent* or *Received*; then lines of *Category*,
       *Description*, *Amount* and a delete button
-- [ ] It starts with two lines, the first with the row's category; never
+- [x] It starts with two lines, the first with the row's category; never
       under two, at most 100 (gl-node's limit)
-- [ ] *Category* is the row's own list, with *+ Add new*
-- [ ] Amounts are positive for the bank's direction; **changed:** a minus
+- [x] *Category* is the row's own list, with *+ Add new*
+- [x] Amounts are positive for the bank's direction; **changed:** a minus
       goes the other way (a $97 payout: $100 of sales, -$3 of fees). Added
       up with the decimal library
-- [ ] **changed:** *Add lines* starts the new line at what's left, and
+- [x] **changed:** *Add lines* starts the new line at what's left, and
       leaving an amount fills the last line with it when that one is empty
-- [ ] *Reset*; *Split amount*, *Original amount*, *Difference* (red until
+      (an amount is selected when entered, so typing replaces it)
+- [x] *Reset*; *Split amount*, *Original amount*, *Difference* (red until
       zero)
-- [ ] *Memo*, for the whole transaction, sent as the narration: starts as
+- [x] *Memo*, for the whole transaction, sent as the narration: starts as
       the row's memo, or the bank description
-- [ ] *Split and post* is on once every line has a category and an amount
+- [x] *Split and post* is on once every line has a category and an amount
       and *Difference* is zero; toast *Transaction posted*
-- [ ] Accounts that open after the transaction (any line's, and the bank
+- [x] Accounts that open after the transaction (any line's, and the bank
       account's): one dialog for them all, *Open these accounts earlier?*:
       *Supplies opens on 12/02/2026, after this transaction (09/07/2026).
       Meals opens on 12/03/2026, after it too.*, with *Cancel* and *Open
       from 09/01/2026*; then it posts. gl-node's `notOpen` asks the same
       way for one the screen didn't know of. A refusal keeps the window
       open, with the lines
-- [ ] **changed:** closing with typed lines asks *Discard this split?*:
+- [x] **changed:** closing with typed lines asks *Discard this split?*:
       *The lines you typed won't be kept.*, with *Keep editing* and
       *Discard*
-- [ ] A line's *Description* is saved with it (`ui-memo`, a new key, at
+- [x] A line's *Description* is saved with it (`ui-memo`, a new key, at
       most 1,000 characters) and shown under its account in the
       transaction window; lists and registers are unchanged
-- [ ] The Posted tab says *Split* for it, as it does now
-- [ ] *Post* on a row works as before, on a node before 0.9.0 too; *Split*
+- [x] The Posted tab says *Split* for it, as it does now
+- [x] *Post* on a row works as before, on a node before 0.9.0 too; *Split*
       there gets no message of its own
 - [ ] *From/To*, *Purpose* and *Files* on a line: **waiting** as above
-- [ ] Proof. bun test: the sums, minus lines, what's left. Playwright on
+- [x] Proof. bun test: the sums, minus lines, what's left. Playwright on
       Plaid's sandbox. Screenshots in light and dark. The window loads when
       *Split* is clicked; the page within 250 KB
 

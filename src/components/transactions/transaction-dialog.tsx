@@ -11,7 +11,7 @@ import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
 import { formatAmount } from "@/lib/money/format-amount";
 import { formatShortDate } from "@/lib/reports/dates";
-import { entryReference } from "@/lib/transactions/entry-metadata";
+import { entryReference, lineMemo } from "@/lib/transactions/entry-metadata";
 import { accountTitle, needsReview, type TransactionEntry } from "@/lib/transactions/transaction-rows";
 
 const CELL = "px-3 py-1.5 text-[var(--color-text-primary)]";
@@ -87,7 +87,11 @@ function EntryDetails({ entry }: { entry: TransactionEntry }) {
             const shown = postingText(posting, debit ? posting.amount : { number: new Big(posting.amount.number).abs().toFixed(), currency: posting.amount.currency });
             return (
               <tr key={index} className="border-b border-[var(--color-container-background-secondary)]">
-                <td className={CELL}>{accountTitle(posting.account)}</td>
+                <td className={CELL}>
+                  {accountTitle(posting.account)}
+                  {/* A split line's own description (docs/parity/bank-transactions.md, *Split*). */}
+                  {lineMemo(posting.metadata) !== "" ? <span className="block break-words text-xs text-[var(--color-icon-secondary)]">{lineMemo(posting.metadata)}</span> : null}
+                </td>
                 <td className={`${CELL} whitespace-nowrap text-right tabular-nums`}>{debit ? shown : ""}</td>
                 <td className={`${CELL} whitespace-nowrap text-right tabular-nums`}>{debit ? "" : shown}</td>
               </tr>

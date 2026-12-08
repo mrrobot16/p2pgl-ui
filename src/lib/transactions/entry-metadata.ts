@@ -3,9 +3,10 @@ import type { MetadataInput, TransactionInput } from "@/graphql/generated/ledger
 /**
  * The keys the UI writes on an entry (its conventions, from gl-node's notes,
  * 011 unit 4): a UUID of its own, the form that wrote it, the reference
- * number typed (docs/parity/entry-metadata.md).
+ * number typed; and on a line of a split bank transaction, its description
+ * (docs/parity/entry-metadata.md).
  */
-export const ENTRY_METADATA_KEYS = { id: "ui-id", type: "ui-type", reference: "ui-ref" } as const;
+export const ENTRY_METADATA_KEYS = { id: "ui-id", type: "ui-type", reference: "ui-ref", lineMemo: "ui-memo" } as const;
 
 /** The `ui-type` of an entry the Journal Entry form writes. */
 export const JOURNAL_ENTRY_TYPE = "journal";
@@ -18,6 +19,11 @@ type Metadata = { key: string; value: string };
 /** The entry's reference number (`ui-ref`), or "" without one. */
 export function entryReference(metadata: readonly Metadata[] | null | undefined): string {
   return metadata?.find((entry) => entry.key === ENTRY_METADATA_KEYS.reference)?.value ?? "";
+}
+
+/** A line's own description (`ui-memo`), or "" without one. */
+export function lineMemo(metadata: readonly Metadata[] | null | undefined): string {
+  return metadata?.find((entry) => entry.key === ENTRY_METADATA_KEYS.lineMemo)?.value ?? "";
 }
 
 /** A journal entry's own keys but its `ui-id`: its type, and the number when one is typed (trimmed). */

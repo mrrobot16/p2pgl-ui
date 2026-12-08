@@ -179,7 +179,7 @@ answers, and Node status reads the node's health through GraphQL.
   account not open on the transaction's date, the bank's own first. With
   an `openedOn`, `openAccountEarlier`; with null (never opened),
   `openAccount`; then the booking again. Other refusals keep their codes
-  and leave it empty.
+  and leave it empty. *Used* since 2026-12-07 (plan step 23).
 - **15. Where each peer is.** `Peer { id }` only, so Node status can't say
   which server a peer is (asked by the maintainer, 2026-11-29). Wanted:
   the web address of its API when it serves one (a node could advertise

@@ -23,3 +23,9 @@ export function rowCategories(categories: readonly InboxCategory[], date: IsoDat
     };
   });
 }
+
+/** A list with the account chosen in it: one just added is chosen before the screen's list of accounts has it. */
+export function optionsWithChosen(listed: RowCategory[], chosen: string): RowCategory[] {
+  if (chosen === "" || listed.some((option) => option.value === chosen)) return listed;
+  return [...listed, { value: chosen, label: chosen.split(":").slice(1).join(" › ") || chosen, rightLabel: chosen.split(":")[0], disabled: false }];
+}

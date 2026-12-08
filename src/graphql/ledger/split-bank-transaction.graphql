@@ -1,0 +1,16 @@
+# Splitting a waiting bank transaction over several accounts (gl-node
+# 0.9.0's `lines`; docs/parity/bank-transactions.md, *Split*). A file apart:
+# it loads with the split window. Its `notOpen` is 0.9.0's, so *Post*'s own
+# mutation (bank-inbox.graphql) doesn't ask for it and works on 0.8.0.
+mutation SplitBankTransaction($items: [ClassifyInput!]!) {
+  classifyBankTransactions(items: $items) {
+    transactionId
+    ok
+    code
+    message
+    notOpen {
+      account
+      openedOn
+    }
+  }
+}

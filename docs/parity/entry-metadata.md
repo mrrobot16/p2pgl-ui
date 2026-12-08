@@ -41,6 +41,10 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 - [x] Bank bookings (*Post* on Bank Transactions) carry none: 0.6.0's
       `classifyBankTransactions` takes no metadata (**waiting:** item 4's
       `ClassifyInput` with lines and metadata); their Ref No. stays blank
+- [x] `ui-memo`, on a line: the *Description* typed for it when a bank
+      transaction is split (gl-node 0.9.0; `docs/parity/bank-transactions.md`,
+      *Split*). At most 1,000 characters; left out when blank; shown under
+      the line's account in the transaction window
 
 ## Journal Entry form
 

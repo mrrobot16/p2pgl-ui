@@ -396,6 +396,11 @@ On gl-node 0.9.0 (`docs/api-gaps.md`, *Shipped in 0.9.0*), out on
     (2026-12-07):* the two statements' card grows with its columns,
     *Account* and *Total* stay in place while the rest scrolls, and up to
     13 columns print on a landscape page.
+23. **Splitting a bank transaction** (gl-node 0.9.0's `lines` and
+    `notOpen`; `docs/parity/bank-transactions.md`, *Split*). *Built
+    (2026-12-07):* the old app's window, with minus lines, what's left
+    filled in, and a description per line (`ui-memo`). With dialogs over
+    one another, Escape and Tab now reach only the one on top.
 
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in

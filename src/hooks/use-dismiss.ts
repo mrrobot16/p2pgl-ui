@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, type RefObject } from "react";
 
+import { useEscape } from "@/hooks/use-escape";
+
 /**
  * While `active`, calls `onDismiss` when the pointer goes down outside
  * `containerReference` or Escape is pressed: the behaviour every menu and
@@ -27,16 +29,12 @@ export function useDismiss(
         onDismissReference.current();
       }
     }
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
-      onDismissReference.current();
-      returnFocusReference?.current?.focus();
-    }
     document.addEventListener("mousedown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [active, containerReference, returnFocusReference]);
+    return () => document.removeEventListener("mousedown", handlePointerDown);
+  }, [active, containerReference]);
+
+  useEscape(active, () => {
+    onDismiss();
+    returnFocusReference?.current?.focus();
+  });
 }

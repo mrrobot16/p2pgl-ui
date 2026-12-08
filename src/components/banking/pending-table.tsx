@@ -11,7 +11,7 @@ import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { Select } from "@/components/ui/select";
 import { spentAndReceived, type InboxDraft, type InboxEntry } from "@/lib/banking/inbox";
 import type { InboxCategory } from "@/lib/banking/inbox-categories";
-import { rowCategories } from "@/lib/banking/row-categories";
+import { optionsWithChosen, rowCategories } from "@/lib/banking/row-categories";
 import { formatAmount } from "@/lib/money/format-amount";
 import { formatShortDate } from "@/lib/reports/dates";
 
@@ -41,6 +41,8 @@ type PendingTableProperties = {
   onExpand: (transactionId: string | null) => void;
   onDraft: (transactionId: string, patch: Partial<InboxDraft>) => void;
   onPost: (entry: InboxEntry) => void;
+  /** Opens the split window (docs/parity/bank-transactions.md, *Split*). */
+  onSplit: (entry: InboxEntry) => void;
   onExclude: (entry: InboxEntry) => void;
   /** The account's name and its bank's, for the detail form's *Bank account*. */
   bankAccountLabel: string;
@@ -53,7 +55,7 @@ type PendingTableProperties = {
  * it, with the memo sent as the entry's narration. An account that opens
  * after the row's date is greyed in that row's lists.
  */
-export function PendingTable({ entries, drafts, categories, canOpenEarlier, onAddCategory, selected, expanded, busy, onSelect, onExpand, onDraft, onPost, onExclude, bankAccountLabel }: PendingTableProperties) {
+export function PendingTable({ entries, drafts, categories, canOpenEarlier, onAddCategory, selected, expanded, busy, onSelect, onExpand, onDraft, onPost, onSplit, onExclude, bankAccountLabel }: PendingTableProperties) {
   const ids = entries.map((entry) => entry.transactionId);
   const allSelected = ids.length > 0 && ids.every((transactionId) => selected.has(transactionId));
   const someSelected = ids.some((transactionId) => selected.has(transactionId));
@@ -116,13 +118,7 @@ export function PendingTable({ entries, drafts, categories, canOpenEarlier, onAd
           const { spent, received } = spentAndReceived(entry.amount);
           const open = expanded === entry.transactionId;
           const name = rowName(entry);
-          const listed = rowCategories(categories, entry.date, canOpenEarlier);
-          // An account just added from this row is its category before the screen's list of accounts has it.
-          const chosen = draft?.account ?? "";
-          const options =
-            chosen === "" || listed.some((option) => option.value === chosen)
-              ? listed
-              : [...listed, { value: chosen, label: chosen.split(":").slice(1).join(" › ") || chosen, rightLabel: chosen.split(":")[0], disabled: false }];
+          const options = optionsWithChosen(rowCategories(categories, entry.date, canOpenEarlier), draft?.account ?? "");
           const addNew = onAddCategory ? (name: string) => onAddCategory(entry, name) : undefined;
           return (
             <Fragment key={entry.transactionId}>
@@ -160,7 +156,10 @@ export function PendingTable({ entries, drafts, categories, canOpenEarlier, onAd
                     </button>
                     <DropdownMenu
                       align="right"
-                      items={[{ label: "Exclude", onSelect: () => onExclude(entry), disabled: busy }]}
+                      items={[
+                        { label: "Split", onSelect: () => onSplit(entry), disabled: busy },
+                        { label: "Exclude", onSelect: () => onExclude(entry), disabled: busy }
+                      ]}
                       trigger={(attributes) => (
                         <button type="button" {...attributes} aria-label={`More actions, ${name}`} className="rounded p-1 text-[var(--color-icon-secondary)] hover:text-[var(--color-text-global)]">
                           <ChevronDown className="h-4 w-4" aria-hidden="true" />
@@ -201,6 +200,9 @@ export function PendingTable({ entries, drafts, categories, canOpenEarlier, onAd
                       <div className="col-span-4 flex justify-end gap-2">
                         <Button variant="secondary" size="sm" disabled={busy} onClick={() => onExclude(entry)}>
                           Exclude
+                        </Button>
+                        <Button variant="secondary" size="sm" disabled={busy} onClick={() => onSplit(entry)}>
+                          Split
                         </Button>
                         <Button variant="primary" size="sm" disabled={busy} onClick={() => onPost(entry)}>
                           Post
