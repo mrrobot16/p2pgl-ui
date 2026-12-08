@@ -19,10 +19,9 @@ says no total until then. gl-node 0.7.0: `registerPage(…)` answers `{
 rows total }` from one read (the maintainer, 2026-12-02: built with the
 Transactions list's step; the old app's pager words approved).
 
-This step is **read-only**. Entering a transaction in the register's own
-row (the old app's inline *Add check*, *Deposit*, …) is **later**, with
-the entry forms; correcting one waits for corrections (014). Entries go in
-through *New transaction* › *Journal entry* meanwhile.
+Step 15 was **read-only**. Entering a transaction in the register's own
+row (the old app's inline *Add check*, *Deposit*, …) is *Entering
+transactions*, below; correcting one waits for corrections (014).
 
 Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 **left out:** not backed, **later:** a later step.
@@ -100,6 +99,82 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       page come back as they were left, from the address and the tab's
       memory: see `docs/parity/app-shell.md`, *coming back to a page as it
       was left*
+
+## Entering transactions
+
+Decided with the maintainer, 2026-12-07, wording approved. The old app's
+entry row (`add-transaction-form.tsx`, `action-toolbar.tsx`,
+`transaction-type-policy.ts`), on gl-node 0.9.0's `appendTransaction`.
+
+**The button**
+
+- [ ] *Add check* ▾ above the table, for a key `me` lets write
+      (`appendTransaction`); a read key doesn't see it. The menu picks the
+      type: *Add check*, *Add deposit*, *Add expense*, *Add transfer*,
+      *Add CC credit*
+- [ ] Bank accounts: Check, Deposit, Expense, Transfer. Credit cards:
+      Expense, CC credit, Transfer. Other accounts: Transfer. Each menu
+      also has *Journal entry*, which opens its form
+- [ ] Sales receipt, Receive payment, Bill payment, Refund: **waiting:**
+      the store (015)
+
+**The row**
+
+- [ ] It opens at the top of the table, dated today: *Date*, *Ref No.*
+      with the type under it, *Payee* with *Account* under it, *Memo*, the
+      two amounts; *Cancel* and *Save* (*Saving...*)
+- [ ] *Ref No.*: a check starts at one more than the highest check number
+      among the rows on screen; other types start blank. Can be changed;
+      saved as `ui-ref`
+- [ ] **changed:** *Payee* suggests the payees of the rows on screen and
+      takes any name. Choosing one fills *Account*, while it's empty, with
+      the account last used for that payee
+- [ ] *Account*: every open account but this one, with *+ Add new*; for a
+      transfer, balance sheet accounts only
+- [ ] Check and Expense take the money-out column, Deposit and CC credit
+      the other; the unused one is greyed. A transfer takes either
+- [ ] A currency choice only when the account takes several
+- [ ] *Split into multiple accounts* / *Use a single account instead*, not
+      for a transfer: lines under the row, 2 to 100, as the bank split's
+      (*Add lines*, *Difference*, what's left filled in, minus lines, a
+      description per line as `ui-memo`)
+- [ ] **new:** on an account a connected bank imports to: *This account
+      imports from your bank. When the bank brings this transaction in,
+      exclude it there so it isn't counted twice.* None where the node
+      can't say (`connectedBanks` refused)
+
+**Saving**
+
+- [ ] Errors, on *Save*: *Date is required.*, *Select an account.*, *Enter
+      an amount.*, *Amounts are numbers, like 1250.50.*, *The lines must
+      add up to $120.00.*; gl-node's refusals in its words, the row kept
+- [ ] An account that opens after the date: the bank inbox's dialog (*Open
+      Supplies earlier?*), one for them all, then it saves
+- [ ] The entry carries `ui-id`, `ui-type` (`check`, `deposit`, `expense`,
+      `transfer`, `cc-credit`) and `ui-ref`. A retry after no answer sends
+      the same `ui-id`, so it's never saved twice
+- [ ] Toast *Check saved* (*Deposit saved*, …); the register reloads.
+      **changed:** a new row is ready: the same type and date, the next
+      check number, the rest blank
+- [ ] **changed:** closing a typed row asks *Discard this transaction?*:
+      *What you typed won't be kept.*, with *Keep editing* and *Discard*
+- [ ] Editing and deleting: **waiting:** corrections (014). The row is
+      built so that editing can use it
+
+**The table**
+
+- [ ] **changed:** QuickBooks' and the old app's layout: *Type* under *Ref
+      No.*, *Account* under *Payee* (it was under *Ref No.*). *Type* is
+      blank on an entry without one, such as the bank feed's
+- [ ] *✓* (cleared) and attachments: **later**
+
+**Proof**
+
+- [ ] bun test: the types per account, which side each amount posts to,
+      the next check number, a payee's last account, the checks on *Save*.
+      Playwright against gl-node: each type, a split, a late account, the
+      bank note, a retry saved once, a read key. Screenshots in light and
+      dark. The row loads when *Add* is clicked; the page within 250 KB
 
 ## Getting there
 
