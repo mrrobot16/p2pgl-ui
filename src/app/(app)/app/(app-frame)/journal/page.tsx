@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 
-import { JournalEntryForm } from "@/components/transactions/journal-entry-form";
+import { JournalEntryStart } from "@/components/transactions/journal-entry-start";
 
 export const metadata: Metadata = {
   title: "Journal Entry"
 };
 
-// The old app's address for the form, full screen over the app.
+// The old app's address for the form, full screen over the app; `?reverse=<txid>` starts it as that entry's reversal.
 export default function JournalEntryPage() {
-  return <JournalEntryForm />;
+  return <JournalEntryStart />;
 }

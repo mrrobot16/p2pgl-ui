@@ -11,6 +11,14 @@ const COUNT = new Intl.NumberFormat("en-US");
 /** Rows on one page of the list (QuickBooks' lists show 100 at most here). */
 export const ROWS_PER_PAGE = 100;
 
+/** Said when an address names an entry the books don't have. */
+export const NOT_IN_BOOKS = "This transaction isn't in these books.";
+
+/** A txid as gl-node writes one: 64 hex characters (SHA-256); anything else names no entry, so gl-node isn't asked. */
+export function isTxid(value: string): boolean {
+  return /^[0-9a-f]{64}$/i.test(value);
+}
+
 /** An account as the screen writes it: `Expenses › Office › Rent`. */
 export function accountTitle(account: string): string {
   return account.split(":").join(" › ");

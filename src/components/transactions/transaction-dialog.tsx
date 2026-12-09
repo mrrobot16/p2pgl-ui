@@ -1,18 +1,22 @@
 "use client";
 
 import Big from "big.js";
+import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { Modal } from "@/components/ui/modal";
 import { TransactionDocument } from "@/graphql/generated/ledger/transactions";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
+import { useAllows } from "@/lib/companies/use-key-holder";
 import { useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
 import { formatAmount } from "@/lib/money/format-amount";
 import { formatShortDate } from "@/lib/reports/dates";
 import { entryReference, lineMemo } from "@/lib/transactions/entry-metadata";
-import { accountTitle, needsReview, type TransactionEntry } from "@/lib/transactions/transaction-rows";
+import { reversibility } from "@/lib/transactions/reverse-entry";
+import { accountTitle, isTxid, needsReview, NOT_IN_BOOKS, type TransactionEntry } from "@/lib/transactions/transaction-rows";
 
 const CELL = "px-3 py-1.5 text-[var(--color-text-primary)]";
 const HEADING = `${CELL} relative overflow-hidden text-ellipsis whitespace-nowrap font-medium`;
@@ -32,6 +36,24 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
     <div className="grid grid-cols-[8rem_1fr] gap-3 py-1 text-sm">
       <dt className="text-[var(--color-icon-secondary)]">{label}</dt>
       <dd className="min-w-0 text-[var(--color-text-global)]">{children}</dd>
+    </div>
+  );
+}
+
+/**
+ * *Reverse* (docs/parity/transactions.md, *One transaction*): a journal entry
+ * the form can hold, for a key that can enter transactions. It opens the
+ * Journal Entry form filled with the opposite entry, saved only by the person.
+ */
+function ReverseButton({ entry }: { entry: TransactionEntry }) {
+  const router = useRouter();
+  const allows = useAllows();
+  if (!allows("appendTransaction") || reversibility(entry) !== "reversible") return null;
+  return (
+    <div className="mt-5 flex justify-end">
+      <Button variant="secondary" onClick={() => router.push(`/app/journal?reverse=${entry.txid}`)}>
+        Reverse
+      </Button>
     </div>
   );
 }
@@ -99,15 +121,9 @@ function EntryDetails({ entry }: { entry: TransactionEntry }) {
           })}
         </tbody>
       </table>
+      <ReverseButton entry={entry} />
     </>
   );
-}
-
-const NOT_IN_BOOKS = "This transaction isn't in these books.";
-
-/** A txid as gl-node writes one: 64 hex characters (SHA-256); anything else names no entry. */
-function isTxid(value: string): boolean {
-  return /^[0-9a-f]{64}$/i.test(value);
 }
 
 /** An entry the loaded range doesn't hold (its address names it): asked of gl-node by its txid. */

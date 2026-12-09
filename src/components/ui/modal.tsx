@@ -21,11 +21,13 @@ type ModalProperties = {
   title?: string;
   description?: string;
   size?: ModalSize;
+  /** Over everything but toasts, full-screen forms too: for a question asked from anywhere (the confirm dialog). */
+  onTop?: boolean;
   children: ReactNode;
 };
 
 /** A centred dialog over a dimmed page. Escape, the close button or a click on the backdrop closes it. */
-export function Modal({ open, onClose, title, description, size = "md", children }: ModalProperties) {
+export function Modal({ open, onClose, title, description, size = "md", onTop = false, children }: ModalProperties) {
   const dialogReference = useRef<HTMLDivElement>(null);
   useBodyScrollLock(open);
   useFocusTrap(dialogReference, open);
@@ -35,7 +37,7 @@ export function Modal({ open, onClose, title, description, size = "md", children
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4"
+      className={`fixed inset-0 ${onTop ? "z-[80]" : "z-[60]"} flex items-center justify-center bg-black/40 p-4`}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}

@@ -63,6 +63,32 @@ export function currencyChoices(accounts: readonly FormAccount[]): string[] {
   return [...counts].sort(([firstCurrency, first], [secondCurrency, second]) => second - first || firstCurrency.localeCompare(secondCurrency)).map(([currency]) => currency);
 }
 
+/**
+ * What *Save* fills in before checking (docs/parity/transactions.md, 6b):
+ * when exactly one line has an account and no amount, and the other lines'
+ * debits and credits (all numbers) differ, that line gets the difference on
+ * the short side, and the form says so instead of saving. Null when there's
+ * nothing to fill, so the checks below speak.
+ */
+export function balancingFill(lines: readonly JournalLine[], currency: string): { lines: JournalLine[]; message: string } | null {
+  const blank = (text: string) => typedNumber(text) === "";
+  const missing = lines.flatMap((line, index) => (line.account !== "" && blank(line.debit) && blank(line.credit) ? [index] : []));
+  if (missing.length !== 1 || currency.trim() === "") return null;
+  if (lines.some((line) => amountOf(line.debit) === null || amountOf(line.credit) === null)) return null;
+  const totals = columnTotals(lines);
+  const difference = totals.debit.minus(totals.credit);
+  if (difference.eq(0)) return null;
+  const [index] = missing;
+  const side = difference.gt(0) ? "credit" : "debit";
+  // Cents at least, as typed amounts are; more places when the others have them.
+  const exact = difference.abs().toFixed();
+  const amount = (exact.split(".")[1]?.length ?? 0) > 2 ? exact : difference.abs().toFixed(2);
+  return {
+    lines: lines.map((line, position) => (position === index ? { ...line, [side]: amount } : line)),
+    message: `Line ${index + 1}'s ${side} was filled in with ${formatAmount({ number: amount, currency: currency.trim() })} to balance the entry. Check it and save again.`
+  };
+}
+
 export type EntryCheck = { ok: true; input: TransactionInput } | { ok: false; error: string };
 
 /**
@@ -111,12 +137,16 @@ export function checkEntry(form: { date: string; reference: string; currency: st
   };
 }
 
+/** A reversal's description: *Reversal of "Accrued wages" of 2026-12-31*, or *of the journal entry* without one. */
+export function reversalNarration(narration: string | null | undefined, date: string): string {
+  return `Reversal of ${narration ? `"${narration}"` : "the journal entry"} of ${date}`;
+}
+
 /** The entry that undoes `input` on `date`: every debit and credit swapped; its number the entry's with `-R`. */
 export function reversalOf(input: TransactionInput, date: IsoDate): TransactionInput {
-  const what = input.narration ? `"${input.narration}"` : "the journal entry";
   return {
     date,
-    narration: `Reversal of ${what} of ${input.date}`,
+    narration: reversalNarration(input.narration, input.date),
     metadata: journalEntryMetadata(reversalReference(entryReference(input.metadata))),
     postings: input.postings.map((posting) => ({ account: posting.account, amount: posting.amount ? { number: new Big(posting.amount.number).times(-1).toFixed(), currency: posting.amount.currency } : null }))
   };

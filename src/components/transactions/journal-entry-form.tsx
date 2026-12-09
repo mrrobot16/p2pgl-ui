@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { useOpenEarlier } from "@/components/banking/use-open-earlier";
 import { FullScreenForm, TOOLBAR_LINK } from "@/components/transactions/full-screen-form";
 import { JournalLines } from "@/components/transactions/journal-lines";
 import { Button } from "@/components/ui/button";
@@ -16,15 +17,18 @@ import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { AppendJournalEntryDocument, JournalEntryAccountsDocument, type AppendJournalEntryMutation, type TransactionInput } from "@/graphql/generated/ledger/journal-entry";
 import { savedMessage } from "@/lib/accounts/account-messages";
+import { openEarlierQuestion } from "@/lib/banking/open-earlier";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { useAllows } from "@/lib/companies/use-key-holder";
 import { documentLoadedAt, openedOn } from "@/lib/navigation/first-page";
 import { rememberedAddress } from "@/lib/navigation/remembered-addresses";
+import { lateEntryAccounts } from "@/lib/register/entry-row";
 import { sendLedgerRequests, useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
 import { todayIsoDate } from "@/lib/reports/dates";
 import { attemptFor, nextReference, withEntryId, type EntryAttempt } from "@/lib/transactions/entry-metadata";
-import { STARTING_LINE_COUNT, blankLine, checkEntry, currencyChoices, defaultReversalDate, linesAsCsv, linesFromPaste, openAccounts, reversalOf, startingLines, withoutZeroValueLines, type JournalLine } from "@/lib/transactions/journal-entry";
+import { STARTING_LINE_COUNT, balancingFill, blankLine, checkEntry, currencyChoices, defaultReversalDate, linesAsCsv, linesFromPaste, openAccounts, reversalOf, startingLines, withoutZeroValueLines, type JournalLine } from "@/lib/transactions/journal-entry";
+import type { ReversalForm } from "@/lib/transactions/reverse-entry";
 import { accountTitle } from "@/lib/transactions/transaction-rows";
 
 const LABEL = "mb-1 block text-sm text-[var(--color-text-primary)]";
@@ -64,31 +68,37 @@ function downloadCsv(text: string) {
  * The Journal Entry form (docs/parity/transactions.md, 6b): one balanced
  * entry written with `appendTransaction`. The ledger is append-only, so
  * the form only ever adds entries. Each carries its own `ui-id`, its type
- * and its *Journal no.* (docs/parity/entry-metadata.md).
+ * and its *Journal no.* (docs/parity/entry-metadata.md). *Reverse* opens it
+ * filled with `reversal`; `notice` says why an address's entry can't be.
  */
-export function JournalEntryForm() {
+export function JournalEntryForm({ reversal = null, notice = null }: { reversal?: ReversalForm | null; notice?: string | null }) {
   const router = useRouter();
   const { toast } = useToast();
   const { active } = useCompanies();
   const allows = useAllows();
   const accountsAnswer = useLedgerQuery(JournalEntryAccountsDocument, {});
   const accounts = accountsAnswer.data?.accounts ?? [];
+  // An account that opens after the journal date is opened earlier first, as the register's (docs/parity/transactions.md).
+  const openEarlier = useOpenEarlier(() => accountsAnswer.retry());
   // A line's *+ Add new* (docs/parity/transactions.md): the line, and the name typed in its picker.
   const [adding, setAdding] = useState<{ lineKey: string; name: string } | null>(null);
   // Accounts opened from a line, until the list of accounts has them.
   const [added, setAdded] = useState<readonly string[]>([]);
   const currencies = currencyChoices(accounts);
 
-  const [date, setDate] = useState(todayIsoDate);
-  const [reference, setReference] = useState("");
-  const [chosenCurrency, setChosenCurrency] = useState("");
+  const [date, setDate] = useState(() => reversal?.date ?? todayIsoDate());
+  const [reference, setReference] = useState(reversal?.reference ?? "");
+  const [chosenCurrency, setChosenCurrency] = useState(reversal?.currency ?? "");
   const currency = chosenCurrency || currencies[0] || "";
   // The company gate renders this only in the browser, after storage is read, so the copied lines can be read here.
   const [lines, setLines] = useState<JournalLine[]>(() => {
+    if (reversal) return reversal.lines;
     const copied = takeCopiedLines();
     return copied ? [...copied, ...Array.from({ length: Math.max(0, STARTING_LINE_COUNT - copied.length) }, blankLine)] : startingLines();
   });
-  const [memo, setMemo] = useState("");
+  const [memo, setMemo] = useState(reversal?.memo ?? "");
+  // A reversed entry's payee and line descriptions, which the form can't hold yet.
+  const [leftOut, setLeftOut] = useState(reversal?.leftOut ?? false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reversalDate, setReversalDate] = useState<string | null>(null);
@@ -116,6 +126,7 @@ export function JournalEntryForm() {
     setReference(nextNumber);
     setLines(startingLines());
     setMemo("");
+    setLeftOut(false);
     setError(null);
   }
 
@@ -131,11 +142,31 @@ export function JournalEntryForm() {
     return answer.appendTransaction;
   }
 
+  /** The one missing amount, filled in on Save: true when it was, so the person checks it and saves again. */
+  function filledIn(): boolean {
+    const filled = balancingFill(lines, currency);
+    if (filled === null) return false;
+    setLines(filled.lines);
+    setError(filled.message);
+    return true;
+  }
+
   async function save(after: "new" | "close", reverseOn: string | null = null) {
+    if (filledIn()) return;
     const checked = checkEntry({ date, reference, currency, memo, lines }, accounts);
     if (!checked.ok) {
       setError(checked.error);
       return;
+    }
+    // Opened from the entry's date, which covers a reversal on a later one too.
+    const late = lateEntryAccounts(checked.input, accounts, null);
+    if (late.length > 0) {
+      if (!allows("openAccountEarlier")) {
+        setError(openEarlierQuestion(late, checked.input.date, checked.input.date).message);
+        return;
+      }
+      setError(null);
+      if (!(await openEarlier(late, checked.input.date, checked.input.date))) return;
     }
     setSaving(true);
     setError(null);
@@ -161,6 +192,8 @@ export function JournalEntryForm() {
       // Only a retry carries a ui-id gl-node has seen: the first try got through and its answer was lost.
       else if (written.alreadyExisted) toast({ variant: "success", title: "Journal entry saved", description: "It had reached the books before the connection dropped; it's there once." });
       else toast({ variant: "success", title: "Journal entry saved" });
+      // A saved reversal leaves the address: a reload starts a new entry, not the reversal again.
+      if (reversal) window.history.replaceState(null, "", "/app/journal");
       if (after === "close") leave();
       else clearForm(nextReference(reference));
     } finally {
@@ -222,6 +255,7 @@ export function JournalEntryForm() {
         </Button>
         <DropdownMenu
           align="right"
+          side="above"
           items={[{ label: "Save and close", onSelect: () => void save("close") }]}
           trigger={(attributes) => (
             <Button {...attributes} className="!min-w-0 !rounded-l-none border-l border-l-white/30 px-2" aria-label="More save options" disabled={saving}>
@@ -236,6 +270,11 @@ export function JournalEntryForm() {
   return (
     <FullScreenForm title={reference.trim() === "" ? "Journal Entry" : `Journal Entry #${reference.trim()}`} onClose={leave} toolbar={toolbar} footer={footer}>
       <div className="px-6 pb-8 pt-5">
+        {notice ? (
+          <p role="alert" className="mb-4 text-sm text-[var(--color-negative)]">
+            {notice}
+          </p>
+        ) : null}
         <div className="flex flex-wrap items-end gap-4 pb-6">
           <div className="w-[200px]">
             <InputField label="Journal date" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
@@ -253,6 +292,7 @@ export function JournalEntryForm() {
             {connectionErrorMessage(accountsAnswer.error, active?.nodeUrl ?? "")}
           </p>
         ) : null}
+        {leftOut ? <p className="mb-3 text-sm text-[var(--color-text-primary)]">The payee and the lines&apos; descriptions aren&apos;t carried over.</p> : null}
         <JournalLines
           lines={lines}
           onChange={setLines}
@@ -291,7 +331,7 @@ export function JournalEntryForm() {
           <button type="button" className={RED_BUTTON} onClick={() => setLines(withoutZeroValueLines(lines))}>
             Clear 0 Value Lines
           </button>
-          <button type="button" className={`${RED_LINK} ml-2`} disabled={saving} onClick={() => setReversalDate(defaultReversalDate(date))}>
+          <button type="button" className={`${RED_LINK} ml-2`} disabled={saving} onClick={() => !filledIn() && setReversalDate(defaultReversalDate(date))}>
             Save and Reverse
           </button>
         </div>

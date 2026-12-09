@@ -75,28 +75,14 @@ test("New transaction opens the form; a balanced entry is written to gl-node, an
   await expect(page.getByTestId("credit-total")).toHaveText("$500.00");
   await page.getByLabel("Memo").fill("March rent");
   await page.getByRole("button", { name: "More save options" }).click();
+  // The footer is pinned to the bottom of the screen: its menu opens above it, all of it in view.
+  await expect(page.getByRole("menuitem", { name: "Save and close" })).toBeInViewport({ ratio: 1 });
   await page.getByRole("menuitem", { name: "Save and close" }).click();
 
   await expect(page.getByText("Journal entry saved")).toBeVisible();
   await expect(page).toHaveURL(/\/app\/transactions$/);
   expect(await entries(company)).toEqual([["2026-03-31", "March rent", [["Expenses:Office:Rent", "500"], ["Assets:Bank:Checking", "-500.00"]]]]);
   await expect(page.getByRole("table")).toContainText("March rent");
-});
-
-test("the old app's checks stop an entry before anything is written", async ({ page }) => {
-  const company = await writableCompany();
-  await openForm(page, company);
-  await page.getByRole("button", { name: "Save and new" }).click();
-  await expect(page.getByRole("dialog", { name: "Journal Entry" }).getByRole("alert")).toHaveText("A journal entry needs at least two lines.");
-
-  await fillLine(page, 1, "Expenses:Office:Rent", "debit", "500.10");
-  await fillLine(page, 2, "Assets:Bank:Checking", "credit", "500");
-  await page.getByRole("button", { name: "Save and new" }).click();
-  await expect(page.getByRole("dialog", { name: "Journal Entry" }).getByRole("alert")).toHaveText("Debits and credits must be equal (difference $0.10).");
-  // Typing a credit clears the line's debit.
-  await page.getByLabel("Line 1 credit").fill("3");
-  await expect(page.getByLabel("Line 1 debit")).toHaveValue("");
-  expect(await entries(company)).toEqual([]);
 });
 
 test("Save and new empties the form and offers the next number; the same entry again is a second entry", async ({ page }) => {
@@ -151,32 +137,6 @@ test("Save and Reverse writes the entry and its reversal on the date asked", asy
   ]);
 });
 
-test("Export CSV and Paste Excel carry the lines; Clear 0 Value Lines drops the empty ones", async ({ page, context }) => {
-  const company = await writableCompany();
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await openForm(page, company);
-  await fillLine(page, 1, "Expenses:Office:Rent", "debit", "500");
-  await fillLine(page, 2, "Assets:Bank:Checking", "credit", "500");
-  const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export CSV" }).click();
-  const stream = await (await download).createReadStream();
-  const chunks: Buffer[] = [];
-  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
-  const csv = Buffer.concat(chunks).toString("utf8");
-  expect(csv).toBe('"Account","Debits","Credits"\n"Expenses:Office:Rent","500",""\n"Assets:Bank:Checking","","500"');
-
-  await page.getByRole("button", { name: "Clear all lines" }).click();
-  // The rent line has an account and a zero: Clear 0 Value Lines drops it too.
-  await page.evaluate((text) => navigator.clipboard.writeText(text), "expenses:office:supplies\t12.50\t\nExpenses:Office:Rent\t0\t\nAssets:Bank:Checking\t\t12.50");
-  await page.getByRole("button", { name: "Paste Excel" }).click();
-  await expect(page.getByLabel("Line 1 account")).toHaveValue("Expenses › Office › Supplies");
-  await expect(page.getByLabel("Line 3 credit")).toHaveValue("12.50");
-  await expect(page.getByRole("row")).toHaveCount(1 + 8 + 1);
-  await page.getByRole("button", { name: "Clear 0 Value Lines" }).click();
-  await expect(page.getByRole("row")).toHaveCount(1 + 2 + 1);
-  await expect(page.getByLabel("Line 2 account")).toHaveValue("Assets › Bank › Checking");
-});
-
 test("a key that can only read has no New transaction, and the form's address says it can't open it", async ({ page }) => {
   await seedCompanies(page, [seededCompany("small")]);
   await page.goto("/app/transactions");
@@ -224,52 +184,117 @@ test("a line's + Add new opens New account with the name typed, and the new acco
   ]);
 });
 
-test("a line's account is cleared by erasing it, and stays clear when the field is left", async ({ page }) => {
-  const company = await writableCompany();
-  await openForm(page, company);
-  await fillLine(page, 1, "Expenses:Office:Rent", "debit", "10");
-  const field = page.getByLabel("Line 1 account");
-  await expect(field).toHaveValue("Expenses › Office › Rent");
-  // Select it all, then Delete.
-  await field.click();
-  await field.press("ControlOrMeta+a");
-  await field.press("Delete");
-  await expect(page.getByRole("listbox")).toBeVisible();
-  await field.press("Tab");
-  await expect(field).toHaveValue("");
+// Tests that never save share one company, as the test node has room for a
+// hundred companies in all.
+test.describe("the form, nothing saved", () => {
+  test.describe.configure({ mode: "default" });
+  let formOnly: TestCompany;
+  test.beforeAll(async () => {
+    formOnly = await writableCompany();
+  });
 
-  // Backspace, letter by letter, does the same.
-  await fillLine(page, 2, "Assets:Bank:Checking", "credit", "10");
-  const second = page.getByLabel("Line 2 account");
-  await second.click();
-  await second.press("End");
-  for (let typed = "Assets › Bank › Checking".length; typed > 0; typed -= 1) await second.press("Backspace");
-  await page.getByLabel("Memo").click();
-  await expect(second).toHaveValue("");
-});
+  test("the old app's checks stop an entry before anything is written", async ({ page }) => {
+    const company = formOnly;
+    await openForm(page, company);
+    await page.getByRole("button", { name: "Save and new" }).click();
+    await expect(page.getByRole("dialog", { name: "Journal Entry" }).getByRole("alert")).toHaveText("A journal entry needs at least two lines.");
 
-test("the form's way out goes back only to a page of the app: opened directly or reloaded, to the Transactions list as the tab left it", async ({ page }) => {
-  const company = await writableCompany();
-  // Opened directly in a fresh tab (only a blank page behind it): Cancel goes to the list, not back to the blank page.
-  await openForm(page, company);
-  await page.getByRole("button", { name: "Cancel" }).click();
-  await expect(page).toHaveURL(/\/app\/transactions$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Transactions" })).toBeVisible();
+    await fillLine(page, 1, "Expenses:Office:Rent", "debit", "500.10");
+    await fillLine(page, 2, "Assets:Bank:Checking", "credit", "500");
+    await page.getByRole("button", { name: "Save and new" }).click();
+    await expect(page.getByRole("dialog", { name: "Journal Entry" }).getByRole("alert")).toHaveText("Debits and credits must be equal (difference $0.10).");
+    // Typing a credit clears the line's debit.
+    await page.getByLabel("Line 1 credit").fill("3");
+    await expect(page.getByLabel("Line 1 debit")).toHaveValue("");
 
-  // Opened from the list, with a filter in its address: Close form goes back to that very address.
-  await page.goto("/app/transactions?reportPeriod=all_dates");
-  await page.getByRole("button", { name: "New transaction" }).click();
-  await page.getByRole("menuitem", { name: "Journal entry" }).click();
-  await expect(page.getByRole("dialog", { name: "Journal Entry" })).toBeVisible();
-  await page.getByRole("button", { name: "Close form" }).click();
-  await expect(page).toHaveURL(/\/app\/transactions\?reportPeriod=all_dates$/);
+    // One line with an account and no amount: Save fills in the difference and stops, to be checked and saved again.
+    const alert = page.getByRole("dialog", { name: "Journal Entry" }).getByRole("alert");
+    await page.getByLabel("Line 1 debit").fill("500");
+    await page.getByLabel("Line 2 credit").fill("");
+    await page.getByRole("button", { name: "Save and new" }).click();
+    await expect(alert).toHaveText("Line 2's credit was filled in with $500.00 to balance the entry. Check it and save again.");
+    await expect(page.getByLabel("Line 2 credit")).toHaveValue("500.00");
+    // Save and Reverse fills it in before asking its date.
+    await page.getByLabel("Line 2 credit").fill("");
+    await page.getByRole("button", { name: "Save and Reverse" }).click();
+    await expect(page.getByLabel("Line 2 credit")).toHaveValue("500.00");
+    await expect(page.getByRole("dialog", { name: "Save and Reverse" })).toHaveCount(0);
+    expect(await entries(company)).toEqual([]);
+  });
 
-  // The form reloaded: the tab now opened on it, so Close form goes to the list as the tab last left it (docs/parity/app-shell.md).
-  await page.getByRole("button", { name: "New transaction" }).click();
-  await page.getByRole("menuitem", { name: "Journal entry" }).click();
-  await expect(page.getByRole("dialog", { name: "Journal Entry" })).toBeVisible();
-  await page.reload();
-  await expect(page.getByRole("dialog", { name: "Journal Entry" })).toBeVisible();
-  await page.getByRole("button", { name: "Close form" }).click();
-  await expect(page).toHaveURL(/\/app\/transactions\?reportPeriod=all_dates$/);
+  test("Export CSV and Paste Excel carry the lines; Clear 0 Value Lines drops the empty ones", async ({ page, context }) => {
+    const company = formOnly;
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await openForm(page, company);
+    await fillLine(page, 1, "Expenses:Office:Rent", "debit", "500");
+    await fillLine(page, 2, "Assets:Bank:Checking", "credit", "500");
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Export CSV" }).click();
+    const stream = await (await download).createReadStream();
+    const chunks: Buffer[] = [];
+    for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+    const csv = Buffer.concat(chunks).toString("utf8");
+    expect(csv).toBe('"Account","Debits","Credits"\n"Expenses:Office:Rent","500",""\n"Assets:Bank:Checking","","500"');
+
+    await page.getByRole("button", { name: "Clear all lines" }).click();
+    // The rent line has an account and a zero: Clear 0 Value Lines drops it too.
+    await page.evaluate((text) => navigator.clipboard.writeText(text), "expenses:office:supplies\t12.50\t\nExpenses:Office:Rent\t0\t\nAssets:Bank:Checking\t\t12.50");
+    await page.getByRole("button", { name: "Paste Excel" }).click();
+    await expect(page.getByLabel("Line 1 account")).toHaveValue("Expenses › Office › Supplies");
+    await expect(page.getByLabel("Line 3 credit")).toHaveValue("12.50");
+    await expect(page.getByRole("row")).toHaveCount(1 + 8 + 1);
+    await page.getByRole("button", { name: "Clear 0 Value Lines" }).click();
+    await expect(page.getByRole("row")).toHaveCount(1 + 2 + 1);
+    await expect(page.getByLabel("Line 2 account")).toHaveValue("Assets › Bank › Checking");
+  });
+
+  test("a line's account is cleared by erasing it, and stays clear when the field is left", async ({ page }) => {
+    const company = formOnly;
+    await openForm(page, company);
+    await fillLine(page, 1, "Expenses:Office:Rent", "debit", "10");
+    const field = page.getByLabel("Line 1 account");
+    await expect(field).toHaveValue("Expenses › Office › Rent");
+    // Select it all, then Delete.
+    await field.click();
+    await field.press("ControlOrMeta+a");
+    await field.press("Delete");
+    await expect(page.getByRole("listbox")).toBeVisible();
+    await field.press("Tab");
+    await expect(field).toHaveValue("");
+
+    // Backspace, letter by letter, does the same.
+    await fillLine(page, 2, "Assets:Bank:Checking", "credit", "10");
+    const second = page.getByLabel("Line 2 account");
+    await second.click();
+    await second.press("End");
+    for (let typed = "Assets › Bank › Checking".length; typed > 0; typed -= 1) await second.press("Backspace");
+    await page.getByLabel("Memo").click();
+    await expect(second).toHaveValue("");
+  });
+
+  test("the form's way out goes back only to a page of the app: opened directly or reloaded, to the Transactions list as the tab left it", async ({ page }) => {
+    const company = formOnly;
+    // Opened directly in a fresh tab (only a blank page behind it): Cancel goes to the list, not back to the blank page.
+    await openForm(page, company);
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(page).toHaveURL(/\/app\/transactions$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Transactions" })).toBeVisible();
+
+    // Opened from the list, with a filter in its address: Close form goes back to that very address.
+    await page.goto("/app/transactions?reportPeriod=all_dates");
+    await page.getByRole("button", { name: "New transaction" }).click();
+    await page.getByRole("menuitem", { name: "Journal entry" }).click();
+    await expect(page.getByRole("dialog", { name: "Journal Entry" })).toBeVisible();
+    await page.getByRole("button", { name: "Close form" }).click();
+    await expect(page).toHaveURL(/\/app\/transactions\?reportPeriod=all_dates$/);
+
+    // The form reloaded: the tab now opened on it, so Close form goes to the list as the tab last left it (docs/parity/app-shell.md).
+    await page.getByRole("button", { name: "New transaction" }).click();
+    await page.getByRole("menuitem", { name: "Journal entry" }).click();
+    await expect(page.getByRole("dialog", { name: "Journal Entry" })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("dialog", { name: "Journal Entry" })).toBeVisible();
+    await page.getByRole("button", { name: "Close form" }).click();
+    await expect(page).toHaveURL(/\/app\/transactions\?reportPeriod=all_dates$/);
+  });
 });

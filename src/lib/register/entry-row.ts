@@ -100,9 +100,13 @@ export function checkEntryRow(form: EntryRowForm, own: string): EntryRowCheck {
   };
 }
 
-/** Every account the entry posts to that opens after its date, each once, the register's own last (named by its last part). */
-export function lateEntryAccounts(input: TransactionInput, accounts: readonly EntryAccount[], own: string): LateAccount[] {
-  const names = [...new Set(input.postings.map((posting) => posting.account).filter((name) => name !== own)), own];
+/**
+ * Every account the entry posts to that opens after its date, each once, the
+ * register's own last (named by its last part); `own` null for an entry of
+ * no register's, such as the Journal Entry form's.
+ */
+export function lateEntryAccounts(input: TransactionInput, accounts: readonly EntryAccount[], own: string | null): LateAccount[] {
+  const names = [...new Set(input.postings.map((posting) => posting.account).filter((name) => name !== own)), ...(own === null ? [] : [own])];
   const opened = new Map<string, IsoDate>(accounts.map((account) => [account.name, account.openedOn]));
   return names.flatMap((name) => {
     const openedOn = opened.get(name);

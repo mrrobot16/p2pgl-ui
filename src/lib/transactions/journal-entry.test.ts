@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { blankLine, checkEntry, columnTotals, currencyChoices, defaultReversalDate, linesAsCsv, linesFromPaste, reversalOf, withoutZeroValueLines, type FormAccount, type JournalLine } from "@/lib/transactions/journal-entry";
+import { balancingFill, blankLine, checkEntry, columnTotals, currencyChoices, defaultReversalDate, linesAsCsv, linesFromPaste, reversalOf, withoutZeroValueLines, type FormAccount, type JournalLine } from "@/lib/transactions/journal-entry";
 
 function account(name: string, currencies: string[] = ["USD"], closedOn: string | null = null): FormAccount {
   return { name, openedOn: "2026-01-01", closedOn, currencies, metadata: [] };
@@ -119,5 +119,27 @@ describe("the rest of the form", () => {
     ]);
     expect(pasted).toHaveLength(8);
     expect(linesFromPaste("expenses:office:rent\t5\t", ACCOUNTS)[0].account).toBe("Expenses:Office:Rent");
+  });
+});
+
+describe("Save fills the one missing amount", () => {
+  const amounts = (lines: readonly JournalLine[]) => lines.map(({ account, debit, credit }) => [account, debit, credit]);
+
+  test("a line with an account and no amount gets the difference on the short side, and the form says so", () => {
+    const filled = balancingFill([line("Expenses:Travel", "500"), line("Liabilities:Loan"), blankLine()], "USD");
+    expect(amounts(filled?.lines ?? []).slice(0, 2)).toEqual([
+      ["Expenses:Travel", "500", ""],
+      ["Liabilities:Loan", "", "500.00"]
+    ]);
+    expect(filled?.message).toBe("Line 2's credit was filled in with $500.00 to balance the entry. Check it and save again.");
+    // Credits ahead: a debit, keeping more places when the others have them.
+    expect(amounts(balancingFill([line("Assets:Bank", "", "10.125"), line("Expenses:Fees", "", "2"), line("Expenses:Travel")], "USD")?.lines ?? [])[2]).toEqual(["Expenses:Travel", "12.125", ""]);
+  });
+
+  test("nothing to fill: two lines without amounts, totals already equal, an amount that isn't a number, or no currency", () => {
+    expect(balancingFill([line("Expenses:Travel", "500"), line("Liabilities:Loan"), line("Assets:Bank")], "USD")).toBeNull();
+    expect(balancingFill([line("Expenses:Travel", "500"), line("Assets:Bank", "", "500"), line("Liabilities:Loan")], "USD")).toBeNull();
+    expect(balancingFill([line("Expenses:Travel", "five"), line("Liabilities:Loan")], "USD")).toBeNull();
+    expect(balancingFill([line("Expenses:Travel", "500"), line("Liabilities:Loan")], "")).toBeNull();
   });
 });

@@ -445,8 +445,7 @@ On gl-node 0.9.0 (`docs/api-gaps.md`, *Shipped in 0.9.0*), out on
     transaction*): *Reverse* in the entry's window opens the Journal Entry
     form filled with the opposite entry, dated the first of the next
     month, for the person to save. Journal entries only, as QuickBooks; it
-    stays beside 0.10.0's *Delete*. On 0.9.0. Checklist decided
-    2026-12-09.
+    stays beside 0.10.0's *Delete*. On 0.9.0. Built 2026-12-09.
 
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in

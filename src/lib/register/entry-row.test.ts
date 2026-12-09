@@ -95,6 +95,8 @@ describe("saving", () => {
     const late = lateEntryAccounts(checked.input, [account(CHECKING, "2026-02-01"), account("Expenses:Office", "2026-03-01")], CHECKING);
     expect(late.map((each) => each.label)).toEqual(["Office", "Checking"]);
     expect(lateEntryAccounts(checked.input, [account(CHECKING, "2026-01-01")], CHECKING)).toEqual([]);
+    // No register's own (the Journal Entry form): each named the same way, in the entry's order.
+    expect(lateEntryAccounts(checked.input, [account(CHECKING, "2026-02-01"), account("Expenses:Office", "2026-03-01")], null).map((each) => each.label)).toEqual(["Bank › Checking", "Office"]);
   });
 
   test("the currencies: the account's, or the books' when it takes any", () => {

@@ -17,10 +17,12 @@ type DropdownMenuProperties = {
   trigger: (attributes: TriggerAttributes) => ReactNode;
   items: DropdownMenuItem[];
   align?: "left" | "right";
+  /** `above` for a button at the bottom of the screen, such as a pinned footer's (the old app's *Save and close*). */
+  side?: "below" | "above";
 };
 
-/** A small action menu under a button. Closes on outside click, Escape, or after a choice. */
-export function DropdownMenu({ trigger, items, align = "right" }: DropdownMenuProperties) {
+/** A small action menu under a button (or over it). Closes on outside click, Escape, or after a choice. */
+export function DropdownMenu({ trigger, items, align = "right", side = "below" }: DropdownMenuProperties) {
   const [open, setOpen] = useState(false);
   const containerReference = useRef<HTMLDivElement | null>(null);
   useDismiss(containerReference, open, () => setOpen(false));
@@ -31,7 +33,7 @@ export function DropdownMenu({ trigger, items, align = "right" }: DropdownMenuPr
       {open ? (
         <div
           role="menu"
-          className={`absolute z-40 mt-1 w-max min-w-[10rem] max-w-[22rem] rounded border border-[var(--color-divider-tertiary)] bg-[var(--color-container-background-primary)] py-1 shadow-md ${
+          className={`absolute z-40 ${side === "above" ? "bottom-full mb-1" : "mt-1"} w-max min-w-[10rem] max-w-[22rem] rounded border border-[var(--color-divider-tertiary)] bg-[var(--color-container-background-primary)] py-1 shadow-md ${
             align === "right" ? "right-0" : "left-0"
           }`}
         >
