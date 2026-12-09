@@ -2,13 +2,14 @@
 
 import { ChevronDown, RefreshCw } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 
 import { AccountCards } from "@/components/banking/account-cards";
 import { useBankActions } from "@/components/banking/use-bank-actions";
 import { useSandboxActions } from "@/components/banking/use-sandbox-actions";
 import { PageHeader } from "@/components/layout/page-header";
+import { QuickAdd } from "@/components/register/quick-add";
 import { replaceReportQuery } from "@/components/reports/report-filters";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, type DropdownMenuItem } from "@/components/ui/dropdown-menu";
@@ -27,6 +28,7 @@ import { useAllows } from "@/lib/companies/use-key-holder";
 import { GlNodeError } from "@/lib/gl-node/client";
 import { useLedgerLoad, type LedgerLoad } from "@/lib/gl-node/use-ledger-load";
 import { sendLedgerRequests } from "@/lib/gl-node/use-ledger-query";
+import { quickAddTypes } from "@/lib/register/entry-types";
 import { todayIsoDate, type IsoDate } from "@/lib/reports/dates";
 
 const PATH = "/app/banking";
@@ -112,6 +114,7 @@ export function BankingScreen() {
  */
 function BankingContent() {
   const searchParameters = useSearchParams();
+  const router = useRouter();
   const { active } = useCompanies();
   const allows = useAllows();
   const { toast } = useToast();
@@ -283,6 +286,14 @@ function BankingContent() {
         actions={
           plaidOff ? null : (
             <div className="flex items-center gap-3">
+              {/* The register takes open accounts only. */}
+              {bankAccount?.closedOn === null && allows("appendTransaction") ? (
+                <QuickAdd
+                  types={quickAddTypes(bankAccount)}
+                  onAdd={(type) => router.push(`/app/register?account=${encodeURIComponent(bankAccount.name)}&new=${type}`)}
+                  onJournal={() => router.push("/app/journal")}
+                />
+              ) : null}
               {banks.length > 0 && allows("fetchBankTransactions") ? (
                 <Button variant="secondary" onClick={() => void update()} disabled={busy}>
                   <RefreshCw className="h-4 w-4" aria-hidden="true" />

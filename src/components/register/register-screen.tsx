@@ -4,8 +4,11 @@ import { ChevronDown } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 
+import { RememberedLink } from "@/components/layout/remembered-link";
+import type { EntryRowHandle } from "@/components/register/entry-row";
+import { QuickAdd } from "@/components/register/quick-add";
 import { RegisterPager } from "@/components/register/register-pager";
 import { PeriodFilters, replaceReportQuery } from "@/components/reports/report-filters";
 import { Badge } from "@/components/ui/badge";
@@ -35,7 +38,7 @@ import {
   registerTitle,
   shownBalance
 } from "@/lib/register/register";
-import { addLabel, entryTypeLabel, registerEntryTypes, shownEntryType, type RegisterEntryType } from "@/lib/register/entry-types";
+import { addLabel, entryTypeLabel, quickAddTypes, registerEntryTypes, shownEntryType, type RegisterEntryType } from "@/lib/register/entry-types";
 import { entryReference } from "@/lib/transactions/entry-metadata";
 import { accountTitle, otherAccountCell } from "@/lib/transactions/transaction-rows";
 
@@ -83,9 +86,9 @@ function Breadcrumb({ title, banking }: { title: string; banking: boolean }) {
       <span aria-hidden="true">/</span>
       <span aria-current="page">{title}</span>
       {banking ? (
-        <Link href="/app/banking" className="ml-3 font-medium text-[var(--color-link-text)] hover:underline">
+        <RememberedLink href="/app/banking" className="ml-3 font-medium text-[var(--color-link-text)] hover:underline">
           &lt; Back To Banking
-        </Link>
+        </RememberedLink>
       ) : null}
     </nav>
   );
@@ -220,7 +223,11 @@ function AccountRegister({ accountName }: { accountName: string }) {
   const query = joinParameters(accountQuery, datesQuery, pageParameter(pageIndex));
   const openTxid = parameters.get("txid");
   const allows = useAllows();
+  const router = useRouter();
   const [entering, setEntering] = useState<RegisterEntryType | null>(null);
+  // Counts the rows quick-add starts: each is a new one, with nothing typed.
+  const [startedRows, setStartedRows] = useState(0);
+  const entryRow = useRef<EntryRowHandle>(null);
   // `new=check` (Home's actions): that row starts once the account is known.
   const [askedEntry, setAskedEntry] = useState(parameters.get("new"));
   // Each heading's right edge resizes its column; Memo takes what's left.
@@ -248,6 +255,14 @@ function AccountRegister({ accountName }: { accountName: string }) {
     setAskedEntry(null);
     setEntering(entryTypes.find((type) => type === askedEntry) ?? null);
   }
+  /** Quick-add leaves the open row for what's chosen: one with something typed asks first. */
+  async function leaveRow(next: () => void) {
+    if (entryRow.current === null || (await entryRow.current.mayDiscard())) next();
+  }
+  function startRow(type: RegisterEntryType) {
+    setStartedRows(startedRows + 1);
+    setEntering(type);
+  }
   const shownAccount = account ?? { name: accountName, closedOn: null, metadata: [] };
   const title = registerTitle(shownAccount);
   const [outLabel, inLabel] = amountColumns(shownAccount);
@@ -263,11 +278,19 @@ function AccountRegister({ accountName }: { accountName: string }) {
           <h1 className="text-[32px] font-normal leading-10 text-[var(--color-text-global)]">{title}</h1>
           {answer.data ? <AccountSelector accounts={answer.data.accounts} value={accountName} /> : <Skeleton className="h-8 w-72 rounded" />}
         </div>
-        <div className="text-right" aria-label="Ending Balance" role="group">
-          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-icon-secondary)]">Ending Balance</p>
-          <div className="text-2xl text-[var(--color-text-global)] tabular-nums">
-            {answer.data === null ? <Skeleton className="ml-auto h-7 w-32 rounded" /> : <Lines amounts={latest ? shownBalance(accountName, latest.balance) : []} />}
-            {answer.data !== null && !latest ? formatAmount({ number: "0", currency: "" }) : null}
+        <div className="flex flex-col items-end gap-3">
+          {/* Its place is kept until the account is known, so nothing moves. */}
+          {allows("appendTransaction") ? (
+            <div className={account === null ? "invisible" : undefined}>
+              <QuickAdd types={quickAddTypes(shownAccount)} onAdd={(type) => void leaveRow(() => startRow(type))} onJournal={() => void leaveRow(() => router.push("/app/journal"))} />
+            </div>
+          ) : null}
+          <div className="text-right" aria-label="Ending Balance" role="group">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-icon-secondary)]">Ending Balance</p>
+            <div className="text-2xl text-[var(--color-text-global)] tabular-nums">
+              {answer.data === null ? <Skeleton className="ml-auto h-7 w-32 rounded" /> : <Lines amounts={latest ? shownBalance(accountName, latest.balance) : []} />}
+              {answer.data !== null && !latest ? formatAmount({ number: "0", currency: "" }) : null}
+            </div>
           </div>
         </div>
       </div>
@@ -334,7 +357,7 @@ function AccountRegister({ accountName }: { accountName: string }) {
             </tr>
           </thead>
           <tbody>
-            {entering !== null ? <EntryRow type={entering} account={accountName} columns={[outLabel, inLabel]} rows={rows} onSaved={answer.retry} onClose={() => setEntering(null)} /> : null}
+            {entering !== null ? <EntryRow key={startedRows} handle={entryRow} type={entering} account={accountName} columns={[outLabel, inLabel]} rows={rows} onSaved={answer.retry} onClose={() => setEntering(null)} /> : null}
             {answer.error !== null ? (
               <BodyMessage>
                 <span role="alert" className="flex flex-col items-center gap-3 text-[var(--color-negative)]">

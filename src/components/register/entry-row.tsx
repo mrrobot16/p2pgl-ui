@@ -2,7 +2,7 @@
 
 import { Plus } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 
 import { useEntrySave } from "@/components/register/use-entry-save";
 import { AmountField, SplitLinesTable } from "@/components/transactions/split-lines-table";
@@ -36,6 +36,12 @@ const BANK_NOTE = "This account imports from your bank. When the bank brings thi
 const FIELD_CELL = "px-0.5 pb-1 pt-3.5 align-top";
 const LINK = "text-xs text-[var(--color-link-text)] hover:underline";
 
+/** What the screen can ask an open row. */
+export type EntryRowHandle = {
+  /** Whether the row may go: nothing typed, or the person says to discard it; never while it's saving. */
+  mayDiscard: () => Promise<boolean>;
+};
+
 type EntryRowProperties = {
   type: RegisterEntryType;
   /** The register's account. */
@@ -44,6 +50,7 @@ type EntryRowProperties = {
   columns: readonly [string, string];
   /** The rows on screen, newest first: payees, their accounts and the last check number come from them. */
   rows: RegisterQuery["registerPage"]["rows"];
+  handle: Ref<EntryRowHandle>;
   onSaved: () => void;
   onClose: () => void;
 };
@@ -53,7 +60,7 @@ type EntryRowProperties = {
  * transactions*): the old app's, at the top of the table, in its columns.
  * A saved entry leaves a new row, of the same type and date.
  */
-export function EntryRow({ type, account: ownAccount, columns, rows, onSaved, onClose }: EntryRowProperties) {
+export function EntryRow({ type, account: ownAccount, columns, rows, handle, onSaved, onClose }: EntryRowProperties) {
   const { toast } = useToast();
   const { active } = useCompanies();
   const allows = useAllows();
@@ -98,11 +105,15 @@ export function EntryRow({ type, account: ownAccount, columns, rows, onSaved, on
   const difference = splitLines === null ? "0" : splitTotals(splitLines, total).difference;
   const addAccount = allows("openAccount") && accountsAnswer.data ? (name: string, choose: (fullName: string) => void) => setAdding({ name, choose }) : undefined;
 
-  async function close() {
-    if (saving) return;
+  async function mayDiscard(): Promise<boolean> {
+    if (saving) return false;
     const typed = typedReference !== null || payee !== "" || Boolean(chosenAccount) || memo !== "" || amount !== "" || (lines !== null && splitTyped(lines, ""));
-    const discard = !typed || (await requestConfirmation({ title: "Discard this transaction?", message: "What you typed won't be kept.", cancelLabel: "Keep editing", confirmLabel: "Discard" }));
-    if (discard) onClose();
+    return !typed || (await requestConfirmation({ title: "Discard this transaction?", message: "What you typed won't be kept.", cancelLabel: "Keep editing", confirmLabel: "Discard" }));
+  }
+  useImperativeHandle(handle, () => ({ mayDiscard }));
+
+  async function close() {
+    if (await mayDiscard()) onClose();
   }
 
   async function save() {

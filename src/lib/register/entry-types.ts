@@ -33,3 +33,11 @@ export function registerEntryTypes(account: { name: string; metadata?: readonly 
   if (type === "credit-card") return ["expense", "cc-credit", "transfer"];
   return ["transfer"];
 }
+
+/** What the quick-add button offers for an account, its own first: an expense where the register takes one, else a transfer. */
+export function quickAddTypes(account: { name: string; metadata?: readonly Metadata[] | null }): readonly [RegisterEntryType, ...RegisterEntryType[]] {
+  const taken = registerEntryTypes(account);
+  if (!taken.includes("expense")) return ["transfer"];
+  const menu: readonly RegisterEntryType[] = ["deposit", "check", "cc-credit", "transfer"];
+  return ["expense", ...menu.filter((type) => taken.includes(type))];
+}

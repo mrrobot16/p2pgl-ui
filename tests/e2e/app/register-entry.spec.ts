@@ -133,6 +133,32 @@ test("checks typed one after another: the number goes up, a payee brings its acc
 
   await add(page, "Journal entry");
   await expect(page).toHaveURL(/\/app\/journal$/);
+
+  // Quick-add, at the top right (docs/parity/bank-transactions.md): the row in place; a typed one asks first.
+  await page.goBack();
+  const quickAdd = async (type: string) => {
+    await page.getByRole("button", { name: "More quick-add options" }).click();
+    await page.getByRole("menuitem", { name: type, exact: true }).click();
+  };
+  await page.getByRole("button", { name: "More quick-add options" }).click();
+  await expect(page.getByRole("menuitem")).toHaveText(["+ Deposit", "+ Check", "+ Transfer", "+ Journal"]);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "+ Expense", exact: true }).click();
+  const memo = table.getByLabel("Memo", { exact: true });
+  await memo.fill("typed");
+  await quickAdd("+ Deposit");
+  await question.getByRole("button", { name: "Keep editing" }).click();
+  await expect(memo).toHaveValue("typed");
+  await expect(table.getByLabel("Payment", { exact: true })).toBeEnabled();
+  await quickAdd("+ Deposit");
+  await question.getByRole("button", { name: "Discard" }).click();
+  await expect(memo).toHaveValue("");
+  await expect(table.getByLabel("Payment", { exact: true })).toBeDisabled();
+  // Nothing typed: straight to the form, and closing it comes back.
+  await quickAdd("+ Journal");
+  await expect(page).toHaveURL(/\/app\/journal$/);
+  await page.getByRole("button", { name: "Close form" }).click();
+  await expect(page).toHaveURL(/\/app\/register\?account=Assets%3ABank%3AChecking$/);
 });
 
 test("a card's expense split over accounts, one opened earlier and one new; other accounts offer a transfer", async ({ page }) => {
@@ -173,6 +199,10 @@ test("a card's expense split over accounts, one opened earlier and one new; othe
 
   await page.goto("/app/register?account=Equity%3AOwner");
   await expect(page.getByRole("button", { name: "Add transfer" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "+ Transfer", exact: true })).toBeVisible();
+  await page.goto("/app/register?account=Liabilities%3AVisa");
+  await page.getByRole("button", { name: "More quick-add options" }).click();
+  await expect(page.getByRole("menuitem")).toHaveText(["+ CC credit", "+ Transfer", "+ Journal"]);
 });
 
 test("a save whose answer is lost is sent again with the same ui-id: the books get it once", async ({ page }) => {
@@ -210,4 +240,24 @@ test("an account a connected bank imports to says so; another doesn't", async ({
   await page.getByRole("button", { name: "Add check" }).click();
   await expect(table.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
   await expect(note).toHaveCount(0);
+
+  // Quick-add on Bank Transactions: the selected account's register, the row started; saved, and back.
+  await page.goto("/app/banking?account=Assets%3ABank%3AChecking");
+  await page.getByRole("button", { name: "+ Expense", exact: true }).click();
+  await expect(page).toHaveURL(/\/app\/register\?account=Assets%3ABank%3AChecking$/);
+  await expect(note).toBeVisible();
+  await choose(table, "Account", "Office");
+  await table.getByLabel("Payment", { exact: true }).fill("12");
+  await table.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Expense saved")).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/app\/banking\?account=Assets%3ABank%3AChecking$/);
+
+  // A read key enters nothing.
+  const reading = await page.context().newPage();
+  await openRegister(reading, company.reader, "Assets:Bank:Savings");
+  await expect(reading.getByRole("button", { name: /^\+ / })).toHaveCount(0);
+  await reading.goto("/app/banking");
+  await expect(reading.getByText("Plaid Checking").first()).toBeVisible();
+  await expect(reading.getByRole("button", { name: /^\+ / })).toHaveCount(0);
 });
