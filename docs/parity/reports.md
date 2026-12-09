@@ -33,9 +33,10 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       Balance (`ListChecks`)
 - [x] Statement of Cash Flows (`ArrowLeftRight`), after the Balance Sheet:
       `docs/parity/cash-flows.md`
-- [ ] P&L Detail: step 16 (`docs/parity/pl-detail.md`), **waiting:**
-      `register` with sub-accounts (`docs/api-gaps.md` item 19); By Payee,
-      A/R & A/P Aging: **waiting:** the store (015). Hidden until then
+- [x] P&L Detail: step 16 (`docs/parity/pl-detail.md`), on `register`
+      with sub-accounts (`docs/api-gaps.md` item 19, done)
+- [ ] By Payee, A/R & A/P Aging: **waiting:** the store (015). Hidden until
+      then
 - [x] *Reports* on the side rail (`BookOpen`, as the old app), active on
       every `/app/reports` page
 - [x] QuickBooks' Standard reports page (collapsible groups, favourite
@@ -135,8 +136,8 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       (*From* matters for drill-down); with no *To*, as of everything in
       the books (`balanceSheet(at: "9999-12-31")`), and the date line says
       *All dates*
-- [ ] *Display columns by*, *Compare to*: built after the Profit and Loss
-      (shared by both; below)
+- [x] *Display columns by*, *Compare to*: shared with the Profit and Loss
+      (below)
 - [x] Date line *As of <Month D, YYYY>*
 - [x] Assets section: rows from `balanceSheet(to).assets`, *Total for
       Assets*
@@ -413,13 +414,14 @@ scrollbar). **changed** from the old app, whose card is always 840px.
       a column's dates only; on the 10,000-entry company, a section's pages
       at most seven to a request. 239.3 KB (P&L) and 239.5 KB (Balance
       Sheet) first-load JavaScript; run against a debug gl-node
-- [ ] bun test: period presets (week starting Monday, quarter edges, leap
-      years), compare ranges, columnar periods and the 60 cap, the account
-      tree and parent rows, decimal sums, URL round trip
-- [ ] Playwright against a seeded gl-node: each report's totals equal
+- [x] bun test: period presets (week starting Monday, quarter edges, leap
+      years), compare ranges, columnar periods and the cap (120 periods to
+      a question, *Total* one of them), the account tree and parent rows,
+      decimal sums, URL round trip
+- [x] Playwright against a seeded gl-node: each report's totals equal
       gl-node's for the same dates; filters in the URL survive a reload;
       drill-down lists the entries; print hides the controls
-- [ ] The totals the UI adds up, on a seeded single-currency ledger: Total
+- [x] The totals the UI adds up, on a seeded single-currency ledger: Total
       Income − Total Expenses (display signs) equals `net`; assets +
       liabilities + equity (stored signs) is 0; the trial balance's sums
       match `totalDebit` and `totalCredit`; an `exact: false` answer shows

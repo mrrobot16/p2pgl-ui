@@ -30,9 +30,11 @@ screen shows yet, on the development-only UI kit page `/dev/ui-kit`
       `--color-text-global`
 - [x] The `.qbo-checkbox` (20px, grey border, green when checked, the
       indeterminate dash, focus outline)
-- [ ] `.tw-override` report and header rules (`.header`, `.header-reports`,
-      `.header-filters`, `.page-title`, `.page-content`): **step 4**, with
-      the reports that use them
+- [x] `.tw-override` report and header rules (`.header`, `.header-reports`,
+      `.header-filters`, `.page-title`, `.page-content`): **changed:**
+      written as Tailwind classes where they're used (the report frame,
+      `report-frame.tsx`; the page header); `.header-reports` stays a
+      class, for printing
 - [x] Print rules: `.no-print`, rail and header hidden, the report card
       prints alone (`src/styles/shell.css`)
 - [x] Theme menu in the top header (*Choose theme*, a check beside the
@@ -57,8 +59,8 @@ screen shows yet, on the development-only UI kit page `/dev/ui-kit`
       circle with an N
 - [x] Square items: 72px tall, 24px icon in a 36px shell, 11px label;
       hover and active shell filled with the nav colour
-- [ ] Reports (`BookOpen`), active on `/app/reports…` (`/reports…` until
-      2026-12-02): **step 4**
+- [x] Reports (`BookOpen`), active on `/app/reports…` (`/reports…` until
+      2026-12-02), going to Standard Reports
 - [x] Accounting (`Landmark`): click goes to its first item; hover (350ms
       intent delay) or keyboard focus opens its flyout; Escape closes and
       returns focus; leaving item and flyout closes. **Fixed on the way:**

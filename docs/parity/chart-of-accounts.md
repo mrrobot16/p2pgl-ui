@@ -36,7 +36,7 @@ read-only stage.
 ## Breadcrumb row, right side
 
 - [ ] *Jump to Last* (green pill): **later**; it jumps to the account last
-      opened or edited, and nothing can be opened or edited yet
+      opened or edited
 - [x] *Feedback*: **left out** (a toast saying it isn't available)
 - [x] *Open in a new window* (`SquareArrowOutUpRight`): opens the same URL
       in a new tab
@@ -100,8 +100,8 @@ read-only stage.
       expense accounts are blank. `Equity:Net-Income` is no account and
       isn't listed
 - [x] *Bank balance*: the bank's own balance (step 29, below)
-- [x] *Action* column: **left out** while every row action waits (below);
-      the old header's green *New* tag goes with it
+- [x] *Action* column: step 14 (below); the old header's green *New* tag
+      is left out
 - [x] Order: by type, as the old app and QuickBooks: step 29 (below)
 - [x] Closed accounts (`closedOn` set) are left out, as the old app leaves
       out archived ones
@@ -111,10 +111,9 @@ read-only stage.
 - [x] *View register*: built in step 15 (`docs/parity/register.md`)
 - [x] *Run report* for income and expense accounts (P&L Detail for that
       account): built in step 16 (`docs/parity/pl-detail.md`)
-- [ ] ▾ menu: *Link account* (disabled in the old app): **left out**;
-      *Edit*, *Create subaccount*, *Make inactive (won't reduce usage)*:
-      **later**; *Reconcile*: **waiting:** reconciliation
-- [x] With every row action waiting, the Action column is left out
+- [x] ▾ menu: *Edit*, *Create subaccount*, *Make inactive*: step 14
+      (below); *Link account* (disabled in the old app): **left out**
+- [ ] *Reconcile* in the ▾ menu: **waiting:** reconciliation
 
 ## States
 

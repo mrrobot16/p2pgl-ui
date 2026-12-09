@@ -79,9 +79,9 @@ Code: `src/lib/companies/` (the company, its store, sign-in, create),
       error message
 - [x] Any signed-in page with no active company goes to `/sign-in`, and
       renders nothing before storage is read
-- [ ] A screen whose key is refused (401) sends the person to sign-in with
-      the node and company filled in: **step 4**, with the first screen
-      that fetches
+- [x] **changed:** a screen whose key is refused (401) says so in place:
+      *That key isn't accepted for this company.*, with *Try again* and
+      *Sign out* (which goes to `/sign-in`, nothing filled in)
 
 ## Create a company (`/create-company`, and in the picker)
 
@@ -158,8 +158,10 @@ Code: `src/lib/companies/` (the company, its store, sign-in, create),
 - [x] The active company is one value in the tab's storage; switching,
       adding and removing the active one all reload the page, so no screen
       can show the previous company's data, even for a moment
-- [ ] Every request goes to the active company's URL with its key, and any
-      cache is per company: **step 4**, with the first data
+- [x] Every request goes to the active company's URL with its key
+      (`use-ledger-query.ts`). Nothing read is kept across a switch, which
+      reloads the page; what the tab keeps (inbox drafts, remembered
+      addresses, Home's layout) is kept per company
 - [x] Two tabs keep their own lists (sessionStorage), so two companies can
       be open side by side
 
@@ -174,10 +176,10 @@ Code: `src/lib/companies/` (the company, its store, sign-in, create),
 
 ## Roles
 
-- [ ] A read key sees what it may; actions it may not do are refused with
-      `FORBIDDEN` and shown as a toast: **step 4** onwards, with the first
-      actions
-- [ ] Hiding what the key cannot do: **waiting:** `me`
+- [x] A read key sees what it may; an action it may not do is refused with
+      `FORBIDDEN`, said where it happens: *Your key can't do this.*
+- [x] Hiding what the key cannot do: `me`'s `allowedFields`
+      (`docs/parity/me.md`)
 
 ## Proof
 
