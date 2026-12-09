@@ -131,7 +131,14 @@ test("checks typed one after another: the number goes up, a payee brings its acc
   await question.getByRole("button", { name: "Discard" }).click();
   await expect(save).toHaveCount(0);
 
+  // Journal entry leaves the register: a typed row asks first.
+  await page.getByRole("button", { name: "Add transfer" }).click();
+  await table.getByLabel("Memo", { exact: true }).fill("y");
   await add(page, "Journal entry");
+  await question.getByRole("button", { name: "Keep editing" }).click();
+  await expect(table.getByLabel("Memo", { exact: true })).toHaveValue("y");
+  await add(page, "Journal entry");
+  await question.getByRole("button", { name: "Discard" }).click();
   await expect(page).toHaveURL(/\/app\/journal$/);
 
   // Quick-add, at the top right (docs/parity/bank-transactions.md): the row in place; a typed one asks first.

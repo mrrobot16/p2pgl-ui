@@ -95,8 +95,7 @@ function Breadcrumb({ title, banking }: { title: string; banking: boolean }) {
 }
 
 /** *Add check* ▾ (docs/parity/register.md, *Entering transactions*): opens the entry row; its menu picks the type, or opens the Journal Entry form. */
-function AddTransaction({ types, onAdd }: { types: readonly RegisterEntryType[]; onAdd: (type: RegisterEntryType) => void }) {
-  const router = useRouter();
+function AddTransaction({ types, onAdd, onJournal }: { types: readonly RegisterEntryType[]; onAdd: (type: RegisterEntryType) => void; onJournal: () => void }) {
   const [chosen, setChosen] = useState(types[0]);
   const add = (type: RegisterEntryType) => {
     setChosen(type);
@@ -109,7 +108,7 @@ function AddTransaction({ types, onAdd }: { types: readonly RegisterEntryType[];
       </Button>
       <DropdownMenu
         align="left"
-        items={[...types.map((type) => ({ label: entryTypeLabel(type), onSelect: () => add(type) })), { label: "Journal entry", onSelect: () => router.push("/app/journal") }]}
+        items={[...types.map((type) => ({ label: entryTypeLabel(type), onSelect: () => add(type) })), { label: "Journal entry", onSelect: onJournal }]}
         trigger={(attributes) => (
           <Button {...attributes} variant="secondary" aria-label="More transaction types" className="!min-w-0 !rounded-l-none border-l-0 px-2">
             <ChevronDown className="h-4 w-4" aria-hidden="true" />
@@ -255,10 +254,11 @@ function AccountRegister({ accountName }: { accountName: string }) {
     setAskedEntry(null);
     setEntering(entryTypes.find((type) => type === askedEntry) ?? null);
   }
-  /** Quick-add leaves the open row for what's chosen: one with something typed asks first. */
+  /** Leaves the open row for what's chosen (quick-add, the Journal Entry form): one with something typed asks first. */
   async function leaveRow(next: () => void) {
     if (entryRow.current === null || (await entryRow.current.mayDiscard())) next();
   }
+  const openJournal = () => void leaveRow(() => router.push("/app/journal"));
   function startRow(type: RegisterEntryType) {
     setStartedRows(startedRows + 1);
     setEntering(type);
@@ -282,7 +282,7 @@ function AccountRegister({ accountName }: { accountName: string }) {
           {/* Its place is kept until the account is known, so nothing moves. */}
           {allows("appendTransaction") ? (
             <div className={account === null ? "invisible" : undefined}>
-              <QuickAdd types={quickAddTypes(shownAccount)} onAdd={(type) => void leaveRow(() => startRow(type))} onJournal={() => void leaveRow(() => router.push("/app/journal"))} />
+              <QuickAdd types={quickAddTypes(shownAccount)} onAdd={(type) => void leaveRow(() => startRow(type))} onJournal={openJournal} />
             </div>
           ) : null}
           <div className="text-right" aria-label="Ending Balance" role="group">
@@ -298,7 +298,7 @@ function AccountRegister({ accountName }: { accountName: string }) {
       <div className="mb-4 flex flex-wrap items-end justify-between gap-5">
         <div className="flex flex-wrap items-end gap-5">
           <PeriodFilters filter={filter} choices={REGISTER_PERIOD_CHOICES} label="Dates" onChange={(next) => replaceReportQuery(PATH, joinParameters(accountQuery, periodQuery(next, REGISTER_PERIOD_CHOICES)))} />
-          {entryTypes.length > 0 ? <AddTransaction types={entryTypes} onAdd={setEntering} /> : null}
+          {entryTypes.length > 0 ? <AddTransaction types={entryTypes} onAdd={setEntering} onJournal={openJournal} /> : null}
         </div>
         {/* Its place is kept while there are no rows yet (hidden, out of reach), so nothing moves when they come. */}
         <div className={answer.data !== null && rows.length > 0 ? undefined : "invisible"}>

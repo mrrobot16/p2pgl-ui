@@ -160,7 +160,9 @@ entry row (`add-transaction-form.tsx`, `action-toolbar.tsx`,
       **changed:** a new row is ready: the same type and date, the next
       check number, the rest blank
 - [x] **changed:** closing a typed row asks *Discard this transaction?*:
-      *What you typed won't be kept.*, with *Keep editing* and *Discard*
+      *What you typed won't be kept.*, with *Keep editing* and *Discard*;
+      so does *Journal entry* in the menu, which leaves the register
+      (**fixed** 2026-12-08)
 - [ ] Editing and deleting: `docs/parity/editing.md`, **waiting:** gl-node
       0.10.0. The row is built so that editing can use it
 
