@@ -12,11 +12,14 @@ const line = (account: string, amount: string, description = ""): SplitLine => (
 const account = (name: string, openedOn: string, currencies = ["USD"]) => ({ name, openedOn, closedOn: null, currencies, metadata: [] });
 
 describe("the types", () => {
-  test("a bank's, a card's, a transfer for the rest; an asset without a type gets a bank's", () => {
+  test("a bank's, a card's, an other current asset's, a transfer for the rest; an asset without a type gets a bank's", () => {
     expect(registerEntryTypes({ name: CHECKING, metadata: typed("bank") })).toEqual(["check", "deposit", "expense", "transfer"]);
     expect(registerEntryTypes({ name: CHECKING, metadata: [] })[0]).toBe("check");
     expect(registerEntryTypes({ name: "Liabilities:Visa", metadata: typed("credit-card") })).toEqual(["expense", "cc-credit", "transfer"]);
+    // An other current asset takes an expense, as QuickBooks' Expense may be paid from one; no check or deposit.
+    expect(registerEntryTypes({ name: "Assets:Prepaid", metadata: typed("other-current-asset") })).toEqual(["expense", "transfer"]);
     expect(registerEntryTypes({ name: "Assets:Van", metadata: typed("fixed-asset") })).toEqual(["transfer"]);
+    expect(registerEntryTypes({ name: "Assets:Deposits", metadata: typed("other-asset") })).toEqual(["transfer"]);
     expect(registerEntryTypes({ name: "Equity:Owner" })).toEqual(["transfer"]);
   });
 

@@ -65,7 +65,7 @@ the work (`docs/parity/register.md`, *Entering transactions*).
       *+ Deposit*, *+ Check*, *+ Transfer* and *+ Journal* in the menu.
       Credit card: *+ Expense*, then *+ CC credit*, *+ Transfer* and
       *+ Journal*. Any other: *+ Transfer*, then *+ Journal*
-- [ ] **changed:** Other current asset registers: *+ Expense*, then
+- [x] **changed:** Other current asset registers: *+ Expense*, then
       *+ Transfer* and *+ Journal*
 - [x] Bank Transactions: left of *Update*, for the selected card's account.
       It opens that account's register with the row started, in the same

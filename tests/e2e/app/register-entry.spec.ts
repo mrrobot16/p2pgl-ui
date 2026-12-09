@@ -13,6 +13,7 @@ async function books(): Promise<TestCompany> {
   for (const [name, type, date] of [
     ["Assets:Bank:Checking", "bank", "2026-01-01"],
     ["Assets:Bank:Savings", "bank", "2026-01-01"],
+    ["Assets:Prepaid", "other-current-asset", "2026-01-01"],
     ["Liabilities:Visa", "credit-card", "2026-01-01"],
     ["Equity:Owner", "equity", "2026-01-01"],
     ["Income:Sales", "income", "2026-01-01"],
@@ -168,7 +169,7 @@ test("checks typed one after another: the number goes up, a payee brings its acc
   await expect(page).toHaveURL(/\/app\/register\?account=Assets%3ABank%3AChecking$/);
 });
 
-test("a card's expense split over accounts, one opened earlier and one new; other accounts offer a transfer", async ({ page }) => {
+test("a card's expense split over accounts, one opened earlier and one new; an other current asset's expense; other accounts offer a transfer", async ({ page }) => {
   const company = await books();
   const table = await openRegister(page, company, "Liabilities:Visa");
   await page.getByRole("button", { name: "Add expense" }).click();
@@ -203,6 +204,28 @@ test("a card's expense split over accounts, one opened earlier and one new; othe
   expect(entry.postings.map((posting) => [posting.account, posting.amount.number])).toEqual([["Liabilities:Visa", "-120.00"], ["Expenses:Late", "80.00"], ["Expenses:Parking", "40.00"]]);
   expect(entry.postings[1].metadata).toContainEqual({ key: "ui-memo", value: "Printer ink" });
   await expect(table.getByRole("row", { name: /Expense -Split- \$120\.00/ })).toBeVisible();
+
+  // An other current asset takes an expense, which lowers it; no check or deposit.
+  await page.goto("/app/register?account=Assets%3APrepaid");
+  await page.getByRole("button", { name: "More transaction types" }).click();
+  await expect(page.getByRole("menuitem")).toHaveText(["Expense", "Transfer", "Journal entry"]);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "More quick-add options" }).click();
+  await expect(page.getByRole("menuitem")).toHaveText(["+ Transfer", "+ Journal"]);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Add expense" }).click();
+  await expect(table.getByLabel("Deposit", { exact: true })).toBeDisabled();
+  await table.getByLabel("Date", { exact: true }).fill("2026-03-31");
+  await table.getByRole("combobox", { name: "Payee" }).fill("Acme Insurance");
+  await choose(table, "Account", "Office");
+  await table.getByLabel("Memo", { exact: true }).fill("March's share");
+  await table.getByLabel("Payment", { exact: true }).fill("50");
+  await table.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Expense saved")).toBeVisible();
+  const prepaid = (await booked(company)).filter((entry) => entry.postings.some((posting) => posting.account === "Assets:Prepaid"));
+  expect(prepaid.map((entry) => [entry.payee, key(entry, "ui-type"), entry.postings.map((posting) => [posting.account, posting.amount.number])])).toEqual([
+    ["Acme Insurance", "expense", [["Assets:Prepaid", "-50.00"], ["Expenses:Office", "50.00"]]]
+  ]);
 
   await page.goto("/app/register?account=Equity%3AOwner");
   await expect(page.getByRole("button", { name: "Add transfer" })).toBeVisible();

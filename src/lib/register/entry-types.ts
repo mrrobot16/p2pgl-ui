@@ -23,14 +23,16 @@ export function shownEntryType(metadata: readonly Metadata[] | null | undefined)
 
 /**
  * What a register's button offers, the first to start with: a bank
- * account's types, a credit card's, or a transfer for any other account.
- * An asset with no type recorded (made outside the app) is offered a
- * bank's, as its columns are a bank's.
+ * account's types, a credit card's, an expense or a transfer for an other
+ * current asset (as QuickBooks' Expense may be paid from one), or a
+ * transfer for any other account. An asset with no type recorded (made
+ * outside the app) is offered a bank's, as its columns are a bank's.
  */
 export function registerEntryTypes(account: { name: string; metadata?: readonly Metadata[] | null }): readonly RegisterEntryType[] {
   const type = accountDetails(account.metadata).type;
   if (type === "bank" || (!type && account.name.startsWith("Assets:"))) return ["check", "deposit", "expense", "transfer"];
   if (type === "credit-card") return ["expense", "cc-credit", "transfer"];
+  if (type === "other-current-asset") return ["expense", "transfer"];
   return ["transfer"];
 }
 
