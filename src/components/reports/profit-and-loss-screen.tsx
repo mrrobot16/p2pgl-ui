@@ -12,7 +12,7 @@ import { ReportTable, blocksWithChange, blockKeys, findSectionBlock, type Report
 import { ProfitAndLossDocument } from "@/graphql/generated/ledger/profit-and-loss";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
-import { accountTypes } from "@/lib/reports/account-groups";
+import { accountTypes } from "@/lib/accounts/account-type-lookup";
 import type { Amounts } from "@/lib/money/amounts";
 import type { ProfitAndLossSectionKey } from "@/lib/reports/profit-and-loss-sections";
 import { profitAndLossReport, type ProfitAndLossReport } from "@/lib/reports/profit-and-loss";

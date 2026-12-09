@@ -57,7 +57,7 @@ read-only stage.
       (their sums stay the whole chart's). **changed:** the placeholder says
       *name* only; *or number* waits for account codes (011 unit 3)
 - [x] *Filter by account type* (All + the types): step 14 (below)
-- [ ] *-- Default Account Filter --* (the RightTool presets, stored in
+- [x] *-- Default Account Filter --* (the RightTool presets, stored in
       localStorage `newgl:chart-default-filter`): its useful groups join
       the type filter, with no second menu (step 29, below)
 - [ ] *Batch edit*: **later**
@@ -76,17 +76,16 @@ read-only stage.
 - [x] Fixed layout, min 1000px, scrolls sideways; 48px header and rows;
       hairline dividers between columns; row hover colour. Columns *Name*,
       *Account type*, *Detail type*, *Currency*, *Balance*, *Bank balance*
-      (30 / 17 / 15 / 10 / 15 / 13 %)
+      (widths set in step 29)
 - [x] Selection checkboxes: **left out** while nothing uses a selection
       (batch actions are **later**; the old app's selection did nothing)
 - [x] *Name*: the account's last segment, indented by depth (1.25rem per
       level), with a collapse chevron when it has children (*Expand <name>*
-      / *Collapse <name>*). **changed:** each root (Assets, Liabilities,
-      Equity, Income, Expenses) is a row of its own above its accounts, in
-      bold: the old app's names had no root, ours start with it, and with
-      no account type yet the root is what tells two *Other* accounts apart
+      / *Collapse <name>*). The bold root rows (Assets, Liabilities,
+      Equity, Income, Expenses) went in step 29 (below)
 - [x] *Account type* and *Detail type*: step 14 (below); blank for an
-      account without them. The sort arrow: **later**
+      account without them. The tags, *Set type* and the sort arrows: step
+      29 (below)
 - [x] *Currency* (QuickBooks): the account's currencies (`USD`, `USD,
       EUR`), *Any* when it takes any; blank on a row that is no account
       (the maintainer, 2026-11-28)
@@ -100,13 +99,10 @@ read-only stage.
       currency for none, `0.00` when it takes several or any. Income and
       expense accounts are blank. `Equity:Net-Income` is no account and
       isn't listed
-- [x] *Bank balance*: `--` for every account, as in the old app; filled
-      in step 29 (below)
+- [x] *Bank balance*: the bank's own balance (step 29, below)
 - [x] *Action* column: **left out** while every row action waits (below);
       the old header's green *New* tag goes with it
-- [ ] Order: the old app sorts by its 13 types (Bank, A/R, Other Current
-      Assets, …): step 29 (below). Until then by root (Assets,
-      Liabilities, Equity, Income, Expenses) and then by name (built)
+- [x] Order: by type, as the old app and QuickBooks: step 29 (below)
 - [x] Closed accounts (`closedOn` set) are left out, as the old app leaves
       out archived ones
 
@@ -276,7 +272,7 @@ key: `bank`, `credit-card`, …), `ui-detail-type` (the detail type's words),
 
 ## Step 29: by account type
 
-Checklist decided with the maintainer, 2026-12-08; not built yet.
+Checklist decided with the maintainer, 2026-12-08; built 2026-12-08.
 
 QuickBooks' flat list in type order (`chart-of-accounts.png`), as the old
 app's. gl-node 0.9.0: what the chart asks today, and `connectedBanks` for
@@ -284,54 +280,57 @@ the bank balances, in the same request.
 
 ### The list
 
-- [ ] No root rows. The accounts in type order: Bank, Accounts receivable,
+- [x] No root rows. The accounts in type order: Bank, Accounts receivable,
       Other Current Assets, Fixed Assets, Other Assets, Accounts payable,
       Credit Card, Other Current Liabilities, Long Term Liabilities,
       Equity, Income, Cost of Goods Sold, Expenses, Other Income, Other
       Expense; by name within a type
-- [ ] Subaccounts stay indented under their parent, and parents collapse. A
+- [x] Subaccounts stay indented under their parent, and parents collapse. A
       part of a name that is no account is a heading, as today
-- [ ] An account is listed by its own type; with none, by its nearest
+- [x] An account is listed by its own type; with none, by its nearest
       parent's; a type of another root counts as none (the reports' rule,
       `docs/parity/report-sections.md`)
-- [ ] With no type at all: an asset or a liability after the last type of
+- [x] With no type at all: an asset or a liability after the last type of
       its root; income after Income and expenses after Expenses, as the
       Profit and Loss counts them
-- [ ] A subaccount whose type differs from its parent's is listed with its
+- [x] A subaccount whose type differs from its parent's is listed with its
       own type, under the parent's name repeated as a heading. Each is
       summed, opened and closed apart
-- [ ] Beside the type, a tag: *BAL* (green) for a balance sheet account,
+- [x] Beside the type, a tag: *BAL* (green) for a balance sheet account,
       *P&L* (blue) for the others, by the root, so an account with no type
       has one too
-- [ ] An account with no type of its own shows *Set type* in the *Account
+- [x] An account with no type of its own shows *Set type* in the *Account
       type* column, for a key that can edit accounts; it opens *Edit
       account*
-- [ ] *Bank balance*: for an account a connected bank imports to, the
+- [x] *Bank balance*: for an account a connected bank imports to, the
       bank's own balance, a liability's turned positive, with *As of …* on
       hover; blank for the others, and on a node without the company's
       banks
 
 ### Sorting
 
-- [ ] Arrows on *Name*, *Account type*, *Detail type*, *Currency*,
+- [x] Arrows on *Name*, *Account type*, *Detail type*, *Currency*,
       *Balance* and *Bank balance*. A click sorts up, another down, a third
       goes back to type order
-- [ ] Subaccounts stay under their parent, sorted among themselves
-- [ ] Blanks go last either way. Balances in several currencies are sorted
-      by currency, then amount: nothing is converted
-- [ ] Screen readers hear how a column is sorted (`aria-sort`)
+- [x] Subaccounts stay under their parent, sorted among themselves. The
+      others are sorted together, whatever their type; *Account type* goes
+      by the type a row is listed under
+- [x] Blanks go last either way. Balances in several currencies are sorted
+      by currency, then amount: nothing is converted. A `0.00` with no
+      currency of its own counts as the books' most used one
+- [x] Screen readers hear how a column is sorted (`aria-sort`)
 
 ### The type filter
 
-- [ ] *All*, then the groups *Balance sheet accounts*, *Profit and loss
+- [x] *All*, then the groups *Balance sheet accounts*, *Profit and loss
       accounts*, *Current Assets* (Bank, Accounts receivable, Other Current
       Assets), *Current Liabilities* (Accounts payable, Credit Card, Other
       Current Liabilities), *Payroll Expenses* (Expenses with a payroll
       detail type) and *No type*, then the 15 types
-- [ ] It goes by the type an account is listed under, so a subaccount with
+- [x] It goes by the type an account is listed under, so a subaccount with
       no type is found under its parent's. *No type* finds every account
       with no type of its own
-- [ ] The sort and the filter come back as they were left
+- [x] The sort and the filter come back as they were left
       (`docs/parity/app-shell.md`)
 
 ### A subaccount has its parent's type
@@ -339,28 +338,30 @@ the bank balances, in the same request.
 QuickBooks' rule; the detail type may differ. The parent's type is its own,
 or its nearest parent's.
 
-- [ ] *New account*, wherever it opens: *Parent account* lists the open
+- [x] *New account*, wherever it opens: *Parent account* lists the open
       accounts of the type chosen, and those with no type
-- [ ] *Edit account* on a subaccount whose parent has a type: only that
+- [x] *Edit account* on a subaccount whose parent has a type: only that
       type is offered, with *A subaccount has its parent's type.* One that
-      already differs keeps its type until it's changed
-- [ ] *Edit account* on a parent, its type changed while subaccounts have
+      already differs keeps its type until it's changed; one with no type
+      starts on its parent's
+- [x] *Edit account* on a parent, its type changed while subaccounts have
       another: *Change 3 subaccounts too?* / *They'll be Bank, like
       Assets:Bank.* [*Change them*], or *Cancel*, which saves nothing. They
       get its type and detail type, inactive ones included; those with no
       type of their own stay as they are, and follow it
-- [ ] The subaccounts are saved first and the parent last, so if a save
-      fails partway the panel says so and saving again finishes it
+- [x] The subaccounts are saved first and the parent last, so if a save
+      fails partway the panel says so (*1 of 3 subaccounts changed, and
+      Bank wasn't. … Save again to finish.*) and saving again finishes it
 
 ### Proof
 
-- [ ] bun test: the order, accounts with no type, a type of another root,
+- [x] bun test: the order, accounts with no type, a type of another root,
       mixed types and their sums, each sort both ways with blanks and
       several currencies, each filter, the parents offered, the
       subaccounts a change reaches
-- [ ] Playwright on a real 0.9.0 node: the list, tags and *Set type*; a
+- [x] Playwright on a real 0.9.0 node: the list, tags and *Set type*; a
       sort and a filter kept after leaving and coming back; the parents
       offered; a parent's change reaching its subaccounts, and cancelled;
       a read-only key
-- [ ] Bank balances on Plaid's sandbox
-- [ ] Screenshots in light and dark; one request; within 250 KB
+- [x] Bank balances on Plaid's sandbox
+- [x] Screenshots in light and dark; one request; within 250 KB

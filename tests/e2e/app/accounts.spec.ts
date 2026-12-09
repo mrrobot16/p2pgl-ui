@@ -75,7 +75,7 @@ test("New account: its full name from what's typed, its type in metadata; an exp
   await panel.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Office-Supplies created")).toBeVisible();
 
-  await expect.poll(async () => (await row(table, "Office-Supplies").getByRole("cell").allInnerTexts()).slice(0, 4).map((text) => text.trim())).toEqual(["Office-Supplies", "Expenses", "Supplies & Materials", "USD"]);
+  await expect.poll(async () => (await row(table, "Office-Supplies").getByRole("cell").allInnerTexts()).slice(0, 4).map((text) => text.trim().replace(/\s+/g, " "))).toEqual(["Office-Supplies", "Expenses P&L", "Supplies & Materials", "USD"]);
   const opened = await nodeAccount(company, "Expenses:Office-Supplies");
   expect(opened?.openedOn).toBe("1970-01-01");
   expect(opened?.currencies).toEqual(["USD"]);
@@ -132,10 +132,9 @@ test("Edit changes the detail type and description, within the type's root; the 
   await ask(company, 'mutation { openAccount(name: "Assets:Cash", date: "2026-01-01", currencies: ["USD"]) }');
   const table = await openChart(page, company);
   // Made outside the app: no type yet.
-  expect((await row(table, "Cash").getByRole("cell").allInnerTexts()).slice(1, 3).map((text) => text.trim())).toEqual(["", ""]);
+  expect((await row(table, "Cash").getByRole("cell").allInnerTexts()).slice(1, 3).map((text) => text.trim().replace(/\s+/g, " "))).toEqual(["Set type BAL", ""]);
 
-  await table.getByRole("button", { name: "Actions, Cash" }).click();
-  await page.getByRole("menuitem", { name: "Edit" }).click();
+  await table.getByRole("button", { name: "Set type, Cash" }).click();
   const panel = page.getByRole("dialog", { name: "Edit account" });
   await expect(panel.getByLabel("Account name")).toBeDisabled();
   await expect(panel.getByText("An account's name can't be changed: every entry uses it.")).toBeVisible();
@@ -148,7 +147,7 @@ test("Edit changes the detail type and description, within the type's root; the 
   await panel.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Changes saved")).toBeVisible();
   // Read once the list has its new answer.
-  await expect.poll(async () => (await row(table, "Cash").getByRole("cell").allInnerTexts()).slice(1, 3).map((text) => text.trim())).toEqual(["Bank", "Cash on hand"]);
+  await expect.poll(async () => (await row(table, "Cash").getByRole("cell").allInnerTexts()).slice(1, 3).map((text) => text.trim().replace(/\s+/g, " "))).toEqual(["Bank BAL", "Cash on hand"]);
   expect(Object.fromEntries(((await nodeAccount(company, "Assets:Cash"))?.metadata ?? []).map((entry) => [entry.key, entry.value]))).toMatchObject({ "ui-type": "bank", "ui-description": "The till" });
 
   // The type filter: only Bank accounts, with the rows above them.
@@ -173,7 +172,7 @@ test("Create subaccount, and Make inactive: refused while it holds money or has 
   await expect(sub.getByText("Full name: Assets:Main:Petty-Cash")).toBeVisible();
   await sub.getByRole("button", { name: "Save" }).click();
   await expect(row(table, "Petty-Cash")).toBeVisible();
-  expect((await row(table, "Petty-Cash").getByRole("cell").allInnerTexts())[1].trim()).toBe("Bank");
+  expect((await row(table, "Petty-Cash").getByRole("cell").allInnerTexts())[1].trim().replace(/\s+/g, " ")).toBe("Bank BAL");
 
   await table.getByRole("button", { name: "Actions, Main" }).click();
   await page.getByRole("menuitem", { name: "Make inactive" }).click();
@@ -204,5 +203,5 @@ test("a read key sees the chart with its types and View register, but no New acc
   // Reading a register needs no write key; changing an account does.
   await expect(table.getByRole("link", { name: "View register, Cash" })).toBeVisible();
   await expect(table.getByRole("button", { name: "Actions, Cash" })).toHaveCount(0);
-  expect((await row(table, "Cash").getByRole("cell").allInnerTexts())[1].trim()).toBe("Bank");
+  expect((await row(table, "Cash").getByRole("cell").allInnerTexts())[1].trim().replace(/\s+/g, " ")).toBe("Bank BAL");
 });

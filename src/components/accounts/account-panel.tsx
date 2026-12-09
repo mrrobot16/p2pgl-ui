@@ -5,6 +5,7 @@ import { useState } from "react";
 import { AccountPreview, CurrencyChoice, type CurrencyPick } from "@/components/accounts/account-panel-parts";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { requestConfirmation } from "@/components/ui/confirm-dialog";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { InputField } from "@/components/ui/input-field";
 import { NumberField } from "@/components/ui/number-field";
@@ -13,10 +14,12 @@ import { SidePanel } from "@/components/ui/side-panel";
 import { UpdateAccountDocument } from "@/graphql/generated/ledger/accounts";
 import { openingDay, openNewAccount, type LedgerAsk } from "@/lib/accounts/account-changes";
 import { accountDetails, detailChanges, type AccountDetails, type Metadata } from "@/lib/accounts/account-details";
+import { shortName } from "@/lib/accounts/account-messages";
 import { accountNameProblem, fullAccountName, mostUsedCurrency } from "@/lib/accounts/account-names";
 import { BALANCE_SHEET_ROOTS } from "@/lib/accounts/account-type-keys";
 import { ACCOUNT_TYPE_GROUPS, accountType, type AccountTypeKey } from "@/lib/accounts/account-types";
 import { CASH_FLOW_SECTIONS, automaticLabel, cashFlowSection } from "@/lib/accounts/cash-flow-sections";
+import { changeSubaccountsQuestion, listedTypeOf, ownTypeOf, parentsFor, parentTypeOf, partwayMessage, subaccountsToChange } from "@/lib/accounts/subaccount-types";
 import { formatShortDate, isIsoDate, todayIsoDate, type IsoDate } from "@/lib/reports/dates";
 import { accountTitle } from "@/lib/transactions/transaction-rows";
 
@@ -50,6 +53,26 @@ const TYPE_OPTIONS: SelectOption[] = ACCOUNT_TYPE_GROUPS.flatMap((group) => grou
 // The *Cash flow section* choice that keeps no section of its own.
 const AUTOMATIC = "automatic";
 
+type StartingType = { type: AccountTypeKey | null; detailType: string | null };
+
+/** What a subaccount starts with: the type its parent goes by, and the parent's detail type when that type is its own. */
+function typeFromParent(parent: string, accounts: readonly PanelAccount[]): StartingType {
+  const type = listedTypeOf(parent, accounts);
+  const own = accountDetails(accounts.find((account) => account.name === parent)?.metadata);
+  return { type, detailType: (own.type === type ? own.detailType : null) ?? accountType(type)?.detailTypes[0] ?? null };
+}
+
+/** The type and detail type the panel opens with. */
+function startingType(mode: AccountPanelMode, accounts: readonly PanelAccount[]): StartingType {
+  if (mode.kind === "new") {
+    return mode.parent ? typeFromParent(mode.parent, accounts) : { type: mode.type ?? null, detailType: mode.detailType ?? accountType(mode.type)?.detailTypes[0] ?? null };
+  }
+  const { name, metadata } = mode.account;
+  const own = ownTypeOf(mode.account);
+  // With no type yet, a subaccount starts on its parent's: the only one offered.
+  return own === null ? typeFromParent(name.slice(0, name.lastIndexOf(":")), accounts) : { type: own, detailType: accountDetails(metadata).detailType };
+}
+
 type Problems = Partial<Record<"name" | "type" | "detailType" | "parent" | "asOf" | "openingBalance" | "currency" | "save", string>>;
 
 /**
@@ -62,12 +85,13 @@ export function AccountPanel({ mode, accounts, ask, describe, onClose, onSaved }
   const before: AccountDetails = accountDetails(editing?.metadata);
   const editingRoot = editing?.name.split(":")[0] ?? null;
   const parentDetails = mode.kind === "new" && mode.parent ? accountDetails(accounts.find((account) => account.name === mode.parent)?.metadata) : null;
+  // A subaccount has its parent's type: the only one *Edit account* offers.
+  const requiredType = editing ? parentTypeOf(editing.name, accounts) : null;
 
+  const [starting] = useState(() => startingType(mode, accounts));
   const [typed, setTyped] = useState(mode.kind === "new" ? (mode.name ?? "") : "");
-  const [typeKey, setTypeKey] = useState<string>(editing ? (before.type ?? "") : mode.kind === "new" ? (mode.type ?? parentDetails?.type ?? "") : "");
-  const [detailType, setDetailType] = useState<string>(
-    editing ? (before.detailType ?? "") : mode.kind === "new" ? (mode.detailType ?? (mode.type ? accountType(mode.type)?.detailTypes[0] : undefined) ?? parentDetails?.detailType ?? "") : ""
-  );
+  const [typeKey, setTypeKey] = useState<string>(starting.type ?? "");
+  const [detailType, setDetailType] = useState<string>(starting.detailType ?? "");
   const [isSubaccount, setIsSubaccount] = useState(mode.kind === "new" && Boolean(mode.parent));
   const [parent, setParent] = useState(mode.kind === "new" ? (mode.parent ?? "") : "");
   const [asOf, setAsOf] = useState(mode.kind === "new" && mode.asOf ? mode.asOf : todayIsoDate());
@@ -78,6 +102,8 @@ export function AccountPanel({ mode, accounts, ask, describe, onClose, onSaved }
   const [cashFlow, setCashFlow] = useState<string>((editing ? before : parentDetails)?.cashFlow ?? AUTOMATIC);
   const [problems, setProblems] = useState<Problems>({});
   const [saving, setSaving] = useState(false);
+  // The subaccounts a save that failed partway had already changed, as they are now.
+  const [changed, setChanged] = useState<ReadonlyMap<string, AccountDetails>>(new Map());
 
   const type = accountType(typeKey);
   const root = editingRoot ?? type?.root ?? null;
@@ -88,15 +114,19 @@ export function AccountPanel({ mode, accounts, ask, describe, onClose, onSaved }
   const chosenOpeningCurrency = openingCurrencies.includes(openingCurrency) ? openingCurrency : (openingCurrencies[0] ?? "");
   const onBalanceSheet = root !== null && BALANCE_SHEET_ROOTS.includes(root);
   const takesOpeningBalance = !editing && onBalanceSheet;
-  const typeOptions = editingRoot ? TYPE_OPTIONS.filter((option) => accountType(option.value)?.root === editingRoot) : TYPE_OPTIONS;
-  const parentOptions: SelectOption[] = root ? openNames.filter((name) => name.startsWith(`${root}:`)).map((name) => ({ value: name, label: accountTitle(name) })) : [];
+  const typeOptions = TYPE_OPTIONS.filter((option) => {
+    if (!editing) return true;
+    // One that already differs from its parent's shows its type until it's changed.
+    return requiredType ? option.value === requiredType || option.value === typeKey : accountType(option.value)?.root === editingRoot;
+  });
+  const parentOptions: SelectOption[] = type && !editing ? parentsFor(type.key, accounts).map((name) => ({ value: name, label: accountTitle(name) })) : [];
 
   function chooseType(key: string) {
     setTypeKey(key);
     const chosen = accountType(key);
     setDetailType(chosen?.detailTypes[0] ?? "");
-    // A parent under another root no longer fits.
-    if (chosen && parent && !parent.startsWith(`${chosen.root}:`)) setParent("");
+    // A parent of another type no longer fits.
+    if (chosen && parent && !parentsFor(chosen.key, accounts).includes(parent)) setParent("");
   }
 
   function checked(): Problems {
@@ -114,23 +144,46 @@ export function AccountPanel({ mode, accounts, ask, describe, onClose, onSaved }
     return found;
   }
 
+  /**
+   * Saves *Edit account*. A new type reaches the subaccounts that have
+   * another, once confirmed: they're saved first and the account last, so
+   * after a failure partway, saving again finishes it.
+   */
+  async function saveChanges(name: string, details: AccountDetails) {
+    const typeChanged = details.type !== before.type || changed.size > 0;
+    const current = accounts.map((account) => ({ ...account, details: changed.get(account.name) ?? accountDetails(account.metadata) }));
+    const subaccounts = details.type && typeChanged ? subaccountsToChange(name, details.type, current) : [];
+    if (details.type && subaccounts.length > 0 && !(await requestConfirmation(changeSubaccountsQuestion(subaccounts.length, details.type, name)))) return;
+    setSaving(true);
+    const saved = new Map(changed);
+    let done = 0;
+    try {
+      for (const subaccount of subaccounts) {
+        const after: AccountDetails = { ...subaccount.details, type: details.type, detailType: details.detailType };
+        await ask(UpdateAccountDocument.toString(), { name: subaccount.name, metadata: detailChanges(subaccount.details, after) });
+        saved.set(subaccount.name, after);
+        done += 1;
+      }
+      const changes = detailChanges(before, details);
+      if (changes.length > 0) await ask(UpdateAccountDocument.toString(), { name, metadata: changes });
+      onSaved(name, false);
+    } catch (error) {
+      setProblems({ save: subaccounts.length === 0 ? describe(error) : partwayMessage(shortName(name), done, subaccounts.length, describe(error)) });
+      setChanged(saved);
+      setSaving(false);
+    }
+  }
+
   async function save() {
     const found = checked();
     setProblems(found);
     if (Object.keys(found).length > 0) return;
-    setSaving(true);
     const details: AccountDetails = { type: type?.key ?? null, detailType, description, cashFlow: onBalanceSheet ? cashFlowSection(cashFlow) : null };
     if (editing) {
-      const changes = detailChanges(before, details);
-      try {
-        if (changes.length > 0) await ask(UpdateAccountDocument.toString(), { name: editing.name, metadata: changes });
-        onSaved(editing.name, false);
-      } catch (error) {
-        setProblems({ save: describe(error) });
-        setSaving(false);
-      }
+      await saveChanges(editing.name, details);
       return;
     }
+    setSaving(true);
     const amount = openingBalance.trim().replaceAll(",", "");
     const result = await openNewAccount(
       ask,
@@ -171,7 +224,7 @@ export function AccountPanel({ mode, accounts, ask, describe, onClose, onSaved }
           <InputField label="Account name*" autoFocus value={typed} error={problems.name} hint={fullName ? `Full name: ${fullName}` : undefined} onChange={(event) => setTyped(event.target.value)} />
         )}
         <div className="grid grid-cols-2 gap-3">
-          <Select label="Account type*" value={typeKey} onChange={chooseType} options={typeOptions} placeholder="Select account type" allowCustomValue={false} showCheckmark error={problems.type} />
+          <Select label="Account type*" value={typeKey} onChange={chooseType} options={typeOptions} placeholder="Select account type" allowCustomValue={false} showCheckmark error={problems.type} hint={requiredType ? "A subaccount has its parent's type." : undefined} />
           <Select
             label="Detail type*"
             value={detailType}

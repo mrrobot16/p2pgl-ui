@@ -1,5 +1,5 @@
 import { addAmounts, negateAmounts, type Amount, type Amounts } from "@/lib/money/amounts";
-import { typeOfAccount, type AccountTypes } from "@/lib/reports/account-groups";
+import { typeOfAccount, type AccountTypes } from "@/lib/accounts/account-type-lookup";
 
 // QuickBooks' sections of the Profit and Loss, which P&L Detail shares
 // (docs/parity/report-sections.md).

@@ -1,6 +1,6 @@
 import type { PlDetailStatementFragment } from "@/graphql/generated/ledger/pl-detail";
 import { addAmounts, amountsAreZero, negateAmounts, type Amount, type Amounts } from "@/lib/money/amounts";
-import type { AccountTypes } from "@/lib/reports/account-groups";
+import type { AccountTypes } from "@/lib/accounts/account-type-lookup";
 import { scopedKey } from "@/lib/reports/account-tree";
 import { PROFIT_AND_LOSS_SECTIONS, profitAndLossTotals, sectionOfAccount, type ProfitAndLossSectionKey } from "@/lib/reports/profit-and-loss-sections";
 import { DETAIL_ROOTS, type DetailLine, type DetailLines, type DetailRoot } from "@/lib/reports/pl-detail-lines";

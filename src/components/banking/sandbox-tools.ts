@@ -1,7 +1,8 @@
 import { BANKS_NEED_ADMIN } from "@/components/banking/bank-actions";
 import type { ToastContextValue } from "@/components/ui/toast/toast-context";
 import { ConnectSandboxBankDocument, FireSandboxWebhookDocument, ResetSandboxLoginDocument, UpdateBankWebhooksDocument, type ConnectSandboxBankMutation, type UpdateBankWebhooksMutation } from "@/graphql/generated/ledger/bank-sandbox";
-import { bankName, type ConnectedBank } from "@/lib/banking/banks";
+import { bankName } from "@/lib/banking/bank-balance";
+import type { ConnectedBank } from "@/lib/banking/banks";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { GlNodeError } from "@/lib/gl-node/client";
 import { sendLedgerRequests, type LedgerCompany } from "@/lib/gl-node/use-ledger-query";

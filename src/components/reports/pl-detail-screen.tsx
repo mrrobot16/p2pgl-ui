@@ -14,7 +14,7 @@ import { useLedgerLoad } from "@/lib/gl-node/use-ledger-load";
 import { useLedgerQueries, type LedgerQueryState } from "@/lib/gl-node/use-ledger-query";
 import { joinParameters } from "@/lib/navigation/list-address";
 import { formatDateRange, type IsoDate } from "@/lib/reports/dates";
-import { accountTypes } from "@/lib/reports/account-groups";
+import { accountTypes } from "@/lib/accounts/account-type-lookup";
 import { FIRST_LIMIT, loadMoreLines, morePages, type MoreLinesAsked } from "@/lib/reports/pl-detail-lines";
 import { accountChoices, collapsibleKeys, detailRows, findAccount, joinLines, lineCount, plDetailReport } from "@/lib/reports/pl-detail";
 import { EARLIEST_DATE, LATEST_DATE, periodQuery, readPeriodFilter } from "@/lib/reports/report-period";

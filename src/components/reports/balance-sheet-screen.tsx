@@ -12,7 +12,8 @@ import { ReportTable, blocksWithChange, blockKeys, findSectionBlock, type Report
 import { BalanceSheetDocument } from "@/graphql/generated/ledger/balance-sheet";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
-import { accountTypes, type AccountGroup, type GroupedSection } from "@/lib/reports/account-groups";
+import { accountTypes } from "@/lib/accounts/account-type-lookup";
+import type { AccountGroup, GroupedSection } from "@/lib/reports/account-groups";
 import type { ReportSection } from "@/lib/reports/account-tree";
 import { balanceSheetReport, type BalanceSheetReport } from "@/lib/reports/balance-sheet";
 import { balanceSheetColumns, readStatementFilters, statementQuery } from "@/lib/reports/statement-columns";

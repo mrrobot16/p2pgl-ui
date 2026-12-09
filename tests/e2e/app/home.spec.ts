@@ -357,4 +357,13 @@ test("connected banks: the bank's balance, the books', when it was read, and wha
   await reading.goto("/");
   await expect(card(reading, "Bank accounts")).toContainText("Bank balance");
   await expect(card(reading, "Bank accounts")).not.toContainText("to review");
+
+  // The chart of accounts shows the banks' balances too (docs/parity/chart-of-accounts.md, step 29), to the same key.
+  await reading.goto("/app/chart-of-accounts");
+  const bankBalance = (label: string) => reading.getByRole("row").filter({ has: reading.getByText(label, { exact: true }) }).getByRole("cell").nth(5);
+  await expect(bankBalance("Checking")).toHaveText(/^\$[\d,]+\.\d\d$/);
+  // What's owed on a card is positive.
+  await expect(bankBalance("Visa")).toHaveText(/^\$[\d,]+\.\d\d$/);
+  await expect(bankBalance("Savings")).toHaveText("");
+  await expect(reading.getByRole("table").getByTitle(/^As of \d\d\/\d\d\/\d{4}, .*, from First Platypus Bank$/)).toHaveCount(2);
 });

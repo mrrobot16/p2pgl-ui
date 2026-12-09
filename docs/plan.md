@@ -427,7 +427,7 @@ On gl-node 0.9.0 (`docs/api-gaps.md`, *Shipped in 0.9.0*), out on
 29. **The chart of accounts by type** (`docs/parity/chart-of-accounts.md`,
     step 29): QuickBooks' flat list in type order, with sort arrows, bank
     balances and a filter by groups of types; a subaccount has its
-    parent's type. Checklist decided 2026-12-08.
+    parent's type. Built 2026-12-08.
 
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in

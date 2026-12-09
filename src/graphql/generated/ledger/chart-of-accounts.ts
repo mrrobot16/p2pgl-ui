@@ -5,10 +5,11 @@ type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
 export type ChartOfAccountsQueryVariables = Exact<{
   at: string;
+  withBanks: boolean;
 }>;
 
 
-export type ChartOfAccountsQuery = { accounts: Array<{ name: string, openedOn: string, closedOn: string | null, currencies: Array<string>, metadata: Array<{ key: string, value: string }> }>, balanceSheet: { exact: boolean, assets: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, liabilities: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, equity: Array<{ account: string, balances: Array<{ number: string, currency: string }> }> } };
+export type ChartOfAccountsQuery = { accounts: Array<{ name: string, openedOn: string, closedOn: string | null, currencies: Array<string>, metadata: Array<{ key: string, value: string }> }>, balanceSheet: { exact: boolean, assets: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, liabilities: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, equity: Array<{ account: string, balances: Array<{ number: string, currency: string }> }> }, connectedBanks?: Array<{ institutionName: string | null, accounts: Array<{ accountId: string, ledgerAccount: string | null, balanceReadAt: string | null, currentBalance: { number: string, currency: string } | null }> }> };
 
 export class TypedDocumentString<TResult, TVariables>
   extends String
@@ -30,7 +31,7 @@ export class TypedDocumentString<TResult, TVariables>
 }
 
 export const ChartOfAccountsDocument = new TypedDocumentString(`
-    query ChartOfAccounts($at: Date!) {
+    query ChartOfAccounts($at: Date!, $withBanks: Boolean!) {
   accounts {
     name
     openedOn
@@ -63,6 +64,18 @@ export const ChartOfAccountsDocument = new TypedDocumentString(`
         number
         currency
       }
+    }
+  }
+  connectedBanks @include(if: $withBanks) {
+    institutionName
+    accounts {
+      accountId
+      ledgerAccount
+      currentBalance {
+        number
+        currency
+      }
+      balanceReadAt
     }
   }
 }

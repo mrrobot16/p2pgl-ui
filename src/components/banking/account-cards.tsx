@@ -5,7 +5,8 @@ import { useRef, useState } from "react";
 
 import { useDismiss } from "@/hooks/use-dismiss";
 import { Tooltip } from "@/components/ui/tooltip";
-import { balanceReadText, type BankCard } from "@/lib/banking/banks";
+import { balanceReadText } from "@/lib/banking/bank-balance";
+import type { BankCard } from "@/lib/banking/banks";
 import { countText } from "@/lib/banking/inbox";
 import { formatAmount } from "@/lib/money/format-amount";
 import { formatShortDate, isoDateOf } from "@/lib/reports/dates";

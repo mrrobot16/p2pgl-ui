@@ -37,18 +37,18 @@ test("the chart's columns: drag a heading's edge, kept on reload, the arrow keys
   const handle = page.getByRole("separator", { name: "Resize Account type" });
 
   // The column follows the mouse while it's dragged, not only once it's let go.
-  await dragEdge(page, handle, 80, () => expect.poll(() => widthOf(heading)).toBe(before + 80));
-  await expect.poll(() => widthOf(heading)).toBe(before + 80);
+  await dragEdge(page, handle, 60, () => expect.poll(() => widthOf(heading)).toBe(before + 60));
+  await expect.poll(() => widthOf(heading)).toBe(before + 60);
   // Name takes what's left: the table still fills its space.
-  await expect.poll(() => widthOf(name)).toBe(nameBefore - 80);
+  await expect.poll(() => widthOf(name)).toBe(nameBefore - 60);
 
   await page.reload();
-  await expect.poll(() => widthOf(heading)).toBe(before + 80);
+  await expect.poll(() => widthOf(heading)).toBe(before + 60);
 
   await handle.focus();
   await page.keyboard.press("ArrowLeft");
-  await expect.poll(() => widthOf(heading)).toBe(before + 64);
-  await expect(handle).toHaveAttribute("aria-valuenow", String(before + 64));
+  await expect.poll(() => widthOf(heading)).toBe(before + 44);
+  await expect(handle).toHaveAttribute("aria-valuenow", String(before + 44));
 
   await handle.dblclick();
   await expect.poll(() => widthOf(heading)).toBe(before);

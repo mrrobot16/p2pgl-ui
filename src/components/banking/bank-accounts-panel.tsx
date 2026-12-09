@@ -10,7 +10,8 @@ import { SidePanel } from "@/components/ui/side-panel";
 import { useToast } from "@/components/ui/toast/toast-context";
 import type { LedgerAsk } from "@/lib/accounts/account-changes";
 import { addToChart, chartProblems, chartRows, openingDay, type ChartAccount, type ChartRow, type TransactionsFrom } from "@/lib/banking/bank-to-chart";
-import { bankAccountKind, bankAccountLabel, bankName, draftsOf, mappingChanges, type ConnectedBank, type MappingDraft } from "@/lib/banking/banks";
+import { bankName } from "@/lib/banking/bank-balance";
+import { bankAccountKind, bankAccountLabel, draftsOf, mappingChanges, type ConnectedBank, type MappingDraft } from "@/lib/banking/banks";
 import { accountTitle } from "@/lib/transactions/transaction-rows";
 
 type BankAccountsPanelProperties = {

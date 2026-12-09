@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
-import { balanceReadText, bankAccountKind, bankAccountLabel, bankBalanceShown, bankCards, byWaiting, cardKey, draftsOf, inKeptOrder, importTargets, mappingChanges, needsLogin, postedBalances, type ConnectedBank } from "@/lib/banking/banks";
+import { balanceReadText, bankBalanceShown } from "@/lib/banking/bank-balance";
+import { bankAccountKind, bankAccountLabel, bankCards, byWaiting, cardKey, draftsOf, inKeptOrder, importTargets, mappingChanges, needsLogin, postedBalances, type ConnectedBank } from "@/lib/banking/banks";
 
 const usd = (number: string) => ({ number, currency: "USD" });
 

@@ -1,6 +1,6 @@
 import type { ProfitAndLossQuery } from "@/graphql/generated/ledger/profit-and-loss";
 import type { Amount } from "@/lib/money/amounts";
-import type { AccountTypes } from "@/lib/reports/account-groups";
+import type { AccountTypes } from "@/lib/accounts/account-type-lookup";
 import { linesFromColumns, statementSection, type ReportSection } from "@/lib/reports/account-tree";
 import { PROFIT_AND_LOSS_SECTIONS, profitAndLossTotals, sectionOfAccount, type ProfitAndLossSectionKey, type ProfitAndLossSectionLayout } from "@/lib/reports/profit-and-loss-sections";
 

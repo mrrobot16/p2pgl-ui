@@ -1,7 +1,8 @@
 # The Chart of Accounts screen in one request: every account, and the
 # balance sheet as of today for the balance sheet accounts' balances, per
-# currency (docs/parity/chart-of-accounts.md).
-query ChartOfAccounts($at: Date!) {
+# currency, and the connected banks' own balances where the node has the
+# company's banks (docs/parity/chart-of-accounts.md).
+query ChartOfAccounts($at: Date!, $withBanks: Boolean!) {
   accounts {
     name
     openedOn
@@ -34,6 +35,18 @@ query ChartOfAccounts($at: Date!) {
         number
         currency
       }
+    }
+  }
+  connectedBanks @include(if: $withBanks) {
+    institutionName
+    accounts {
+      accountId
+      ledgerAccount
+      currentBalance {
+        number
+        currency
+      }
+      balanceReadAt
     }
   }
 }

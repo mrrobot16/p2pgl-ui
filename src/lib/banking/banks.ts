@@ -1,16 +1,9 @@
 import type { BankingQuery } from "@/graphql/generated/ledger/banking";
+import { bankBalanceShown, bankName } from "@/lib/banking/bank-balance";
 import { negateAmounts, type Amount, type Amounts } from "@/lib/money/amounts";
-import { formatShortDate, isoDateOf } from "@/lib/reports/dates";
 
 export type ConnectedBank = BankingQuery["connectedBanks"][number];
 export type BankAccount = ConnectedBank["accounts"][number];
-
-/** What the screen calls a bank Plaid didn't name. */
-const UNNAMED_BANK = "Your bank";
-
-export function bankName(bank: Pick<ConnectedBank, "institutionName">): string {
-  return bank.institutionName?.trim() || UNNAMED_BANK;
-}
 
 /** A bank account as Plaid shows it: its name, then `••1234`. */
 export function bankAccountLabel(account: Pick<BankAccount, "name" | "mask">): string {
@@ -54,36 +47,6 @@ export type BankCard = {
   lastSyncedAt: string | null;
   needsLogin: boolean;
 };
-
-/** Whether a ledger account is a liability: its balances are shown turned, what's owed positive. */
-function isLiability(ledgerAccount: string): boolean {
-  return /^Liabilities(:|$)/.test(ledgerAccount);
-}
-
-/**
- * The bank's balance (gl-node's `currentBalance`, in the ledger's sign) as
- * the card shows it beside *Posted*: a card's or a loan's what's owed,
- * positive.
- */
-export function bankBalanceShown(currentBalance: Amount | null, ledgerAccount: string): Amount | null {
-  if (currentBalance === null) return null;
-  return isLiability(ledgerAccount) ? negateAmounts([currentBalance])[0] : currentBalance;
-}
-
-const READ_TIME = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
-
-/**
- * When the card's bank balance was read, for its hover: `As of 12/01/2026,
- * 3:04 PM, from First Platypus Bank`, in the browser's time; null without
- * a time gl-node can read.
- */
-export function balanceReadText(balanceReadAt: string | null, bankName: string): string | null {
-  if (balanceReadAt === null) return null;
-  const moment = new Date(balanceReadAt);
-  if (Number.isNaN(moment.getTime())) return null;
-  // Some browsers put a narrow no-break space before AM/PM: written as a plain one, as approved.
-  return `As of ${formatShortDate(isoDateOf(moment))}, ${READ_TIME.format(moment).replace(/\u202f/g, " ")}, from ${bankName}`;
-}
 
 /** Each ledger account's balance from the balance sheet's rows, for the cards' Posted figure. */
 export function postedBalances(balanceSheet: BankingQuery["balanceSheet"]): Map<string, Amounts> {

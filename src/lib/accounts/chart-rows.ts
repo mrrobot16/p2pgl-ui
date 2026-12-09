@@ -1,136 +1,216 @@
 import type { ChartOfAccountsQuery } from "@/graphql/generated/ledger/chart-of-accounts";
 import { accountDetails } from "@/lib/accounts/account-details";
-import type { AccountTypeKey } from "@/lib/accounts/account-types";
-import { addAmounts, type Amounts } from "@/lib/money/amounts";
+import { mostUsedCurrency } from "@/lib/accounts/account-names";
+import { BALANCE_SHEET_ROOTS, type AccountTypeKey } from "@/lib/accounts/account-type-keys";
+import { compareChartRows, type ChartSort } from "@/lib/accounts/chart-sort";
+import { balanceReadText, bankBalanceShown, bankName } from "@/lib/banking/bank-balance";
+import { addAmounts, negateAmounts, type Amount, type Amounts } from "@/lib/money/amounts";
+import { accountTypes, typeOfAccount } from "@/lib/accounts/account-type-lookup";
 
 export type ChartAccount = ChartOfAccountsQuery["accounts"][number];
 
-/** The roots whose accounts carry a balance on the chart, as QuickBooks shows it: the balance sheet's. */
-const BALANCE_ROOTS: readonly string[] = ["Assets", "Liabilities", "Equity"];
+/**
+ * The chart's order (docs/parity/chart-of-accounts.md, step 29): by type,
+ * as QuickBooks lists them. `null` is where a root's accounts with no type
+ * go: an asset or a liability after its root's types, income after Income
+ * and expenses after Expenses.
+ */
+const CHART_ORDER: readonly { root: string; types: readonly (AccountTypeKey | null)[] }[] = [
+  { root: "Assets", types: ["bank", "accounts-receivable", "other-current-asset", "fixed-asset", "other-asset", null] },
+  { root: "Liabilities", types: ["accounts-payable", "credit-card", "other-current-liability", "long-term-liability", null] },
+  { root: "Equity", types: ["equity", null] },
+  { root: "Income", types: ["income", null] },
+  { root: "Expenses", types: ["cost-of-goods-sold", "expenses", null] },
+  { root: "Income", types: ["other-income"] },
+  { root: "Expenses", types: ["other-expense"] }
+];
 
-/** The order of roots, as the reports; others follow by name. */
-const ROOT_ORDER: readonly string[] = ["Assets", "Liabilities", "Equity", "Income", "Expenses"];
+const GROUP_ORDER: readonly string[] = CHART_ORDER.flatMap(({ root, types }) => types.map((type) => groupKey(root, type)));
+
+/** Every type, in the chart's order. */
+export const CHART_TYPES: readonly AccountTypeKey[] = CHART_ORDER.flatMap(({ types }) => types.filter((type) => type !== null));
+
+// The types an account under each root may have.
+const ROOT_TYPES = new Map<string, AccountTypeKey[]>();
+for (const { root, types } of CHART_ORDER) ROOT_TYPES.set(root, [...(ROOT_TYPES.get(root) ?? []), ...types.filter((type) => type !== null)]);
+
+// Liabilities and Equity are stored negative and shown positive, as on the reports.
+const SHOWN_NEGATED_ROOTS: readonly string[] = ["Liabilities", "Equity"];
+
+function groupKey(root: string, type: AccountTypeKey | null): string {
+  return `${root}/${type ?? ""}`;
+}
+
+function rootOf(name: string): string {
+  return name.split(":")[0];
+}
+
+/** Whether an account is on the balance sheet (the chart's *BAL*), not the Profit and Loss (*P&L*). */
+export function onBalanceSheet(name: string): boolean {
+  return BALANCE_SHEET_ROOTS.includes(rootOf(name));
+}
+
+/** The bank's own balance for an account it imports to; `readText` is its hover: *As of …*. */
+export type ChartBankBalance = { accountId: string; amount: Amount; readText: string | null };
 
 /**
- * A row of the chart: an account, or a part of account names that is no
- * account of its own (a root such as `Assets`, or `Expenses:Office` when
- * only its children are opened).
+ * A row of the chart: an account, or a part of account names listed as a
+ * heading: one that is no account of its own (`Expenses:Office` when only
+ * its children are opened), or a parent listed under another type.
  */
 export type ChartRow = {
+  /** The row's own key: a parent's name can be listed under two types. */
+  key: string;
   /** The full name so far (`Assets:Bank`). */
   name: string;
   /** The last part, what the row shows. */
   label: string;
-  /** 0 for a root. */
+  /** 0 for a row under no other. */
   depth: number;
+  /** The type the row is listed under: the account's own, or its nearest parent's. */
+  listedType: AccountTypeKey | null;
   /** The account, when the row is one. */
   account: ChartAccount | null;
+  /** The account's own type; null for none, or one of another root. */
+  ownType: AccountTypeKey | null;
+  /** The account's own detail type. */
+  detailType: string | null;
+  /** The detail type it goes by: its own, or that of the parent whose type it goes by. */
+  listedDetailType: string | null;
   hasChildren: boolean;
   /**
-   * The balance to show, in stored signs (Liabilities and Equity negative),
-   * per currency: an account's own, or for a row with rows under it, its
-   * own plus everything under it. Null when the chart shows none: income
-   * and expense accounts (QuickBooks shows balances for balance sheet
-   * accounts only), or a sum the screen may not add up (gl-node rounded a
-   * figure).
+   * The balance as shown (Liabilities and Equity turned positive), per
+   * currency: an account's own, or for a row with rows under it, its own
+   * plus everything under it. Null when the chart shows none: income and
+   * expense accounts (QuickBooks shows balances for balance sheet accounts
+   * only), or a sum the screen may not add up (gl-node rounded a figure).
    */
   balance: Amounts | null;
   /** The currency of a zero balance, when the row's accounts all take exactly one. */
   zeroCurrency: string | null;
+  /** One for each bank account that imports to it; they aren't added up. */
+  bankBalances: readonly ChartBankBalance[];
 };
 
 type Node = { name: string; label: string; account: ChartAccount | null; children: Map<string, Node> };
-
-function compareRoots(first: string, second: string): number {
-  const firstIndex = ROOT_ORDER.indexOf(first);
-  const secondIndex = ROOT_ORDER.indexOf(second);
-  if (firstIndex !== -1 && secondIndex !== -1) return firstIndex - secondIndex;
-  if (firstIndex !== -1) return -1;
-  if (secondIndex !== -1) return 1;
-  return first.localeCompare(second);
-}
+type Branch = { row: ChartRow; branches: Branch[]; sum: Amounts; currencies: ReadonlySet<string>; single: boolean };
 
 /** Each account's balances as of the day, from gl-node's balance sheet (its `Equity:Net-Income` is no account, so it matches none). */
 export function balancesByAccount(balanceSheet: ChartOfAccountsQuery["balanceSheet"]): Map<string, Amounts> {
   return new Map([...balanceSheet.assets, ...balanceSheet.liabilities, ...balanceSheet.equity].map((entry) => [entry.account, entry.balances]));
 }
 
+/** The banks' own balances by the ledger account each imports to; none on a node without the company's banks. */
+function bankBalancesByAccount(banks: ChartOfAccountsQuery["connectedBanks"]): Map<string, ChartBankBalance[]> {
+  const balances = new Map<string, ChartBankBalance[]>();
+  for (const bank of banks ?? []) {
+    for (const { accountId, ledgerAccount, currentBalance, balanceReadAt } of bank.accounts) {
+      const amount = ledgerAccount === null ? null : bankBalanceShown(currentBalance, ledgerAccount);
+      if (ledgerAccount === null || amount === null) continue;
+      balances.set(ledgerAccount, [...(balances.get(ledgerAccount) ?? []), { accountId, amount, readText: balanceReadText(balanceReadAt, bankName(bank)) }]);
+    }
+  }
+  return balances;
+}
+
+function groupPlace(key: string): number {
+  const index = GROUP_ORDER.indexOf(key);
+  return index === -1 ? GROUP_ORDER.length : index;
+}
+
 /**
- * The chart's rows, in order: by root (Assets, Liabilities, Equity,
- * Income, Expenses), then by name, each row followed by the rows under
- * it. Closed accounts are left out, as the old app left out archived
- * ones; a row's sum covers the accounts the chart lists. `exact` is the
- * balance sheet's: when false, rows with rows under them show no sum.
+ * The chart's rows: by type in the chart's order, then by name, each row
+ * followed by the rows under it; with a `sort`, the rows under no other by
+ * it, whatever their type, and those under each row among themselves. An
+ * account is listed under the type it goes by, so a subaccount of another
+ * type than its parent's is apart from it, under its parent's name as a
+ * heading. Closed accounts are left out, as the old app left out archived
+ * ones; a row's sum covers the accounts listed under it. When the balance
+ * sheet isn't `exact`, rows with rows under them show no sum.
  */
-export function chartRows(accounts: readonly ChartAccount[], balances: ReadonlyMap<string, Amounts>, exact: boolean): ChartRow[] {
-  const roots = new Map<string, Node>();
+export function chartRows({ accounts, balanceSheet, connectedBanks }: ChartOfAccountsQuery, sort: ChartSort | null = null): ChartRow[] {
+  const balances = balancesByAccount(balanceSheet);
+  const bankBalances = bankBalancesByAccount(connectedBanks);
+  const types = accountTypes(accounts);
+  const detailTypes = new Map(accounts.map((account) => [account.name, accountDetails(account.metadata).detailType]));
+  const fitting = (name: string) => ROOT_TYPES.get(rootOf(name)) ?? [];
+  const ownType = (name: string) => fitting(name).find((type) => type === types.get(name)) ?? null;
+
+  function listedDetailType(name: string): string | null {
+    const own = detailTypes.get(name) ?? null;
+    const parentEnd = name.lastIndexOf(":");
+    if (own !== null || ownType(name) !== null || parentEnd === -1) return own;
+    return listedDetailType(name.slice(0, parentEnd));
+  }
+
+  const groups = new Map<string, { type: AccountTypeKey | null; top: Map<string, Node> }>();
   for (const account of accounts) {
     if (account.closedOn !== null) continue;
     const parts = account.name.split(":");
-    let level = roots;
+    const type = typeOfAccount(account.name, types, fitting(account.name));
+    const key = groupKey(parts[0], type);
+    const group = groups.get(key) ?? { type, top: new Map<string, Node>() };
+    groups.set(key, group);
+    let level = group.top;
     let node: Node | null = null;
-    for (const [index, part] of parts.entries()) {
-      const name = parts.slice(0, index + 1).join(":");
-      const found: Node = level.get(part) ?? { name, label: part, account: null, children: new Map() };
-      level.set(part, found);
+    // The root has no row of its own.
+    for (let index = 1; index < parts.length; index += 1) {
+      const found: Node = level.get(parts[index]) ?? { name: parts.slice(0, index + 1).join(":"), label: parts[index], account: null, children: new Map() };
+      level.set(parts[index], found);
       level = found.children;
       node = found;
     }
     if (node !== null) node.account = account;
   }
 
-  const rows: ChartRow[] = [];
-  // Adds the node's row and those under it; gives back what it covers: its balances and its accounts' currencies.
-  function visit(node: Node, depth: number, root: string): { sum: Amounts; currencies: Set<string>; single: boolean } {
-    const at = rows.length;
-    rows.push({ name: node.name, label: node.label, depth, account: node.account, hasChildren: node.children.size > 0, balance: null, zeroCurrency: null });
-    const own = node.account ? (balances.get(node.name) ?? []) : [];
-    const currencies = new Set(node.account?.currencies ?? []);
-    let single = node.account === null || node.account.currencies.length === 1;
-    let sum: Amounts = own;
-    for (const child of [...node.children.values()].sort((first, second) => first.label.localeCompare(second.label))) {
-      const below = visit(child, depth + 1, root);
-      sum = addAmounts(sum, below.sum);
-      below.currencies.forEach((currency) => currencies.add(currency));
-      single = single && below.single;
-    }
-    const row = rows[at];
-    if (BALANCE_ROOTS.includes(root) && (!row.hasChildren || exact)) row.balance = row.hasChildren ? sum : own;
-    row.zeroCurrency = single && currencies.size === 1 ? [...currencies][0] : null;
-    return { sum, currencies, single };
+  const mainCurrency = mostUsedCurrency(accounts);
+  function ordered(branches: Branch[]): Branch[] {
+    return sort === null ? branches : branches.sort((first, second) => compareChartRows(first.row, second.row, sort, mainCurrency));
   }
 
-  for (const [root, node] of [...roots].sort(([first], [second]) => compareRoots(first, second))) visit(node, 0, root);
-  return rows;
+  // The nodes of one level by name, with what each covers: its balances and its accounts' currencies.
+  function branchesOf(level: ReadonlyMap<string, Node>, depth: number, group: string, type: AccountTypeKey | null): Branch[] {
+    return [...level.values()]
+      .sort((first, second) => first.label.localeCompare(second.label))
+      .map((node) => {
+        const branches = ordered(branchesOf(node.children, depth + 1, group, type));
+        const own = node.account ? (balances.get(node.name) ?? []) : [];
+        const sum = branches.length === 0 ? own : addAmounts(own, ...branches.map((branch) => branch.sum));
+        const currencies = new Set([...(node.account?.currencies ?? []), ...branches.flatMap((branch) => [...branch.currencies])]);
+        const single = (node.account === null || node.account.currencies.length === 1) && branches.every((branch) => branch.single);
+        const showsBalance = onBalanceSheet(node.name) && (branches.length === 0 || balanceSheet.exact);
+        const row: ChartRow = {
+          key: `${group}/${node.name}`,
+          name: node.name,
+          label: node.label,
+          depth,
+          listedType: type,
+          account: node.account,
+          ownType: node.account ? ownType(node.name) : null,
+          detailType: node.account ? (detailTypes.get(node.name) ?? null) : null,
+          listedDetailType: node.account ? listedDetailType(node.name) : null,
+          hasChildren: branches.length > 0,
+          balance: !showsBalance ? null : SHOWN_NEGATED_ROOTS.includes(rootOf(node.name)) ? negateAmounts(sum) : sum,
+          zeroCurrency: single && currencies.size === 1 ? [...currencies][0] : null,
+          bankBalances: node.account ? (bankBalances.get(node.name) ?? []) : []
+        };
+        return { row, branches, sum, currencies, single };
+      });
+  }
+
+  const flat = (branches: readonly Branch[]): ChartRow[] => branches.flatMap((branch) => [branch.row, ...flat(branch.branches)]);
+  const inTypeOrder = [...groups].sort(([first], [second]) => groupPlace(first) - groupPlace(second) || first.localeCompare(second));
+  return flat(ordered(inTypeOrder.flatMap(([key, group]) => branchesOf(group.top, 0, key, group.type))));
 }
 
-/** The rows a collapsed row hides are left out: those under it. */
-export function visibleRows(rows: readonly ChartRow[], collapsedNames: ReadonlySet<string>): ChartRow[] {
+/** The rows a collapsed row hides are left out: those under it. `collapsed` holds row keys. */
+export function visibleRows(rows: readonly ChartRow[], collapsed: ReadonlySet<string>): ChartRow[] {
   const shown: ChartRow[] = [];
   let hiddenBelow: number | null = null;
   for (const row of rows) {
     if (hiddenBelow !== null && row.depth > hiddenBelow) continue;
-    hiddenBelow = row.hasChildren && collapsedNames.has(row.name) ? row.depth : null;
+    hiddenBelow = row.hasChildren && collapsed.has(row.key) ? row.depth : null;
     shown.push(row);
   }
   return shown;
-}
-
-/**
- * The rows whose account name holds `text` (any case) and, when one is
- * chosen, whose account is of `type`, with the rows above them for where
- * they sit; every row for neither. Sums stay those of the whole chart.
- * An account without a type shows under no type, only under *All*.
- */
-export function filterRows(rows: readonly ChartRow[], text: string, type: AccountTypeKey | null = null): ChartRow[] {
-  const wanted = text.trim().toLowerCase();
-  if (wanted === "" && type === null) return [...rows];
-  const kept = new Set<string>();
-  for (const row of rows) {
-    if (row.account === null || !row.name.toLowerCase().includes(wanted)) continue;
-    if (type !== null && accountDetails(row.account.metadata).type !== type) continue;
-    const parts = row.name.split(":");
-    parts.forEach((unused, index) => kept.add(parts.slice(0, index + 1).join(":")));
-  }
-  return rows.filter((row) => kept.has(row.name));
 }

@@ -14,7 +14,8 @@ import {
   type CreatePlaidLinkTokenMutation,
   type FetchBankTransactionsMutation
 } from "@/graphql/generated/ledger/bank-actions";
-import { bankName, mappingChanges, type ConnectedBank, type MappingDraft } from "@/lib/banking/banks";
+import { bankName } from "@/lib/banking/bank-balance";
+import { mappingChanges, type ConnectedBank, type MappingDraft } from "@/lib/banking/banks";
 import { transactionsWord } from "@/lib/banking/inbox";
 import { keepLinkSession, openPlaidLink } from "@/lib/banking/plaid-link";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";

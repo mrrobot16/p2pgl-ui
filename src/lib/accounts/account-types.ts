@@ -1,4 +1,5 @@
 import type { AccountTypeKey } from "@/lib/accounts/account-type-keys";
+import { ACCOUNT_TYPE_LABELS } from "@/lib/accounts/account-type-labels";
 
 /**
  * QuickBooks' 15 account types and their detail types, as its *New
@@ -29,11 +30,11 @@ export const ACCOUNT_TYPE_GROUPS: readonly AccountTypeGroup[] = [
     label: "Asset",
     root: "Assets",
     types: [
-      { key: "bank", label: "Bank", root: "Assets", description: "Tracks transactions for a bank account", detailTypes: ["Cash on hand", "Checking", "Money Market", "Rents Held in Trust", "Savings", "Trust account"] },
-      { key: "accounts-receivable", label: "Accounts receivable (A/R)", root: "Assets", description: "Tracks money owed to your business by customers", detailTypes: ["Accounts Receivable (A/R)"] },
+      { key: "bank", label: ACCOUNT_TYPE_LABELS.bank, root: "Assets", description: "Tracks transactions for a bank account", detailTypes: ["Cash on hand", "Checking", "Money Market", "Rents Held in Trust", "Savings", "Trust account"] },
+      { key: "accounts-receivable", label: ACCOUNT_TYPE_LABELS["accounts-receivable"], root: "Assets", description: "Tracks money owed to your business by customers", detailTypes: ["Accounts Receivable (A/R)"] },
       {
         key: "other-current-asset",
-        label: "Other Current Assets",
+        label: ACCOUNT_TYPE_LABELS["other-current-asset"],
         root: "Assets",
         description: "Tracks assets likely to be converted to cash or used up within one year",
         detailTypes: [
@@ -56,7 +57,7 @@ export const ACCOUNT_TYPE_GROUPS: readonly AccountTypeGroup[] = [
       },
       {
         key: "fixed-asset",
-        label: "Fixed Assets",
+        label: ACCOUNT_TYPE_LABELS["fixed-asset"],
         root: "Assets",
         description: "Tracks depreciable assets your business owns and uses to generate income",
         detailTypes: [
@@ -80,7 +81,7 @@ export const ACCOUNT_TYPE_GROUPS: readonly AccountTypeGroup[] = [
       },
       {
         key: "other-asset",
-        label: "Other Assets",
+        label: ACCOUNT_TYPE_LABELS["other-asset"],
         root: "Assets",
         description: "Tracks long-term assets that aren't classified as fixed assets",
         detailTypes: ["Accumulated Amortization of Other Assets", "Goodwill", "Lease Buyout", "Licenses", "Organizational Costs", "Other Long-term Assets", "Security Deposits"]
@@ -91,11 +92,11 @@ export const ACCOUNT_TYPE_GROUPS: readonly AccountTypeGroup[] = [
     label: "Liability",
     root: "Liabilities",
     types: [
-      { key: "credit-card", label: "Credit Card", root: "Liabilities", description: "Tracks transactions on a business credit card", detailTypes: ["Credit Card"] },
-      { key: "accounts-payable", label: "Accounts payable (A/P)", root: "Liabilities", description: "Tracks money your business owes to vendors", detailTypes: ["Accounts Payable (A/P)"] },
+      { key: "credit-card", label: ACCOUNT_TYPE_LABELS["credit-card"], root: "Liabilities", description: "Tracks transactions on a business credit card", detailTypes: ["Credit Card"] },
+      { key: "accounts-payable", label: ACCOUNT_TYPE_LABELS["accounts-payable"], root: "Liabilities", description: "Tracks money your business owes to vendors", detailTypes: ["Accounts Payable (A/P)"] },
       {
         key: "other-current-liability",
-        label: "Other Current Liabilities",
+        label: ACCOUNT_TYPE_LABELS["other-current-liability"],
         root: "Liabilities",
         description: "Tracks short-term obligations due within one year, not tracked elsewhere",
         detailTypes: [
@@ -117,7 +118,7 @@ export const ACCOUNT_TYPE_GROUPS: readonly AccountTypeGroup[] = [
       },
       {
         key: "long-term-liability",
-        label: "Long Term Liabilities",
+        label: ACCOUNT_TYPE_LABELS["long-term-liability"],
         root: "Liabilities",
         description: "Tracks loans and other obligations due in more than 12 months",
         detailTypes: ["Notes Payable", "Other Long Term Liabilities", "Shareholder Notes Payable"]
@@ -130,7 +131,7 @@ export const ACCOUNT_TYPE_GROUPS: readonly AccountTypeGroup[] = [
     types: [
       {
         key: "equity",
-        label: "Equity",
+        label: ACCOUNT_TYPE_LABELS.equity,
         root: "Equity",
         description: "Tracks the owner's or shareholders' investment in the business",
         detailTypes: [
@@ -160,14 +161,14 @@ export const ACCOUNT_TYPE_GROUPS: readonly AccountTypeGroup[] = [
     types: [
       {
         key: "income",
-        label: "Income",
+        label: ACCOUNT_TYPE_LABELS.income,
         root: "Income",
         description: "Tracks money earned from your normal business operations",
         detailTypes: ["Discounts/Refunds Given", "Non-Profit Income", "Other Primary Income", "Sales of Product Income", "Service/Fee Income", "Unapplied Cash Payment Income"]
       },
       {
         key: "other-income",
-        label: "Other Income",
+        label: ACCOUNT_TYPE_LABELS["other-income"],
         root: "Income",
         description: "Tracks income earned outside of normal business operations",
         detailTypes: ["Dividend Income", "Interest Earned", "Other Investment Income", "Other Miscellaneous Income", "Tax-Exempt Interest"]
@@ -180,14 +181,14 @@ export const ACCOUNT_TYPE_GROUPS: readonly AccountTypeGroup[] = [
     types: [
       {
         key: "cost-of-goods-sold",
-        label: "Cost of Goods Sold",
+        label: ACCOUNT_TYPE_LABELS["cost-of-goods-sold"],
         root: "Expenses",
         description: "Tracks the direct costs of producing the goods or services you sell",
         detailTypes: ["Cost of labor - COS", "Equipment Rental - COS", "Other Costs of Services - COS", "Shipping, Freight & Delivery - COS", "Supplies & Materials - COGS"]
       },
       {
         key: "expenses",
-        label: "Expenses",
+        label: ACCOUNT_TYPE_LABELS.expenses,
         root: "Expenses",
         description: "Tracks money spent running your business",
         detailTypes: [
@@ -226,7 +227,7 @@ export const ACCOUNT_TYPE_GROUPS: readonly AccountTypeGroup[] = [
       },
       {
         key: "other-expense",
-        label: "Other Expense",
+        label: ACCOUNT_TYPE_LABELS["other-expense"],
         root: "Expenses",
         description: "Tracks expenses that don't fit your normal operating expenses",
         detailTypes: [

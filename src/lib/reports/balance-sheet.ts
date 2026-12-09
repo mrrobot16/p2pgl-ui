@@ -1,6 +1,7 @@
 import type { BalanceSheetQuery } from "@/graphql/generated/ledger/balance-sheet";
 import { addAmounts, type Amount } from "@/lib/money/amounts";
-import { groupedSection, type AccountTypes, type GroupedSection, type GroupLayout } from "@/lib/reports/account-groups";
+import type { AccountTypes } from "@/lib/accounts/account-type-lookup";
+import { groupedSection, type GroupedSection, type GroupLayout } from "@/lib/reports/account-groups";
 import { linesFromColumns, statementSection, type AccountFigures, type ReportSection } from "@/lib/reports/account-tree";
 
 /**

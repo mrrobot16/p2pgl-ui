@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
-import { accountTypes, groupedSection, typeOfAccount, type GroupLayout } from "@/lib/reports/account-groups";
+import { accountTypes, typeOfAccount } from "@/lib/accounts/account-type-lookup";
+import { groupedSection, type GroupLayout } from "@/lib/reports/account-groups";
 
 const usd = (number: string) => ({ number, currency: "USD" });
 const line = (account: string, ...numbers: string[]) => ({ account, columns: numbers.map((number) => [usd(number)]) });
