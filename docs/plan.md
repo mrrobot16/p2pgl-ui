@@ -433,6 +433,10 @@ On gl-node 0.9.0 (`docs/api-gaps.md`, *Shipped in 0.9.0*), out on
     the move to 0.10.0; editing in the form; editing in the register;
     *Undo*, deleting several and the deleted list. Checklist decided
     2026-12-08; waits for 0.10.0's tag.
+31. **Quick-add** (`docs/parity/bank-transactions.md`, *Quick-add*): the
+    old app's *+ Expense* ▾ on Bank Transactions and the registers. On
+    0.9.0, so it's built while step 30 waits. Checklist decided
+    2026-12-08.
 
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in

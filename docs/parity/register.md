@@ -41,8 +41,8 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       open balance sheet accounts; choosing one changes the address
 - [x] Top right, *Ending Balance*: the account's balance after its latest
       line (gl-node's), per currency; Liabilities and Equity shown
-      positive. QuickBooks' *+ Expense* ▾ quick-add: **left out** (the old
-      app's were placeholders); *Reconcile*: **waiting:** reconciliation
+      positive. QuickBooks' *+ Expense* ▾ quick-add: step 31
+      (`docs/parity/bank-transactions.md`, *Quick-add*); *Reconcile*: **waiting:** reconciliation
 - [x] An address with no account, or one that isn't open or isn't a
       balance sheet account: *Choose an account to see its register.* with
       the selector

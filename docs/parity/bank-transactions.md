@@ -49,8 +49,40 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       the All apps sub menu
 - [x] Page header: *Accounting / Bank transactions*, title *Bank
       transactions*
-- [ ] Quick-add menu (new expense, deposit, …): **waiting:** entry forms
+- [ ] Quick-add menu (*+ Expense* ▾): *Quick-add* below
 - [x] *Link account* and its ▾: `docs/parity/banks.md`
+
+## Quick-add
+
+Checklist decided with the maintainer, 2026-12-08; not built yet. The old
+app's `QuickAddMenu` (`register-header-actions.tsx`), here and on the
+registers. Its full-page forms aren't ours: the register's entry row does
+the work (`docs/parity/register.md`, *Entering transactions*).
+
+- [ ] A split button for a key that can enter transactions
+      (`appendTransaction`); a read key has none
+- [ ] The account decides what it offers. Bank: *+ Expense*, then
+      *+ Deposit*, *+ Check*, *+ Transfer* and *+ Journal* in the menu.
+      Credit card: *+ Expense*, then *+ CC credit*, *+ Transfer* and
+      *+ Journal*. Any other: *+ Transfer*, then *+ Journal*
+- [ ] Bank Transactions: left of *Update*, for the selected card's account.
+      It opens that account's register with the row started, in the same
+      tab, where the row warns that the account imports from the bank.
+      Coming back shows the page as it was left. Hidden until a bank
+      account is imported
+- [ ] Registers: at the top right of the page, beside *Add check* ▾ above
+      the table, which stays. It starts the row in place. A row with
+      something typed asks first: *Discard this transaction?* / *What you
+      typed won't be kept.*
+- [ ] *+ Journal* opens the journal entry form in the same tab; closing it
+      comes back
+- **Left out:** *+ Sales Receipt*, *+ Receive Payment* and *+ Pay Bills*
+      (the store, 015)
+- [ ] Proof: bun test, what each kind of account offers. Playwright: an
+      expense started from Bank Transactions on Plaid's sandbox and saved;
+      each kind of register; a typed row asked about; *+ Journal* and back;
+      a read key. Screenshots in light and dark; no request more on either
+      page; within 250 KB
 
 ## Account selector and cards
 
