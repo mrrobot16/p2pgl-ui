@@ -263,6 +263,16 @@ answers, and Node status reads the node's health through GraphQL.
   per person and company, read and replaced by that person with any key, a
   read key included, and synced between the company's servers. Until then
   Home keeps its settings in the browser (`docs/parity/home.md`).
+  **Recorded for 015, not 0.10.0** (gl-node session, 2026-12-08); the
+  exact GraphQL comes to us to comment on before it's built. What the UI
+  proposes on its three open points:
+  - Read keys: the exception covers only the key holder's own value,
+    which never touches the books. If it's refused, a read key's settings
+    stay in the browser.
+  - The operator key needs none: its settings stay in the browser.
+  - The latest save: a count kept with the value, one higher at each save.
+    The higher count wins, and any fixed rule settles a tie. Clocks don't
+    matter, and the worst case is a screen choice made again.
 
 Later units, already in gl-node's plan:
 
