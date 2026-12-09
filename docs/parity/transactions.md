@@ -114,8 +114,29 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       transaction isn't in these books* (one not of 64 hex characters
       without asking gl-node, which would refuse it)
 - [x] Cost and price on a posting: shown after its amount (`{…}`, `@ …`)
-- [ ] *Reverse* from the entry's dialog (a new, reversing entry): **later**,
-      with the maintainer; 6b has the form's *Save and Reverse*
+- [ ] *Reverse* in the entry's window, beside *Close*, for a journal entry
+      (`ui-type` `journal`) and a key that can enter transactions
+      (`appendTransaction`). Not for other types or entries without one: a
+      wrong check or expense waits for *Delete* and *Edit*
+      (`docs/parity/editing.md`). Decided 2026-12-09, as QuickBooks
+- [ ] It opens the Journal Entry form at `/app/journal?reverse=<txid>`,
+      filled in, not saved: dated the first of the month after the
+      entry's, number `<no.>-R` (blank without one), the entry's currency,
+      memo *Reversal of "…" of 2026-12-31* (as *Save and Reverse*), each
+      line's debit and credit swapped. Title *Journal Entry #7-R*. Saving
+      is the form's own (toast *Journal entry saved*); *Close form* goes
+      back to the entry
+- [ ] Not offered for an entry in several currencies or with a cost or
+      price: waits for the form of `docs/parity/editing.md` part 2. One
+      with a payee or line descriptions opens with a note above the lines:
+      *The payee and the lines' descriptions aren't carried over.*
+- [ ] From the address alone (a reload, a link): the entry comes from
+      `transaction(txid)`; an unknown one says *This transaction isn't in
+      these books*; one that isn't a journal entry or doesn't fit, *This
+      transaction can't be reversed here.*
+- [ ] Reverse stays when 0.10.0 brings *Delete*: it adds a visible
+      opposite on a later date (accruals); *Delete* hides an entry and its
+      same-date opposite
 
 ## Journal Entry form (6b)
 

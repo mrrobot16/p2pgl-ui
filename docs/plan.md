@@ -441,6 +441,12 @@ On gl-node 0.9.0 (`docs/api-gaps.md`, *Shipped in 0.9.0*), out on
     petty cash take an Expense, as QuickBooks' Expense may be paid from
     one; no Check or Deposit, and fixed and other assets keep Transfer.
     On 0.9.0. Built 2026-12-09.
+33. **Reverse a journal entry** (`docs/parity/transactions.md`, *One
+    transaction*): *Reverse* in the entry's window opens the Journal Entry
+    form filled with the opposite entry, dated the first of the next
+    month, for the person to save. Journal entries only, as QuickBooks; it
+    stays beside 0.10.0's *Delete*. On 0.9.0. Checklist decided
+    2026-12-09.
 
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in
