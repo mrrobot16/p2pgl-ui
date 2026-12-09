@@ -436,6 +436,11 @@ On gl-node 0.9.0 (`docs/api-gaps.md`, *Shipped in 0.9.0*), out on
 31. **Quick-add** (`docs/parity/bank-transactions.md`, *Quick-add*): the
     old app's *+ Expense* ▾ on Bank Transactions and the registers. On
     0.9.0, while step 30 waits. Built 2026-12-08.
+32. **Expense on other current asset registers**
+    (`docs/parity/register.md`, *The button*): prepaids, inventory and
+    petty cash take an Expense, as QuickBooks' Expense may be paid from
+    one; no Check or Deposit, and fixed and other assets keep Transfer.
+    On 0.9.0. Checklist decided 2026-12-09.
 
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in

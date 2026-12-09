@@ -118,6 +118,15 @@ entry row (`add-transaction-form.tsx`, `action-toolbar.tsx`,
       Expense, CC credit, Transfer. Other accounts: Transfer. Each menu
       also has *Journal entry*, which opens its form. An asset with no type
       recorded (made outside the app) is offered a bank's
+- [ ] **changed:** Other current assets (prepaids, inventory, petty cash)
+      also take an Expense: *Add expense* ▾ with *Expense*, *Transfer* and
+      *Journal entry*, as QuickBooks' Expense may be paid from one. The row
+      is a bank's Expense row: *Ref No.* (optional), *Payee*, *Account*
+      (any but the register's own), *Memo*, and the amount under
+      *Payment*, which lowers the asset. No Check (a check is drawn on a
+      bank) and no Deposit (QuickBooks deposits into banks only; money
+      coming in is a Transfer or Journal entry). Fixed assets and other
+      assets keep Transfer
 - [ ] Sales receipt, Receive payment, Bill payment, Refund: **waiting:**
       the store (015)
 
