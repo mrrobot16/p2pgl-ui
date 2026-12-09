@@ -20,10 +20,8 @@ Screens and actions of the old app (and QuickBooks) built around changing
 rows. Listed so they aren't built as workarounds; each waits for a product
 decision on how it works on an append-only ledger.
 
-- Editing a posted transaction (the register's inline edit, the entry
-  forms opened on an existing transaction)
-- Voiding and deleting a transaction
-- *Undo* on a posted bank transaction (bank transactions' Posted tab)
+- Editing and deleting a transaction, and *Undo* on a posted bank
+  transaction: *decided (2026-12-08), item 23.* Voiding still waits
 - Batch edits (batch actions on several rows at once)
 - The cleared and reconciled flags, and reconciliation itself
 - Overwriting the `.bean`, and restoring an old version
@@ -247,7 +245,11 @@ answers, and Node status reads the node's health through GraphQL.
   while another server edits it would count twice; an edited entry should
   keep its place in its day; each delete should say where its bank
   transaction went; the bank's line needs marking; a deleted entry
-  shouldn't stop its account from closing.
+  shouldn't stop its account from closing. The screens' checklist is
+  `docs/parity/editing.md`. *Wanted for it (2026-12-08):* with
+  `BREAKS_BALANCE_ASSERTION`, the assertion's account and date as fields
+  (beside the code, and on `TransactionDeletion`), not only in the
+  message, so the screen can say it in its own words.
 - **24. The `.bean` download names no operating currency** (the
   maintainer, 2026-12-08, opening it in Fava: *No operating currency
   specified*). gl-node keeps no Beancount `option` lines, so the file has

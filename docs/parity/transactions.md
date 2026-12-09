@@ -95,8 +95,8 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       loads, the page shown stays, dimmed and marked busy (as the reports;
       the maintainer, 2026-12-02)
 - [x] Selection checkboxes and the *Action* column (*View/Edit*):
-      **left out**; a row opens the entry (below); editing never comes (the
-      ledger is append-only)
+      **left out**; a row opens the entry (below). Editing, and checkboxes to
+      delete several: `docs/parity/editing.md`
 - [x] Loading: skeleton rows; error: the connection message with *Try
       again*; nothing in range: *No transactions in this period.*
 

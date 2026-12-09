@@ -161,8 +161,8 @@ entry row (`add-transaction-form.tsx`, `action-toolbar.tsx`,
       check number, the rest blank
 - [x] **changed:** closing a typed row asks *Discard this transaction?*:
       *What you typed won't be kept.*, with *Keep editing* and *Discard*
-- [ ] Editing and deleting: **waiting:** corrections (014). The row is
-      built so that editing can use it
+- [ ] Editing and deleting: `docs/parity/editing.md`, **waiting:** gl-node
+      0.10.0. The row is built so that editing can use it
 
 **The table**
 

@@ -428,6 +428,11 @@ On gl-node 0.9.0 (`docs/api-gaps.md`, *Shipped in 0.9.0*), out on
     step 29): QuickBooks' flat list in type order, with sort arrows, bank
     balances and a filter by groups of types; a subaccount has its
     parent's type. Built 2026-12-08.
+30. **Editing and deleting transactions** (`docs/parity/editing.md`), on
+    gl-node 0.10.0, in four parts: the window's history and *Delete*, with
+    the move to 0.10.0; editing in the form; editing in the register;
+    *Undo*, deleting several and the deleted list. Checklist decided
+    2026-12-08; waits for 0.10.0's tag.
 
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in

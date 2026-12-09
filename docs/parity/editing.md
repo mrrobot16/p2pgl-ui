@@ -1,0 +1,141 @@
+# Parity: editing and deleting transactions
+
+Status: checklist decided with the maintainer, wording approved,
+2026-12-08. **Waiting:** gl-node 0.10.0's tag; nothing is built before it.
+
+Old app: `src/components/bank-register/edit-transaction-form.tsx`,
+`register-table.tsx` (the edit row, *Batch*), `journal-form-page.tsx` and
+`bank-transactions-page.tsx` (*Undo*). QuickBooks:
+`bank-transactions-posted-tab.png`.
+
+gl-node 0.10.0 (openledger-v2 entry 014, its draft of 2026-12-08):
+`editTransaction`, `deleteTransactions`, `entryHistory`, `deletedEntries`,
+`Transaction.entryId` and `current`, `Posting.bankLine`,
+`TransactionDeletion.bankOutcome`. To the person it's an edit or a delete;
+in the books nothing is changed or removed: the old version is reversed
+and, for an edit, the corrected one added.
+
+Marks: `[ ]` to build, `[x]` built and checked, **left out:** not shown,
+**waiting:** a gl-node API.
+
+## Who may
+
+- [ ] *Edit* shows for a key `me` allows `editTransaction`, *Delete* and
+      *Undo* for `deleteTransactions`: write and admin keys. A read key
+      sees the history and the deleted list, and changes nothing
+
+## Part 1: the transaction's window
+
+The window the Transactions list, P&L Detail, the Statement of Cash Flows
+and, for a read key, the register open.
+
+- [ ] *Edit* (opens the form, part 2, and comes with it) and *Delete*
+- [ ] *Delete* asks: *Delete this transaction?* / *It leaves your books and
+      reports. Its history is kept.* [*Cancel*] [*Delete*]. Toast
+      *Transaction deleted*; the list or report behind it reloads
+- [ ] *History*, newest first: *Deleted by Ben, 12/09/2026, 9:15 AM*,
+      *Edited by Ben, 12/08/2026, 3:04 PM*, *Entered by Ana* (gl-node has
+      no time for that one). Each opens that version, read-only. A change
+      that lost to another server's says *Not used: another change came
+      later*. gl-node gives the latest 100
+- [ ] An old link (`?txid=` of an earlier version) opens the transaction
+      as it is now; a deleted one's shows it as it was, with who deleted
+      it and when, and no *Edit* or *Delete*
+
+## Deleting one from the bank
+
+- [ ] The question gets *In Bank Transactions:* *Back to Pending* (chosen
+      at first) or *Exclude it*
+- [ ] The toast says where it went (`bankOutcome`): *Transaction deleted.
+      It's back in Pending.* / *Transaction deleted and excluded.* /
+      *Transaction deleted. Your bank has removed it, so it isn't in
+      Pending.* / *Transaction deleted. It will be back in Pending once
+      your bank's server syncs.*
+- [ ] With its bank disconnected (`BANK_NOT_CONNECTED`): *This bank isn't
+      connected, so it can't go back to Pending.* Only *Exclude it* works
+
+## Part 2: editing in the form
+
+- [ ] *Edit* opens the full-screen journal entry form, filled in, for every
+      transaction, whatever its type. Closing it goes back where it was
+      opened, as it was left
+- [ ] **new**, for new journal entries too: *Payee* beside *Journal no.*,
+      and a *Description* for each line (`ui-memo`)
+- [ ] What the form doesn't show is sent back as it was: the flag, tags,
+      links, and the entry's and lines' other `ui-` keys
+- [ ] A transaction with lines in several currencies: each line has its
+      own currency, with a total for each. The others keep the one
+      *Currency*
+- [ ] A line with a cost or a price shows it, its amount greyed. Its
+      account and everything else can change
+- [ ] Buttons: *Cancel*; *Print* and *More* (*Copy*, *Delete*, *History*);
+      *Save and close*. *Clear*, *Save and new* and *Save and Reverse* are
+      for new entries
+- [ ] Toast *Changes saved*. Closing with changes typed asks *Discard your
+      changes?* / *What you typed won't be kept.* [*Keep editing*]
+      [*Discard*]; in the register too
+- [ ] The checks, and the dialog for an account that opens later, are the
+      ones for entering
+
+## Part 3: editing in the register
+
+- [ ] For a key that can edit, clicking a row opens it in place: the row
+      of *Add check*, filled in, its split lines too, with *Delete*,
+      *Edit* (the form), *Cancel* and *Save*
+- [ ] The type is greyed, as in the old app and QuickBooks
+- [ ] One that doesn't fit the row opens the form: several lines on this
+      account, several currencies, or a cost or price
+- [ ] An edited transaction keeps its place within its day (gl-node)
+
+## Editing one from the bank
+
+- [ ] In the row and the form, its date and the bank's line (account and
+      amount) are greyed, with *The date and amount come from your bank.*
+      Payee, category, memo, No. and the split can change; it stays posted
+
+## When a change is refused
+
+- [ ] Changed by someone else meanwhile (`NOT_CURRENT`): *Someone changed
+      this transaction while you were editing it.* [*Show the latest*],
+      which replaces what was typed; until then it stays. Deleted: *Someone
+      deleted this transaction.*
+- [ ] `BREAKS_BALANCE_ASSERTION`: *This would break a balance check on
+      Assets:Bank dated 06/30/2026.* **waiting:** the account and date
+      beside the code (`docs/api-gaps.md` item 23); without them, gl-node's
+      own words
+- [ ] Anything else in gl-node's words, what was typed kept. A save with no
+      answer can be sent again: gl-node writes it once
+
+## Part 4: Undo, several at once, the deleted list
+
+- [ ] Bank Transactions' *Posted* tab: *Undo* on each row, and checkboxes
+      with one *Undo* for those ticked. No question. *Transaction moved
+      back to Pending* / *12 transactions moved back to Pending*. Where it
+      can't go back, the words above
+- [ ] The register and the Transactions list: checkboxes, and *Delete* once
+      some are ticked, up to 100. *Delete 12 transactions?* / *They leave
+      your books and reports. Their history is kept.* With any from the
+      bank, the choice above, for all of those. Toast *12 transactions
+      deleted*; with some refused, *10 deleted, 2 not deleted*, then each
+      one and why
+- [ ] The Transactions list: *All transactions* ▾ *Deleted*, the latest
+      deleted first, with *Deleted by* and *Deleted on*. A row opens its
+      window. *Dates* and the search are greyed (gl-node filters neither).
+      *No deleted transactions.* The choice comes back as it was left
+
+## Left out
+
+- Void, restoring a deleted transaction, editing several at once, cleared
+  marks and reconciliation: not in gl-node 0.10.0
+
+## Proof, for each part
+
+- [ ] bun test: a transaction to the form and back with nothing lost
+      (flag, tags, links, keys, costs, currencies), what fits the register
+      row, the history's lines, each refusal's words
+- [ ] Playwright on a real 0.10.0 node: an edit and a delete from each
+      place, with the registers' and reports' figures after; two people on
+      one transaction; a balance check; an old link; a read-only key; some
+      of a batch refused
+- [ ] Plaid's sandbox: edit, delete both ways, *Undo*, and posting again
+- [ ] Screenshots in light and dark; one request a screen; within 250 KB

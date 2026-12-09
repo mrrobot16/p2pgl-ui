@@ -297,7 +297,7 @@ transaction* window, whose layout is QuickBooks'.
 - [ ] Row expands: *Description* (*<account> shows this as <b>x</b>*) and
       *Memo*: **later**: the entry's payee and narration are the row's own
       text; *Undo* (**waiting**) is what the expanded row would carry
-- [ ] *Undo*: **waiting:** corrections (014)
+- [ ] *Undo*: `docs/parity/editing.md`, **waiting:** gl-node 0.10.0
 - [x] Empty: *No posted transactions.*
 
 ## Excluded tab
