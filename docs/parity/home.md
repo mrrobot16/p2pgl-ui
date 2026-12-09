@@ -88,9 +88,10 @@ Marks: `[ ]` to build, `[x]` built and checked, **left out:** not shown,
 - [x] The figures can be read without the chart (a screen reader, and on
       hover or focus)
 - [x] *View cash flow* opens the Statement of Cash Flows
-- [x] Cash is what gl-node counts as cash: accounts of type Bank, or whose
-      *Cash flow section* is Cash. Books made elsewhere have no types, so
-      they show *No cash yet.* until an account is given one
+- [x] Cash is what gl-node counts as cash: an account whose *Cash flow
+      section* is Cash, one of type Bank, or one with no type that a
+      connected bank account is mapped to on this node. Books made
+      elsewhere, with no types and no bank, show *No cash yet.*
 
 ## Customize
 
