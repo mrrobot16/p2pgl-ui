@@ -28,6 +28,8 @@ export type ReversalForm = {
   lines: JournalLine[];
   /** The entry had a payee or line descriptions, which the form can't hold yet: a note says so. */
   leftOut: boolean;
+  /** The reversed entry's date: a journal date before it gets a note. */
+  reversedDate: string;
 };
 
 /** The opposite entry: dated the first of the month after, number `<no.>-R`, each debit a credit and each credit a debit. */
@@ -43,6 +45,7 @@ export function reversalForm(entry: TransactionEntry): ReversalForm {
     currency: entry.postings[0]?.amount.currency ?? "",
     memo: reversalNarration(entry.narration, entry.date),
     lines: [...lines, ...Array.from({ length: Math.max(0, STARTING_LINE_COUNT - lines.length) }, blankLine)],
-    leftOut: Boolean(entry.payee?.trim()) || entry.postings.some((posting) => lineMemo(posting.metadata) !== "")
+    leftOut: Boolean(entry.payee?.trim()) || entry.postings.some((posting) => lineMemo(posting.metadata) !== ""),
+    reversedDate: entry.date
   };
 }

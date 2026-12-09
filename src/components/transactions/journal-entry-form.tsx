@@ -27,7 +27,7 @@ import { lateEntryAccounts } from "@/lib/register/entry-row";
 import { sendLedgerRequests, useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
 import { todayIsoDate } from "@/lib/reports/dates";
 import { attemptFor, nextReference, withEntryId, type EntryAttempt } from "@/lib/transactions/entry-metadata";
-import { STARTING_LINE_COUNT, balancingFill, blankLine, checkEntry, currencyChoices, defaultReversalDate, linesAsCsv, linesFromPaste, openAccounts, reversalOf, startingLines, withoutZeroValueLines, type JournalLine } from "@/lib/transactions/journal-entry";
+import { STARTING_LINE_COUNT, balancingFill, blankLine, checkEntry, currencyChoices, defaultReversalDate, linesAsCsv, linesFromPaste, openAccounts, reversalDateNote, reversalOf, startingLines, withoutZeroValueLines, type JournalLine } from "@/lib/transactions/journal-entry";
 import type { ReversalForm } from "@/lib/transactions/reverse-entry";
 import { accountTitle } from "@/lib/transactions/transaction-rows";
 
@@ -62,6 +62,12 @@ function downloadCsv(text: string) {
   link.download = "journal-lines.csv";
   link.click();
   URL.revokeObjectURL(address);
+}
+
+/** A reversal's date before its entry's (docs/parity/transactions.md): said under the date, in the warning colour; saving still works. */
+function DateNote({ note, floating = false }: { note: string | null; floating?: boolean }) {
+  // Floating: in the row's space below, so the fields beside it don't move.
+  return note ? <p className={`mt-1 text-xs text-[var(--color-warning-text)] ${floating ? "absolute left-0 top-full w-max" : ""}`}>{note}</p> : null;
 }
 
 /**
@@ -99,6 +105,8 @@ export function JournalEntryForm({ reversal = null, notice = null }: { reversal?
   const [memo, setMemo] = useState(reversal?.memo ?? "");
   // A reversed entry's payee and line descriptions, which the form can't hold yet.
   const [leftOut, setLeftOut] = useState(reversal?.leftOut ?? false);
+  // The entry *Reverse* filled this form from: a journal date before its date gets a note.
+  const [reversedDate, setReversedDate] = useState<string | null>(reversal?.reversedDate ?? null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reversalDate, setReversalDate] = useState<string | null>(null);
@@ -127,6 +135,7 @@ export function JournalEntryForm({ reversal = null, notice = null }: { reversal?
     setLines(startingLines());
     setMemo("");
     setLeftOut(false);
+    setReversedDate(null);
     setError(null);
   }
 
@@ -276,8 +285,9 @@ export function JournalEntryForm({ reversal = null, notice = null }: { reversal?
           </p>
         ) : null}
         <div className="flex flex-wrap items-end gap-4 pb-6">
-          <div className="w-[200px]">
+          <div className="relative w-[200px]">
             <InputField label="Journal date" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+            <DateNote note={reversalDateNote(date, reversedDate)} floating />
           </div>
           <div className="w-[260px]">
             <InputField label="Journal no." value={reference} onChange={(event) => setReference(event.target.value)} />
@@ -352,6 +362,7 @@ export function JournalEntryForm({ reversal = null, notice = null }: { reversal?
       <Modal open={reversalDate !== null} onClose={() => setReversalDate(null)} title="Save and Reverse" size="sm">
         <p className="mb-3 text-sm">Saves this entry, then a second entry with every debit and credit swapped on the date below.</p>
         <InputField label="Reversal date" type="date" value={reversalDate ?? ""} onChange={(event) => setReversalDate(event.target.value)} />
+        <DateNote note={reversalDateNote(reversalDate ?? "", date)} />
         <div className="mt-4 flex justify-end gap-3">
           <Button variant="secondary" onClick={() => setReversalDate(null)}>
             Cancel

@@ -125,6 +125,13 @@ test("Save and Reverse writes the entry and its reversal on the date asked", asy
   await page.getByRole("button", { name: "Save and Reverse" }).click();
   const dialog = page.getByRole("dialog", { name: "Save and Reverse" });
   await expect(dialog.getByLabel("Reversal date")).toHaveValue("2026-04-01");
+  // A reversal date before the entry's gets a note; saving would still work.
+  const note = dialog.getByText("Dated before the entry it reverses (03/31/2026).");
+  await expect(note).toHaveCount(0);
+  await dialog.getByLabel("Reversal date").fill("2026-03-15");
+  await expect(note).toBeVisible();
+  await dialog.getByLabel("Reversal date").fill("2026-04-01");
+  await expect(note).toHaveCount(0);
   await dialog.getByRole("button", { name: "Save and Reverse" }).click();
   await expect(page.getByText("Journal entry saved and reversed")).toBeVisible();
   expect(await entries(company)).toEqual([

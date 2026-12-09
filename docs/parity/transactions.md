@@ -136,7 +136,7 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       these books*; one that isn't a journal entry or doesn't fit, *This
       transaction can't be reversed here.* A saved reversal leaves the
       address, so a reload starts a new entry
-- [ ] **new** 2026-12-09: a reversal dated before the entry it reverses
+- [x] **new** 2026-12-09: a reversal dated before the entry it reverses
       gets a note under its date, in the warning colour, as soon as the
       date is chosen: *Dated before the entry it reverses (12/09/2026).*
       Saving still works, with no extra click. Where: *Save and Reverse*'s

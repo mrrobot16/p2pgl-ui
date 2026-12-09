@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { balancingFill, blankLine, checkEntry, columnTotals, currencyChoices, defaultReversalDate, linesAsCsv, linesFromPaste, reversalOf, withoutZeroValueLines, type FormAccount, type JournalLine } from "@/lib/transactions/journal-entry";
+import { balancingFill, blankLine, checkEntry, columnTotals, currencyChoices, defaultReversalDate, reversalDateNote, linesAsCsv, linesFromPaste, reversalOf, withoutZeroValueLines, type FormAccount, type JournalLine } from "@/lib/transactions/journal-entry";
 
 function account(name: string, currencies: string[] = ["USD"], closedOn: string | null = null): FormAccount {
   return { name, openedOn: "2026-01-01", closedOn, currencies, metadata: [] };
@@ -141,5 +141,15 @@ describe("Save fills the one missing amount", () => {
     expect(balancingFill([line("Expenses:Travel", "500"), line("Assets:Bank", "", "500"), line("Liabilities:Loan")], "USD")).toBeNull();
     expect(balancingFill([line("Expenses:Travel", "five"), line("Liabilities:Loan")], "USD")).toBeNull();
     expect(balancingFill([line("Expenses:Travel", "500"), line("Liabilities:Loan")], "")).toBeNull();
+  });
+});
+
+describe("a reversal dated before its entry", () => {
+  test("says so, with the entry's date; the same day, a later one, or a date not whole says nothing", () => {
+    expect(reversalDateNote("2026-11-30", "2026-12-09")).toBe("Dated before the entry it reverses (12/09/2026).");
+    expect(reversalDateNote("2026-12-09", "2026-12-09")).toBeNull();
+    expect(reversalDateNote("2027-01-01", "2026-12-09")).toBeNull();
+    expect(reversalDateNote("", "2026-12-09")).toBeNull();
+    expect(reversalDateNote("2026-11-30", null)).toBeNull();
   });
 });

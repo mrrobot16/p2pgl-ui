@@ -3,7 +3,7 @@ import Big from "big.js";
 import type { JournalEntryAccountsQuery, TransactionInput } from "@/graphql/generated/ledger/journal-entry";
 import { entryReference, journalEntryMetadata, REFERENCE_MAXIMUM_LENGTH, reversalReference } from "@/lib/transactions/entry-metadata";
 import { formatAmount } from "@/lib/money/format-amount";
-import { isIsoDate, isoDateOf, type IsoDate } from "@/lib/reports/dates";
+import { formatShortDate, isIsoDate, isoDateOf, type IsoDate } from "@/lib/reports/dates";
 
 export type FormAccount = JournalEntryAccountsQuery["accounts"][number];
 
@@ -150,6 +150,16 @@ export function reversalOf(input: TransactionInput, date: IsoDate): TransactionI
     metadata: journalEntryMetadata(reversalReference(entryReference(input.metadata))),
     postings: input.postings.map((posting) => ({ account: posting.account, amount: posting.amount ? { number: new Big(posting.amount.number).times(-1).toFixed(), currency: posting.amount.currency } : null }))
   };
+}
+
+/**
+ * The note under a reversal's date (docs/parity/transactions.md): when it's
+ * before the entry it reverses, a slip more often than not. Saving still
+ * works; the same day, or a date not yet whole, says nothing.
+ */
+export function reversalDateNote(reversalDate: string, entryDate: string | null): string | null {
+  if (entryDate === null || !isIsoDate(reversalDate) || !isIsoDate(entryDate) || reversalDate >= entryDate) return null;
+  return `Dated before the entry it reverses (${formatShortDate(entryDate)}).`;
 }
 
 /** The reversal's date the dialog offers: the first of the month after the entry's (the old app's). */

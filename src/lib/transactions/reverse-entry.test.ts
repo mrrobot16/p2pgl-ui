@@ -46,7 +46,7 @@ describe("which entries offer Reverse", () => {
 describe("the form Reverse fills in", () => {
   test("the first of the next month, number 7-R, the same currency, and every debit and credit swapped", () => {
     const form = reversalForm(wages);
-    expect([form.date, form.reference, form.currency, form.memo, form.leftOut]).toEqual(["2027-01-01", "7-R", "USD", 'Reversal of "Accrued wages" of 2026-12-31', false]);
+    expect([form.date, form.reference, form.currency, form.memo, form.leftOut, form.reversedDate]).toEqual(["2027-01-01", "7-R", "USD", 'Reversal of "Accrued wages" of 2026-12-31', false, "2026-12-31"]);
     expect(form.lines.slice(0, 2).map(({ account, debit, credit }) => [account, debit, credit])).toEqual([
       ["Expenses:Wages", "", "500"],
       ["Liabilities:Wages", "500", ""]

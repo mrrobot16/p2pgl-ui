@@ -61,6 +61,14 @@ test("Reverse opens the form filled with the opposite entry; Close form goes bac
   await expect(page.getByLabel("Line 2 account")).toHaveValue("Liabilities › Wages");
   await expect(page.getByLabel("Line 2 debit")).toHaveValue("500");
   await expect(page.getByText("aren't carried over")).toHaveCount(0);
+  // Dated before the entry it reverses: a note, gone again on the same day or later.
+  const note = page.getByText("Dated before the entry it reverses (11/30/2026).");
+  await expect(note).toHaveCount(0);
+  await page.getByLabel("Journal date").fill("2026-11-29");
+  await expect(note).toBeVisible();
+  await page.getByLabel("Journal date").fill("2026-11-30");
+  await expect(note).toHaveCount(0);
+  await page.getByLabel("Journal date").fill("2026-12-01");
   // Nothing is written until it's saved.
   expect(await reversals(books.company)).toEqual([]);
 
