@@ -1,5 +1,5 @@
 import { accountDetails, type Metadata } from "@/lib/accounts/account-details";
-import { BALANCE_SHEET_ROOTS } from "@/lib/accounts/account-types";
+import { BALANCE_SHEET_ROOTS } from "@/lib/accounts/account-type-keys";
 import { negateAmounts, type Amount, type Amounts } from "@/lib/money/amounts";
 import { TRANSACTION_PERIODS, type PeriodChoices } from "@/lib/reports/report-period";
 

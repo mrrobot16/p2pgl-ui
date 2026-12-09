@@ -4,7 +4,7 @@ import { OpenAccountDocument } from "@/graphql/generated/ledger/accounts";
 import { AppendJournalEntryDocument } from "@/graphql/generated/ledger/journal-entry";
 import { ACCOUNT_METADATA_KEYS, newAccountMetadata, type AccountDetails } from "@/lib/accounts/account-details";
 import { shortName } from "@/lib/accounts/account-messages";
-import { BALANCE_SHEET_ROOTS } from "@/lib/accounts/account-types";
+import { BALANCE_SHEET_ROOTS } from "@/lib/accounts/account-type-keys";
 import { amountsAreZero, negateAmounts, type Amount, type Amounts } from "@/lib/money/amounts";
 import { formatAmount } from "@/lib/money/format-amount";
 import type { IsoDate } from "@/lib/reports/dates";

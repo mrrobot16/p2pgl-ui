@@ -6,7 +6,7 @@ import { seededCompany } from "@tests/e2e/seeded-books";
 import { runningGlNode } from "@tests/e2e/settings";
 
 // The performance budgets (the performance skill, section 6), per screen:
-// - at most one request to gl-node when the screen opens (no waterfalls);
+// - at most one request to gl-node when the screen opens (no waterfalls); Home has two, sent together;
 // - its content shows within LOAD_BUDGET_MILLISECONDS;
 // - LCP (the largest content painted) within LCP_BUDGET_MILLISECONDS;
 // - CLS (how much the layout jumps while loading) within CLS_BUDGET.
@@ -43,11 +43,13 @@ const SCREENS: Screen[] = [
     maximumGlNodeRequests: 0
   },
   {
-    name: "the signed-in shell",
+    name: "Home",
     path: "/",
     signedIn: true,
-    ready: (page) => page.getByRole("button", { name: "Choose theme" }),
-    maximumGlNodeRequests: 1
+    largeBooks: true,
+    // Both answers in: the cash chart has a request of its own (docs/parity/home.md). These accounts have no type, so none is cash.
+    ready: (page) => page.getByRole("main").filter({ hasText: "Net profit" }).getByText("No cash yet."),
+    maximumGlNodeRequests: 2
   },
   {
     name: "standard reports",

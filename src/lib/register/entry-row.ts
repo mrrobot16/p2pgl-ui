@@ -1,7 +1,7 @@
 import Big from "big.js";
 
 import type { JournalEntryAccountsQuery, TransactionInput } from "@/graphql/generated/ledger/journal-entry";
-import { BALANCE_SHEET_ROOTS } from "@/lib/accounts/account-types";
+import { BALANCE_SHEET_ROOTS } from "@/lib/accounts/account-type-keys";
 import type { LateAccount } from "@/lib/banking/open-earlier";
 import { splitAmount, splitLinesInput, splitTotals, type SplitLine } from "@/lib/banking/split";
 import type { Amount } from "@/lib/money/amounts";

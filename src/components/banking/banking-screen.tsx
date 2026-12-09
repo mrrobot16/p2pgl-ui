@@ -15,8 +15,7 @@ import { DropdownMenu, type DropdownMenuItem } from "@/components/ui/dropdown-me
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { RetryButton } from "@/components/ui/retry-button";
-import { bankCards, bankName, byWaiting, cardKey, importTargets, inKeptOrder, postedBalances, type BankCard, type ConnectedBank } from "@/lib/banking/banks";
-import { waitingCounts } from "@/lib/banking/inbox";
+import { bankCards, bankName, byWaiting, cardKey, importTargets, inKeptOrder, postedBalances, waitingCounts, type BankCard, type ConnectedBank } from "@/lib/banking/banks";
 import { loadBanking, type BankingData } from "@/lib/banking/inbox-load";
 import { savedMessage } from "@/lib/accounts/account-messages";
 import type { AccountTypeKey } from "@/lib/accounts/account-types";

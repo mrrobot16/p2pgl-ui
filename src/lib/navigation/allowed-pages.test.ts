@@ -51,7 +51,7 @@ describe("shownNavigation", () => {
   test("while me is asked, only what every key may open", () => {
     const shown = shownNavigation([]);
     expect(shown.categories).toEqual([]);
-    expect(shown.railLinks).toEqual([]);
+    expect(shown.railLinks.map((link) => link.label)).toEqual(["Home"]);
     expect(shown.settingsLink?.href).toBe("/settings/company");
   });
 });

@@ -1,3 +1,5 @@
+import type { AccountTypeKey } from "@/lib/accounts/account-type-keys";
+
 /**
  * QuickBooks' 15 account types and their detail types, as its *New
  * account* panel lists them (carried over from the old app's
@@ -9,27 +11,7 @@
 
 export type AccountRoot = "Assets" | "Liabilities" | "Equity" | "Income" | "Expenses";
 
-/**
- * The type keys kept in an account's `ui-type`. gl-node reads the balance
- * sheet ones for its statement of cash flows (docs/api-gaps.md item 22):
- * don't rename a key without telling the gl-node session.
- */
-export type AccountTypeKey =
-  | "bank"
-  | "accounts-receivable"
-  | "other-current-asset"
-  | "fixed-asset"
-  | "other-asset"
-  | "credit-card"
-  | "accounts-payable"
-  | "other-current-liability"
-  | "long-term-liability"
-  | "equity"
-  | "income"
-  | "other-income"
-  | "cost-of-goods-sold"
-  | "expenses"
-  | "other-expense";
+export type { AccountTypeKey };
 
 export type AccountType = {
   key: AccountTypeKey;
@@ -289,6 +271,3 @@ export function accountType(key: string | null | undefined): AccountType | null 
 export function typesUnder(root: string): AccountType[] {
   return ACCOUNT_TYPES.filter((type) => type.root === root);
 }
-
-/** The roots whose accounts hold money (an opening balance; Make inactive refused while not zero). */
-export const BALANCE_SHEET_ROOTS: readonly string[] = ["Assets", "Liabilities", "Equity"];

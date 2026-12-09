@@ -31,7 +31,7 @@ test.describe("sign-in", () => {
     await expect(page).toHaveURL(/\/$/);
     await expect(companyPickerButton(page)).toHaveText(company.ledgerName);
     // `me` names the key's holder.
-    await expect(page.getByRole("button", { name: "Account" })).toContainText("E2E Person");
+    await expect(page.getByRole("button", { name: "Account", exact: true })).toContainText("E2E Person");
 
     const stored = await readStoredCompanies(page);
     expect(stored?.companies.map((entry) => entry.ledgerName)).toEqual([company.ledgerName]);
@@ -249,7 +249,7 @@ test("signing out forgets every company and key in the tab", async ({ page }) =>
   const company = await createCompanyOnNode();
   await seedCompanies(page, [company]);
   await page.goto("/");
-  await page.getByRole("button", { name: "Account" }).click();
+  await page.getByRole("button", { name: "Account", exact: true }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
   expect(await readStoredCompanies(page)).toBeNull();

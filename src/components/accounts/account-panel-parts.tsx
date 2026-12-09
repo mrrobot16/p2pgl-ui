@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { InputField } from "@/components/ui/input-field";
 import { isCurrencyCode } from "@/lib/accounts/account-names";
-import { BALANCE_SHEET_ROOTS } from "@/lib/accounts/account-types";
+import { BALANCE_SHEET_ROOTS } from "@/lib/accounts/account-type-keys";
 import { formatShortDate, todayIsoDate } from "@/lib/reports/dates";
 import { accountTitle } from "@/lib/transactions/transaction-rows";
 

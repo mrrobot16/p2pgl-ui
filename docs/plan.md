@@ -201,7 +201,7 @@ The rail keeps the old order and look, showing only what is backed:
 
 | Old rail item | First stage |
 |---|---|
-| Logo, Home | Logo stays and opens Bank Transactions, as `/` does. Home is hidden until its dashboard is backed (register, entry forms), then comes back (question 2) |
+| Logo, Home | Hidden at first; since step 28 (2026-12-08) Home is the first item, and the logo and `/` open it |
 | Reports | Shown: Standard Reports with Trial Balance, Balance Sheet, Profit and Loss |
 | Accounting | Shown: Bank Transactions, Chart of Accounts |
 | Expenses, Sales, More apps | Hidden: nothing in them is backed |
@@ -423,7 +423,7 @@ On gl-node 0.9.0 (`docs/api-gaps.md`, *Shipped in 0.9.0*), out on
     Loss and P&L Detail. Accounts with no type stay where they were.
 28. **Home** (`docs/parity/home.md`): the greeting, shortcuts, *Create
     actions* and *Business at a glance*, each part shown, hidden or moved
-    with *Customize*. Checklist decided 2026-12-08.
+    with *Customize*. Built 2026-12-08.
 
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in
@@ -517,7 +517,8 @@ The frontend rules are the `performance` skill. Two of them are built in
 2. **Home.** *Answered 2026-11-24:* Home stays out of the rail until its
    dashboard is backed, and the logo and `/` open Bank Transactions. Home
    comes back later: its greeting, create actions and dashboard metrics
-   are owed once the register and entry forms exist.
+   are owed once the register and entry forms exist. *Built 2026-12-08*
+   (step 28).
 3. **Copy that names someone else.** *Answered 2026-11-24:* the chart of
    accounts' column reads *Balance* (not *QuickBooks balance*), and report
    headers show the active company's label (not the placeholder *John Doe*).

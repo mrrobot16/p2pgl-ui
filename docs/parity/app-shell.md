@@ -66,11 +66,8 @@ screen shows yet, on the development-only UI kit page `/dev/ui-kit`
       focus went back to the icon. Shown once it has a page (**steps 5
       and 6**)
 - [x] Accounting stays active on its pages and on pages under them
-- [ ] Home: `docs/parity/home.md` (checklist 2026-12-08). Hidden until
-      it's built; the logo and `/` open Bank Transactions instead
-      (plan question 2, answered; `/` becomes that redirect in **step 6**).
-      Owed: Home comes back with its greeting, create actions and metrics,
-      and the logo goes home again
+- [x] Home (`Home`), first on the rail, active on `/`; the logo goes there
+      too (`docs/parity/home.md`, 2026-12-08)
 - [x] Expenses, Sales, More apps: hidden while none of their items is
       backed (a category with no pages is not shown)
 - [x] Settings (bottom-pinned): hidden until a settings page is backed

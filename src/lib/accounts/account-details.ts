@@ -1,4 +1,4 @@
-import { accountType, type AccountTypeKey } from "@/lib/accounts/account-types";
+import { accountTypeKey, type AccountTypeKey } from "@/lib/accounts/account-type-keys";
 import { cashFlowSection, type CashFlowSection } from "@/lib/accounts/cash-flow-sections";
 import { ACCOUNT_METADATA_KEYS } from "@/lib/accounts/metadata-keys";
 
@@ -15,7 +15,7 @@ export const NO_DETAILS: AccountDetails = { type: null, detailType: null, descri
 export function accountDetails(metadata: readonly Metadata[] | null | undefined): AccountDetails {
   const valueOf = (key: string) => metadata?.find((entry) => entry.key === key)?.value ?? null;
   return {
-    type: accountType(valueOf(ACCOUNT_METADATA_KEYS.type))?.key ?? null,
+    type: accountTypeKey(valueOf(ACCOUNT_METADATA_KEYS.type)),
     detailType: valueOf(ACCOUNT_METADATA_KEYS.detailType),
     description: valueOf(ACCOUNT_METADATA_KEYS.description),
     cashFlow: cashFlowSection(valueOf(ACCOUNT_METADATA_KEYS.cashFlow))

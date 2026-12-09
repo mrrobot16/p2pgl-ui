@@ -221,6 +221,8 @@ function AccountRegister({ accountName }: { accountName: string }) {
   const openTxid = parameters.get("txid");
   const allows = useAllows();
   const [entering, setEntering] = useState<RegisterEntryType | null>(null);
+  // `new=check` (Home's actions): that row starts once the account is known.
+  const [askedEntry, setAskedEntry] = useState(parameters.get("new"));
   // Each heading's right edge resizes its column; Memo takes what's left.
   const columns = useColumnResize("register", 7, 3);
   const answer = useLedgerQuery(RegisterDocument, {
@@ -236,11 +238,16 @@ function AccountRegister({ accountName }: { accountName: string }) {
   // A page past the end (from an old address) shows the last.
   const lastShown = answer.data !== null && pager.pageIndex < pageIndex ? pager.pageIndex : null;
   useEffect(() => {
-    if (lastShown !== null) replaceReportQuery(PATH, joinParameters(accountQuery, datesQuery, pageParameter(lastShown)));
+    if (lastShown !== null || parameters.has("new")) replaceReportQuery(PATH, joinParameters(accountQuery, datesQuery, pageParameter(lastShown ?? pageIndex)));
   });
 
   const account = answer.data ? (registerAccounts(answer.data.accounts).find((each) => each.name === accountName) ?? null) : null;
   if (answer.data && account === null) return <ChooseAccount />;
+  const entryTypes = account !== null && allows("appendTransaction") ? registerEntryTypes(account) : [];
+  if (account !== null && askedEntry !== null) {
+    setAskedEntry(null);
+    setEntering(entryTypes.find((type) => type === askedEntry) ?? null);
+  }
   const shownAccount = account ?? { name: accountName, closedOn: null, metadata: [] };
   const title = registerTitle(shownAccount);
   const [outLabel, inLabel] = amountColumns(shownAccount);
@@ -268,7 +275,7 @@ function AccountRegister({ accountName }: { accountName: string }) {
       <div className="mb-4 flex flex-wrap items-end justify-between gap-5">
         <div className="flex flex-wrap items-end gap-5">
           <PeriodFilters filter={filter} choices={REGISTER_PERIOD_CHOICES} label="Dates" onChange={(next) => replaceReportQuery(PATH, joinParameters(accountQuery, periodQuery(next, REGISTER_PERIOD_CHOICES)))} />
-          {account !== null && allows("appendTransaction") ? <AddTransaction types={registerEntryTypes(account)} onAdd={setEntering} /> : null}
+          {entryTypes.length > 0 ? <AddTransaction types={entryTypes} onAdd={setEntering} /> : null}
         </div>
         {/* Its place is kept while there are no rows yet (hidden, out of reach), so nothing moves when they come. */}
         <div className={answer.data !== null && rows.length > 0 ? undefined : "invisible"}>

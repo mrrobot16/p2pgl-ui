@@ -17,7 +17,7 @@ function meRequests(page: Page): string[] {
 }
 
 async function accountMenu(page: Page) {
-  await page.getByRole("button", { name: "Account" }).click();
+  await page.getByRole("button", { name: "Account", exact: true }).click();
   return page.getByRole("menu");
 }
 
@@ -29,8 +29,8 @@ test("sign-in keeps what me says: the account menu names the person, their role 
   await page.getByLabel("Company ID").fill(company.ledgerName);
   await page.getByLabel("Key").fill(company.key);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("button", { name: "Account" })).toContainText("Olive Operator");
-  await expect(page.getByRole("button", { name: "Account" })).toContainText("OO");
+  await expect(page.getByRole("button", { name: "Account", exact: true })).toContainText("Olive Operator");
+  await expect(page.getByRole("button", { name: "Account", exact: true })).toContainText("OO");
   const menu = await accountMenu(page);
   await expect(menu).toContainText("Olive Operator");
   await expect(menu).toContainText("Admin");
@@ -61,7 +61,7 @@ test("a key with an expiry says until when; the operator key is the Operator", a
   const operatorTab = await page.context().newPage();
   await seedCompanies(operatorTab, [{ ...owner, key: node.operatorKey }]);
   await operatorTab.goto("/app/transactions");
-  await expect(operatorTab.getByRole("button", { name: "Account" })).toContainText("Operator");
+  await expect(operatorTab.getByRole("button", { name: "Account", exact: true })).toContainText("Operator");
   const operatorMenu = await accountMenu(operatorTab);
   await expect(operatorMenu).toContainText("Operator");
   await expect(operatorMenu).not.toContainText("Key works until");
@@ -72,12 +72,12 @@ test("switching companies asks me again, and a key refused since says so with Si
   const second = await createCompanyOnNode({ personName: "Bea Bookkeeper", role: "WRITE" });
   await seedCompanies(page, [first, second]);
   await page.goto("/app/transactions");
-  await expect(page.getByRole("button", { name: "Account" })).toContainText("Ana Admin");
+  await expect(page.getByRole("button", { name: "Account", exact: true })).toContainText("Ana Admin");
   const asked = meRequests(page);
 
   await page.locator("header.top-header").getByRole("button", { name: /./ }).first().click();
   await Promise.all([page.waitForEvent("load"), page.getByRole("menu", { name: "Companies" }).getByRole("menuitemradio", { name: second.ledgerName }).click()]);
-  await expect(page.getByRole("button", { name: "Account" })).toContainText("Bea Bookkeeper");
+  await expect(page.getByRole("button", { name: "Account", exact: true })).toContainText("Bea Bookkeeper");
   expect(asked).toHaveLength(1);
 
   // Back to the first, whose key an admin has since replaced: me is refused.

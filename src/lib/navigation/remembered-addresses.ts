@@ -25,8 +25,8 @@ export type RememberedAddresses = Readonly<Record<string, Readonly<Record<string
 // A page known by one of its filters (a register by its account): a link naming that one comes back as it was left; another is opened fresh.
 const NAMED_BY: Readonly<Record<string, string>> = { "/app/register": "account" };
 
-// An entry opened over a list isn't part of how the list was left.
-const LEFT_OUT = ["txid"];
+// An entry opened over a list, or one Home asked to start, isn't part of how the list was left.
+const LEFT_OUT = ["txid", "new"];
 
 /** A path as the router names it: no trailing slash, no `.html` (the static export's files). */
 export function pagePath(path: string): string {

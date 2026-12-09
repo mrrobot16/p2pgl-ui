@@ -165,12 +165,19 @@ export function ChartOfAccountsScreen() {
   // Each heading's right edge resizes its column; Name takes what's left.
   const columns = useColumnResize("chart-of-accounts", 7, 0);
   const collapsed = useCollapsedNames();
+  const canOpen = allows("openAccount");
+  // `new=account` (Home's *Add account*) opens the panel; closing it takes that out of the address.
+  const askedPanel: AccountPanelMode | null = canOpen && address.get("new") === "account" ? { kind: "new" } : null;
+  const shownPanel = panel ?? askedPanel;
+  function closePanel() {
+    setPanel(null);
+    if (askedPanel) showFilters(filter, typeFilter);
+  }
 
   const balances = answer.data ? balancesByAccount(answer.data.balanceSheet) : new Map();
   const rows = answer.data ? chartRows(answer.data.accounts, balances, answer.data.balanceSheet.exact) : [];
   const shown = visibleRows(filterRows(rows, filter, typeFilter === "" ? null : typeFilter), collapsed.names);
   const accountCount = shown.filter((row) => row.account !== null).length;
-  const canOpen = allows("openAccount");
 
   const ask: LedgerAsk = async (operation, variables) => {
     if (!active) throw new Error("No company is open.");
@@ -318,19 +325,19 @@ export function ChartOfAccountsScreen() {
         </table>
       </div>
 
-      {panel && answer.data ? (
+      {shownPanel && answer.data ? (
         <AccountPanel
-          key={JSON.stringify(panel.kind === "edit" ? panel.account.name : panel)}
-          mode={panel}
+          key={JSON.stringify(shownPanel.kind === "edit" ? shownPanel.account.name : shownPanel)}
+          mode={shownPanel}
           accounts={answer.data.accounts}
           ask={ask}
           describe={describe}
           onClose={() => {
-            setPanel(null);
+            closePanel();
             answer.retry();
           }}
           onSaved={(fullName, created) => {
-            setPanel(null);
+            closePanel();
             toast({ variant: "success", title: savedMessage(fullName, created) });
             answer.retry();
           }}

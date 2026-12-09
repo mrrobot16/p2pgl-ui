@@ -1,4 +1,4 @@
-import { Activity, Banknote, BookOpen, Building, Building2, Database, Landmark, ListOrdered, Server, Settings2, Users, type LucideIcon } from "lucide-react";
+import { Activity, Banknote, BookOpen, Building, Building2, Database, Home, Landmark, ListOrdered, Server, Settings2, Users, type LucideIcon } from "lucide-react";
 
 /** A rail item that is a plain link (Home, Reports, Settings in the old app). */
 export type RailLink = {
@@ -10,16 +10,16 @@ export type RailLink = {
   activePathPrefix: string;
 };
 
-/**
- * The rail's plain links above the categories, only those that are backed.
- * Home is hidden until its dashboard is backed (docs/plan.md, question 2).
- */
-export const RAIL_LINKS: RailLink[] = [{ identifier: "reports", label: "Reports", href: "/app/reports", icon: BookOpen, activePathPrefix: "/app/reports" }];
+/** The rail's plain links above the categories, only those that are backed. */
+export const RAIL_LINKS: RailLink[] = [
+  { identifier: "home", label: "Home", href: "/", icon: Home, activePathPrefix: "/" },
+  { identifier: "reports", label: "Reports", href: "/app/reports", icon: BookOpen, activePathPrefix: "/app/reports" }
+];
 
 /** The bottom-pinned Settings link (the old app's), to the first settings page. */
 export const SETTINGS_LINK: RailLink | null = { identifier: "settings", label: "Settings", href: "/settings/users", icon: Settings2, activePathPrefix: "/settings" };
 
-/** Where the logo goes: `/`, which opens Bank Transactions while Home is hidden. */
+/** Where the logo goes: Home. */
 export const LOGO_HREF = "/";
 
 export function isRailLinkActive(link: RailLink, pathname: string): boolean {

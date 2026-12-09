@@ -17,11 +17,6 @@ export function sameBankAccount(entry: Pick<InboxEntry, "itemId" | "accountId">,
   return entry.itemId === card.itemId && entry.accountId === card.accountId;
 }
 
-/** Waiting transactions per bank account (`itemId:accountId`), for the cards' counts: gl-node's `waitingByAccount`; an account it doesn't list has none. */
-export function waitingCounts(waiting: readonly { itemId: string; accountId: string; waiting: number }[]): Map<string, number> {
-  return new Map(waiting.map((count) => [`${count.itemId}:${count.accountId}`, count.waiting]));
-}
-
 /** A count as the cards write it: 99 at most, then `99+` (the old app's). */
 export function countText(count: number): string {
   return count > 99 ? "99+" : String(count);

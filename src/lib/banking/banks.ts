@@ -126,6 +126,11 @@ export function cardKey(card: Pick<BankCard, "itemId" | "accountId">): string {
   return `${card.itemId}:${card.accountId}`;
 }
 
+/** Waiting transactions per bank account (`itemId:accountId`), for the cards' counts: gl-node's `waitingByAccount`; an account it doesn't list has none. */
+export function waitingCounts(waiting: readonly { itemId: string; accountId: string; waiting: number }[]): Map<string, number> {
+  return new Map(waiting.map((count) => [cardKey(count), count.waiting]));
+}
+
 /**
  * The cards by how many transactions wait in each, most first (the
  * maintainer, 2026-12-03); a tie, or a key that can't see the inbox (no

@@ -1,5 +1,6 @@
-// `/` opens Bank Transactions while Home is hidden (docs/plan.md, question
-// 2). Until that screen exists (step 6), it is the empty app shell.
+import { HomeScreen } from "@/components/home/home-screen";
+
+// `/`: Home, after sign-in and from the logo (docs/parity/home.md).
 export default function IndexPage() {
-  return null;
+  return <HomeScreen />;
 }

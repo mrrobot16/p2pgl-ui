@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
+import { waitingCounts } from "@/lib/banking/banks";
 import { GlNodeError } from "@/lib/gl-node/client";
 import type { LedgerRequest } from "@/lib/gl-node/use-ledger-query";
-import { bankPage, countText, dateFilterStart, excludedRows, matching, pendingRows, postedRows, restoreMessage, selectionSummary, spentAndReceived, waitingCounts, type InboxEntry } from "@/lib/banking/inbox";
+import { bankPage, countText, dateFilterStart, excludedRows, matching, pendingRows, postedRows, restoreMessage, selectionSummary, spentAndReceived, type InboxEntry } from "@/lib/banking/inbox";
 import { INBOX_PAGE_SIZE, loadBanking } from "@/lib/banking/inbox-load";
 import { FEED_PAGE_SIZE, loadAccountInbox, loadExcluded, loadFeedEntries } from "@/lib/banking/inbox-pages";
 

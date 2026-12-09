@@ -1,0 +1,106 @@
+# Home (docs/parity/home.md). A request may weigh 4,096 and each list of
+# statements weighs half of that, so the cash chart has its own.
+
+# Everything but the cash chart: the period's income statement and, after
+# it, the one compared with; the accounts and today's balances; the
+# connected banks. A card that's hidden leaves its part out.
+fragment HomeFigures on QueryRoot {
+  incomeStatements(periods: $periods) @include(if: $withFigures) {
+    exact
+    income {
+      account
+      balances {
+        number
+        currency
+      }
+    }
+    expenses {
+      account
+      balances {
+        number
+        currency
+      }
+    }
+    net {
+      number
+      currency
+    }
+  }
+  accounts {
+    name
+    openedOn
+    closedOn
+    currencies
+    metadata {
+      key
+      value
+    }
+  }
+  balanceSheet(at: $at) @include(if: $withBalances) {
+    exact
+    assets {
+      account
+      balances {
+        number
+        currency
+      }
+    }
+    liabilities {
+      account
+      balances {
+        number
+        currency
+      }
+    }
+  }
+  connectedBanks @include(if: $withBanks) {
+    itemId
+    institutionName
+    connectedOn
+    lastSyncedAt
+    lastErrorCode
+    lastNotice
+    accounts {
+      accountId
+      name
+      mask
+      type
+      subtype
+      ledgerAccount
+      importFrom
+      currentBalance {
+        number
+        currency
+      }
+      balanceReadAt
+    }
+  }
+}
+
+query Home($periods: [PeriodInput!]!, $at: Date!, $withFigures: Boolean!, $withBalances: Boolean!, $withBanks: Boolean!) {
+  ...HomeFigures
+}
+
+# The same, with how many transactions wait in each bank account. Apart:
+# gl-node refuses a read key that names bankInbox, even left out by @include.
+query HomeWithWaiting($periods: [PeriodInput!]!, $at: Date!, $withFigures: Boolean!, $withBalances: Boolean!, $withBanks: Boolean!) {
+  ...HomeFigures
+  bankInbox(first: 1) {
+    waitingByAccount {
+      itemId
+      accountId
+      waiting
+    }
+  }
+}
+
+# The cash chart: the cash accounts' balance at the end of each period.
+query HomeCash($periods: [PeriodInput!]!) {
+  cashFlowStatements(periods: $periods) {
+    exact
+    cashAtEnd {
+      number
+      currency
+    }
+  }
+}
