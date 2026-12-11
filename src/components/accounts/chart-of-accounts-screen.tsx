@@ -2,7 +2,7 @@
 
 import { ChevronLeft, ChevronRight, Maximize, Search, SquareArrowOutUpRight } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { AccountPanelMode } from "@/components/accounts/account-panel";
 import { ChartRowView, HEADER_CELL, SortHeading } from "@/components/accounts/chart-table-parts";
@@ -21,6 +21,7 @@ import { inactiveRefusal, type LedgerAsk } from "@/lib/accounts/account-changes"
 import { savedMessage, shortName } from "@/lib/accounts/account-messages";
 import { ACCOUNT_TYPE_LABELS } from "@/lib/accounts/account-type-labels";
 import { CHART_FILTERS, CHART_FILTER_GROUPS, filterRows, type ChartFilter } from "@/lib/accounts/chart-filter";
+import { readLastAccount, rowsAbove } from "@/lib/accounts/last-account";
 import { balancesByAccount, CHART_TYPES, chartRows, visibleRows, type ChartRow } from "@/lib/accounts/chart-rows";
 import { chartSortValue, nextChartSort, readChartSort, type ChartSort, type ChartSortColumn } from "@/lib/accounts/chart-sort";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
@@ -56,8 +57,8 @@ function BodyMessage({ children, tone = "plain" }: { children: ReactNode; tone?:
   );
 }
 
-/** Opens the page in a new tab, and full screen on and off (the old breadcrumb row's right side). */
-function HeaderTools() {
+/** *Jump to Last*, then the page in a new tab, and full screen on and off (the old breadcrumb row's right side). */
+function HeaderTools({ onJump, loading }: { onJump: () => void; loading: boolean }) {
   const { toast } = useToast();
   async function toggleFullScreen() {
     try {
@@ -69,6 +70,14 @@ function HeaderTools() {
   }
   return (
     <div className="flex items-center gap-[15px] text-[var(--color-icon-secondary)]">
+      <button
+        type="button"
+        onClick={onJump}
+        disabled={loading}
+        className="inline-flex h-[35px] items-center rounded-full bg-[var(--color-action-standard)] px-[21px] text-[15px] font-bold text-white hover:opacity-90 disabled:opacity-60"
+      >
+        Jump to Last
+      </button>
       <button type="button" aria-label="Open in a new window" title="Open in a new window" onClick={() => window.open(window.location.href, "_blank")} className="hover:text-[var(--color-text-global)]">
         <SquareArrowOutUpRight className="h-4 w-4" aria-hidden="true" />
       </button>
@@ -103,6 +112,9 @@ export function ChartOfAccountsScreen() {
   // Each heading's right edge resizes its column; Name takes what's left.
   const columns = useColumnResize("chart-of-accounts", COLUMN_COUNT, 0);
   const collapsed = useCollapsedNames();
+  // Jump to Last: the account it went to, its row lit for 2 seconds; each click counted, so the row is scrolled to once.
+  const [jump, setJump] = useState<{ name: string; click: number } | null>(null);
+  const scrolledFor = useRef(0);
   const canOpen = allows("openAccount");
   const canEdit = allows("updateAccount");
   // `new=account` (Home's *Add account*) opens the panel; closing it takes that out of the address.
@@ -123,6 +135,41 @@ export function ChartOfAccountsScreen() {
     return result;
   };
   const describe = (error: unknown) => connectionErrorMessage(error, active?.nodeUrl ?? "");
+
+  /** *Jump to Last* (docs/parity/chart-of-accounts.md): clears what hides the row, then goes to it. */
+  function jumpToLast() {
+    const name = readLastAccount();
+    if (name === null) {
+      toast({ variant: "info", title: "No account to jump back to yet", description: "Open or edit an account first." });
+      return;
+    }
+    const above = rowsAbove(rows, name);
+    if (above === null) {
+      toast({ variant: "info", title: "That account isn't in the chart anymore." });
+      return;
+    }
+    const filtered = filterRows(rows, search, typeFilter);
+    if (!filtered.some((row) => row.account !== null && row.name === name)) show({ search: "", type: "" });
+    collapsed.expand(above.map((row) => row.key));
+    setJump({ name, click: (jump?.click ?? scrolledFor.current) + 1 });
+  }
+
+  // Once the row shows (clearing the filters or opening its parents may take a render), scroll it to the middle and focus it.
+  useEffect(() => {
+    if (jump === null || jump.click === scrolledFor.current) return;
+    const row = document.querySelector<HTMLElement>(`tr[data-account="${CSS.escape(jump.name)}"]`);
+    if (row === null) return;
+    scrolledFor.current = jump.click;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    row.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+    row.focus({ preventScroll: true });
+  }, [jump, search, typeFilter, collapsed.names]);
+
+  useEffect(() => {
+    if (jump === null) return;
+    const timer = window.setTimeout(() => setJump(null), 2000);
+    return () => window.clearTimeout(timer);
+  }, [jump]);
 
   /** *Make inactive* (docs/parity/chart-of-accounts.md, step 14): refused while it holds money or has open subaccounts, else asks first. */
   async function makeInactive(name: string) {
@@ -161,7 +208,7 @@ export function ChartOfAccountsScreen() {
       <PageHeader
         section="Accounting"
         title="Chart of accounts"
-        topRight={<HeaderTools />}
+        topRight={<HeaderTools onJump={jumpToLast} loading={answer.data === null} />}
         actions={
           canOpen ? (
             <Button variant="primary" onClick={() => setPanel({ kind: "new" })} disabled={answer.data === null}>
@@ -251,6 +298,7 @@ export function ChartOfAccountsScreen() {
                   onToggle={() => collapsed.toggle(row.key)}
                   onSetType={canEdit ? () => row.account && setPanel({ kind: "edit", account: row.account }) : null}
                   actions={rowActions(row)}
+                  lit={row.account !== null && row.name === jump?.name}
                 />
               ))
             )}

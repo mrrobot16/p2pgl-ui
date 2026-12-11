@@ -18,6 +18,7 @@ import { shortName } from "@/lib/accounts/account-messages";
 import { accountNameProblem, fullAccountName, mostUsedCurrency } from "@/lib/accounts/account-names";
 import { BALANCE_SHEET_ROOTS } from "@/lib/accounts/account-type-keys";
 import { ACCOUNT_TYPE_GROUPS, accountType, type AccountTypeKey } from "@/lib/accounts/account-types";
+import { rememberLastAccount } from "@/lib/accounts/last-account";
 import { CASH_FLOW_SECTIONS, automaticLabel, cashFlowSection } from "@/lib/accounts/cash-flow-sections";
 import { changeSubaccountsQuestion, listedTypeOf, ownTypeOf, parentsFor, parentTypeOf, partwayMessage, subaccountsToChange } from "@/lib/accounts/subaccount-types";
 import { formatShortDate, isIsoDate, todayIsoDate, type IsoDate } from "@/lib/reports/dates";
@@ -166,6 +167,8 @@ export function AccountPanel({ mode, accounts, ask, describe, onClose, onSaved }
       }
       const changes = detailChanges(before, details);
       if (changes.length > 0) await ask(UpdateAccountDocument.toString(), { name, metadata: changes });
+      // Jump to Last goes back to it, from whichever screen it was saved on.
+      rememberLastAccount(name);
       onSaved(name, false);
     } catch (error) {
       setProblems({ save: subaccounts.length === 0 ? describe(error) : partwayMessage(shortName(name), done, subaccounts.length, describe(error)) });
@@ -193,6 +196,7 @@ export function AccountPanel({ mode, accounts, ask, describe, onClose, onSaved }
       describe
     );
     if (result.ok) {
+      rememberLastAccount(fullName);
       onSaved(fullName, true);
       return;
     }

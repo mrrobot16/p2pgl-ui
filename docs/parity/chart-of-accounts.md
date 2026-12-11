@@ -35,7 +35,7 @@ read-only stage.
 
 ## Breadcrumb row, right side
 
-- [ ] *Jump to Last* (green pill, the old app's look), for every key
+- [x] *Jump to Last* (green pill, the old app's look), for every key
       (decided with the maintainer, wording approved, 2026-12-11; the old
       app meant to remember an account but never did, so it always said
       none yet):
@@ -48,7 +48,7 @@ read-only stage.
   - Kept in this tab, one per company (`sessionStorage`); switching
     company never jumps to another's account
   - Hidden by the name or type filter: the filters clear to *All*, then it
-    jumps
+    jumps. Under a collapsed parent: the parents open
   - Made inactive or no longer in the chart: toast *That account isn't in
     the chart anymore.*
   - None yet: toast *No account to jump back to yet* / *Open or edit an

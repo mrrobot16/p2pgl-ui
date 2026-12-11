@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, type DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { ACCOUNT_TYPE_LABELS } from "@/lib/accounts/account-type-labels";
 import { onBalanceSheet, type ChartRow } from "@/lib/accounts/chart-rows";
+import { rememberLastAccount } from "@/lib/accounts/last-account";
 import { currenciesShown, type ChartSort, type ChartSortColumn } from "@/lib/accounts/chart-sort";
 import { formatAmount } from "@/lib/money/format-amount";
 
@@ -91,12 +92,20 @@ type ChartRowViewProperties = {
   /** Null for a key that can't edit accounts. */
   onSetType: (() => void) | null;
   actions: DropdownMenuItem[];
+  /** Lit for a moment after *Jump to Last* (the old app's 2 seconds). */
+  lit: boolean;
 };
 
-export function ChartRowView({ row, collapsed, onToggle, onSetType, actions }: ChartRowViewProperties) {
+export function ChartRowView({ row, collapsed, onToggle, onSetType, actions, lit }: ChartRowViewProperties) {
   const { account } = row;
+  const remember = () => rememberLastAccount(row.name);
   return (
-    <tr className="h-12 border-t border-[var(--color-table-divider)] hover:bg-[var(--color-table-row-hover)]">
+    // An account's row is found by its name and takes the focus after Jump to Last.
+    <tr
+      data-account={account ? row.name : undefined}
+      tabIndex={account ? -1 : undefined}
+      className={`h-12 border-t border-[var(--color-table-divider)] outline-none transition-colors duration-300 hover:bg-[var(--color-table-row-hover)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-action-standard)] motion-reduce:transition-none ${lit ? "bg-[var(--color-action-passive-subtle-hover)]" : ""}`}
+    >
       <td className={CELL}>
         <div className="flex items-center gap-1.5" style={{ paddingLeft: `${row.depth * 1.25}rem` }}>
           {row.hasChildren ? (
@@ -128,11 +137,11 @@ export function ChartRowView({ row, collapsed, onToggle, onSetType, actions }: C
         <span className="flex items-center justify-end gap-2">
           {/* QuickBooks: View register for balance sheet accounts; Run report (P&L Detail, for the Profit and Loss's default period) for income and expenses. */}
           {account === null ? null : onBalanceSheet(row.name) ? (
-            <RememberedLink href={`/app/register?account=${encodeURIComponent(row.name)}`} aria-label={`View register, ${row.label}`} className={LINK}>
+            <RememberedLink href={`/app/register?account=${encodeURIComponent(row.name)}`} aria-label={`View register, ${row.label}`} onClick={remember} className={LINK}>
               View register
             </RememberedLink>
           ) : (
-            <Link href={`/app/reports/pl-detail?account=${encodeURIComponent(row.name)}`} aria-label={`Run report, ${row.label}`} className={LINK}>
+            <Link href={`/app/reports/pl-detail?account=${encodeURIComponent(row.name)}`} aria-label={`Run report, ${row.label}`} onClick={remember} className={LINK}>
               Run report
             </Link>
           )}
