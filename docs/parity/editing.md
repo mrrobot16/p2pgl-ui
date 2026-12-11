@@ -3,8 +3,8 @@
 Status: checklist decided with the maintainer, wording approved,
 2026-12-08. **Waiting:** gl-node 0.10.0's tag; nothing is built before it.
 gl-node took the UI's four asks into 0.10.0 (2026-12-11, `docs/api-gaps.md`
-item 23); its parts not yet in this checklist (`bankChange`, `totalPrice`,
-*posted again*, `ENTRY_DELETED`) still need a question round.
+item 23). Its other new parts (the bank's changes, *posted again*, total
+prices, `ENTRY_DELETED`) were added, wording approved, 2026-12-11.
 
 Old app: `src/components/bank-register/edit-transaction-form.tsx`,
 `register-table.tsx` (the edit row, *Batch*), `journal-form-page.tsx` and
@@ -14,9 +14,12 @@ Old app: `src/components/bank-register/edit-transaction-form.tsx`,
 gl-node 0.10.0 (openledger-v2 entry 014, its draft of 2026-12-08):
 `editTransaction`, `deleteTransactions`, `entryHistory`, `deletedEntries`,
 `Transaction.entryId` and `current`, `Posting.bankLine`,
-`TransactionDeletion.bankOutcome`. To the person it's an edit or a delete;
-in the books nothing is changed or removed: the old version is reversed
-and, for an edit, the corrected one added.
+`TransactionDeletion.bankOutcome`; and, added 2026-12-11,
+`Transaction.bankChange` and `RegisterRow.bankChange`, `journalPage`'s
+`bankChanged`, `bankInbox { bankChanged }`, `Posting.totalPrice`,
+`assertionAccount` and `assertionDate`. To the person it's an edit or a
+delete; in the books nothing is changed or removed: the old version is
+reversed and, for an edit, the corrected one added.
 
 Marks: `[ ]` to build, `[x]` built and checked, **left out:** not shown,
 **waiting:** a gl-node API.
@@ -41,6 +44,9 @@ and, for a read key, the register open.
       no time for that one). Each opens that version, read-only. A change
       that lost to another server's says *Not used: another change came
       later*. gl-node gives the latest 100
+- [ ] A bank transaction deleted and posted again from Pending
+      (`POSTED_AGAIN`): *Posted again from Bank transactions by Ben,
+      12/10/2026, 10:02 AM*, which opens that version, read-only
 - [ ] An old link (`?txid=` of an earlier version) opens the transaction
       as it is now; a deleted one's shows it as it was, with who deleted
       it and when, and no *Edit* or *Delete*
@@ -57,6 +63,33 @@ and, for a read key, the register open.
 - [ ] With its bank disconnected (`BANK_NOT_CONNECTED`): *This bank isn't
       connected, so it can't go back to Pending.* Only *Exclude it* works
 
+## When the bank changes a posted transaction
+
+The bank may later send a posted transaction with another date or amount,
+or withdraw it. The books don't change by themselves; gl-node marks the
+entry (`bankChange`), and following the bank means deleting it.
+
+- [ ] The window, changed (`CHANGED`): *Your bank changed this
+      transaction: now 12/03/2026, -$45.10. It was posted as 12/02/2026,
+      -$45.00.* [*Use the bank's version*] deletes it back to Pending, with
+      no question; the toast as `bankOutcome` says (*Transaction deleted.
+      It's back in Pending.*, and the others above)
+- [ ] The window, withdrawn (`REMOVED`): *Your bank withdrew this
+      transaction. It's still in your books.* [*Delete it*] asks the usual
+      question; toast *Transaction deleted. Your bank has removed it, so it
+      isn't in Pending.*
+- [ ] The buttons are for a key that may delete; a read key sees the note
+- [ ] A badge on the register's row and the *Posted* tab's: *Changed by
+      bank* or *Removed by bank*, in the old app's badge style; its tooltip
+      *Your bank now has 12/03/2026, -$45.10.* or *Your bank withdrew it.*
+- [ ] Bank Transactions' header: *3 changed by your bank* (every bank's,
+      `bankInbox { bankChanged }`), hidden at 0. It opens *Posted* with only
+      the chosen account's (`bankChanged: true`); *Show all* clears it
+- [ ] The Transactions list: *All transactions* ▾ *Changed by bank*; empty,
+      *No transactions changed by your bank.*
+- [ ] Only the server with the banks knows: on any other, gl-node gives
+      null and none of this shows
+
 ## Part 2: editing in the form
 
 - [ ] *Edit* opens the full-screen journal entry form, filled in, for every
@@ -71,6 +104,10 @@ and, for a read key, the register open.
       *Currency*
 - [ ] A line with a cost or a price shows it, its amount greyed. Its
       account and everything else can change
+- [ ] A line with a total price (`@@`, `Posting.totalPrice`) is greyed
+      whole, with no remove, and under it: *This line has a total price, so
+      it can't change. To change it, delete the transaction and enter it
+      again.*
 - [ ] Buttons: *Cancel*; *Print* and *More* (*Copy*, *Delete*, *History*);
       *Save and close*. *Clear*, *Save and new* and *Save and Reverse* are
       for new entries
@@ -106,6 +143,10 @@ and, for a read key, the register open.
       Assets:Bank dated 06/30/2026.* The account and date come as
       `assertionAccount` and `assertionDate` in 0.10.0 (`docs/api-gaps.md`
       item 23); without them, gl-node's own words
+- [ ] `TOTAL_PRICE`: *A line with a total price can't change. To change
+      it, delete the transaction and enter it again.*
+- [ ] `ENTRY_DELETED`: *This transaction was deleted while it was being
+      saved, so it wasn't saved.* What was typed stays
 - [ ] Anything else in gl-node's words, what was typed kept. A save with no
       answer can be sent again: gl-node writes it once
 

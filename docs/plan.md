@@ -432,7 +432,8 @@ On gl-node 0.9.0 (`docs/api-gaps.md`, *Shipped in 0.9.0*), out on
     gl-node 0.10.0, in four parts: the window's history and *Delete*, with
     the move to 0.10.0; editing in the form; editing in the register;
     *Undo*, deleting several and the deleted list. Checklist decided
-    2026-12-08; waits for 0.10.0's tag.
+    2026-12-08, with 0.10.0's later parts (the bank's changes, *posted
+    again*, total prices) added 2026-12-11; waits for 0.10.0's tag.
 31. **Quick-add** (`docs/parity/bank-transactions.md`, *Quick-add*): the
     old app's *+ Expense* ▾ on Bank Transactions and the registers. On
     0.9.0, while step 30 waits. Built 2026-12-08.
