@@ -2,6 +2,9 @@
 
 Status: checklist decided with the maintainer, wording approved,
 2026-12-08. **Waiting:** gl-node 0.10.0's tag; nothing is built before it.
+gl-node took the UI's four asks into 0.10.0 (2026-12-11, `docs/api-gaps.md`
+item 23); its parts not yet in this checklist (`bankChange`, `totalPrice`,
+*posted again*, `ENTRY_DELETED`) still need a question round.
 
 Old app: `src/components/bank-register/edit-transaction-form.tsx`,
 `register-table.tsx` (the edit row, *Batch*), `journal-form-page.tsx` and
@@ -100,9 +103,9 @@ and, for a read key, the register open.
       which replaces what was typed; until then it stays. Deleted: *Someone
       deleted this transaction.*
 - [ ] `BREAKS_BALANCE_ASSERTION`: *This would break a balance check on
-      Assets:Bank dated 06/30/2026.* **waiting:** the account and date
-      beside the code (`docs/api-gaps.md` item 23); without them, gl-node's
-      own words
+      Assets:Bank dated 06/30/2026.* The account and date come as
+      `assertionAccount` and `assertionDate` in 0.10.0 (`docs/api-gaps.md`
+      item 23); without them, gl-node's own words
 - [ ] Anything else in gl-node's words, what was typed kept. A save with no
       answer can be sent again: gl-node writes it once
 

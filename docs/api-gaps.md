@@ -250,14 +250,26 @@ answers, and Node status reads the node's health through GraphQL.
   `BREAKS_BALANCE_ASSERTION`, the assertion's account and date as fields
   (beside the code, and on `TransactionDeletion`), not only in the
   message, so the screen can say it in its own words.
+  *Taken into 0.10.0 (gl-node session, 2026-12-11; unit 4c, before the
+  tag; the names are planned, and the schema at the tag is final):*
+  `assertionAccount` and `assertionDate` in `editTransaction`'s error
+  extensions and on `TransactionDeletion`, the message as it is;
+  `Posting.totalPrice: Boolean!`, true on a `@@` line (keep such a line
+  exactly as it is; to change its amount or price, delete the entry and
+  enter it again); `RegisterRow.bankChange`, `journal` and
+  `journalPage(bankChanged: true)`, and `bankInbox { bankChanged }`, all
+  null or 0 without banks. The schema's text will match the README: a
+  bank-feed entry can be edited if it keeps the bank line
+  (`BANK_LINE_CHANGED` otherwise), and only a reversal is `NOT_EDITABLE`.
+  On openledger-v2's main, not tagged.
 - **24. The `.bean` download names no operating currency** (the
   maintainer, 2026-12-08, opening it in Fava: *No operating currency
   specified*). gl-node keeps no Beancount `option` lines, so the file has
   none. Wanted at its top: `option "operating_currency"`, one for each
   currency the income and expense accounts use, the most used first; and
   `option "title"`, the Company name, or its ID. The UI saves the file as
-  it's sent, so it isn't added there. *Request written for the gl-node
-  session; no answer yet.*
+  it's sent, so it isn't added there. *In 0.10.0* (gl-node session,
+  2026-12-11): on openledger-v2's main, not tagged.
 - **25. A person's screen settings, outside the ledger** (the maintainer,
   2026-12-08, for Home: saved in the browser and on the server, with no
   record in the ledger file). `writeRecord` is the only place 0.9.0 has,
