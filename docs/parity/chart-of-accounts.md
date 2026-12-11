@@ -35,8 +35,26 @@ read-only stage.
 
 ## Breadcrumb row, right side
 
-- [ ] *Jump to Last* (green pill): **later**; it jumps to the account last
-      opened or edited
+- [ ] *Jump to Last* (green pill, the old app's look), for every key
+      (decided with the maintainer, wording approved, 2026-12-11; the old
+      app meant to remember an account but never did, so it always said
+      none yet):
+  - It scrolls the last account's row to the middle and lights it for 2
+    seconds, as the old app; with reduced motion it jumps without
+    scrolling smoothly. Focus goes to the row
+  - The last account is the one whose *View register* or *Run report* was
+    opened, whose *Edit* was saved, or which was just created (*New
+    account*, *Create subaccount*, or *+ Add new* elsewhere)
+  - Kept in this tab, one per company (`sessionStorage`); switching
+    company never jumps to another's account
+  - Hidden by the name or type filter: the filters clear to *All*, then it
+    jumps
+  - Made inactive or no longer in the chart: toast *That account isn't in
+    the chart anymore.*
+  - None yet: toast *No account to jump back to yet* / *Open or edit an
+    account first.* (the old app's)
+  - Proof: bun test for what's remembered per company; Playwright for each
+    action, the filter case, the inactive case and none yet
 - [x] *Feedback*: **left out** (a toast saying it isn't available)
 - [x] *Open in a new window* (`SquareArrowOutUpRight`): opens the same URL
       in a new tab
