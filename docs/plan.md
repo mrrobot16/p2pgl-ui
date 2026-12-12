@@ -455,6 +455,10 @@ On gl-node 0.9.0 (`docs/api-gaps.md`, *Shipped in 0.9.0*), out on
     row*): the green pill goes back to the account last opened, edited or
     created in this tab, for this company, clearing the filters that hide
     it. On 0.9.0. Built 2026-12-11.
+36. **Names shown** (`docs/parity/chart-of-accounts.md`, *Names shown*):
+    accounts show the name as typed, kept in `ui-name`, and *Edit account*
+    can change it; the Beancount name never changes. Accounts without one
+    show hyphens as spaces. On 0.9.0. Checklist decided 2026-12-12.
 
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in

@@ -228,7 +228,9 @@ key: `bank`, `credit-card`, …), `ui-detail-type` (the detail type's words),
 ### The row menu (▾ in a new *Action* column)
 
 - [x] *Edit*: the same panel, *Edit account*. *Account name* read-only,
-      with *An account's name can't be changed: every entry uses it.*;
+      with *An account's name can't be changed: every entry uses it.*
+      (**changed** 2026-12-12: the name shown can be changed, *Names
+      shown* below);
       *Account type* among those of the same root; *Detail type*;
       *Description*. No opening balance, date or currency. *Save changes*:
       `updateAccount` with the keys that changed (an emptied description
@@ -286,6 +288,42 @@ key: `bank`, `credit-card`, …), `ui-detail-type` (the detail type's words),
       first-load JavaScript (6.8 KB more: the type list for its column and
       filter; the panel loads on a click), Bank Transactions 248.9 KB
       (0.2 KB more)
+
+## Names shown
+
+Decided with the maintainer, wording approved, 2026-12-12. A typed name
+becomes a Beancount name (accents dropped, every space or symbol a
+hyphen: *Office Supplies* is `Office-Supplies`), and every screen showed
+that. Now the screens show the name as typed, kept in `ui-name` (the key
+gl-node's README uses for it); the Beancount name never changes.
+
+- [ ] *New account* keeps the name as typed (trimmed) in `ui-name`; the
+      Beancount name is still made from it, and *Full name:
+      Assets:Main:Petty-Cash* stays under it
+- [ ] An account with no `ui-name` (older, or made outside the app), and a
+      heading that's no account: hyphens shown as spaces
+      (`Opening-Balances` is *Opening Balances*)
+- [ ] The name shown everywhere: the chart, pickers, registers, reports,
+      Home, the bank cards and *Import to*, the transaction window, the
+      journal form, toasts and questions (*Petty Cash created*, *Make Petty
+      Cash inactive?*)
+- [ ] *Edit account*: *Account name* can be changed, with under it: *In the
+      books as Assets:Main:Petty-Cash. A new name shows on every screen;
+      the books keep this one.* Saved with `updateAccount` (`ui-name`);
+      toast *Changes saved*
+- [ ] Refused: *Enter the account's name.* / *An account's name can't
+      contain a colon.* / *There's already an account named Rent under
+      Office.* (any case, under the same parent) / *There's already an
+      account in the books as Assets:Main:Petty-Cash.*
+- [ ] The Chart of accounts: hovering a name shows its Beancount name
+- [ ] Search and pickers match either name, any case
+- [ ] *Export CSV* and printed reports use the name shown, with its path;
+      *Paste Excel* takes either name
+- [ ] The `.bean` download is unchanged
+- [ ] Proof: bun test for the name shown, the fallback, the refusals and
+      matching; Playwright for *New account*, a rename seen in a register, a
+      report and a picker, the refusals, a read key, and an account made
+      outside the app
 
 ## Step 29: by account type
 
