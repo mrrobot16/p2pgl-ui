@@ -78,7 +78,7 @@ read-only stage.
 - [x] *-- Default Account Filter --* (the RightTool presets, stored in
       localStorage `newgl:chart-default-filter`): its useful groups join
       the type filter, with no second menu (step 29, below)
-- [ ] *Batch edit*: **later**
+- [ ] *Batch edit*: step 37 (below, *Batch edit*)
 - [x] Export, Print, Settings icon buttons: **left out** (they do nothing
       in the old app)
 - [x] Pager *Previous · 1 - N · Next*, with Previous and Next greyed (the
@@ -324,6 +324,42 @@ gl-node's README uses for it); the Beancount name never changes.
       matching; Playwright for *New account*, a rename seen in a register, a
       report and a picker, the refusals, a read key, and an account made
       outside the app
+
+## Batch edit
+
+Decided with the maintainer, wording approved, 2026-12-13. The old app's
+*Batch edit*: every account's name a text box at once, saved together.
+Possible since *Names shown* (step 36): a name changes in `ui-name`, never
+in the books.
+
+- [ ] *Batch edit* (a pencil and the words) on the toolbar's right, for a
+      key `me` allows `updateAccount`; hidden while editing
+- [ ] Each account row shown (the name and type filters apply, inside
+      expanded parents) gets a text box with its name as shown; headings
+      that aren't accounts stay text. Filters, collapse and expand still
+      work; names typed in rows they hide are kept
+- [ ] While editing, *New account*, *Jump to Last*, the row menus and links
+      are hidden
+- [ ] Kept in view at the bottom: *Cancel* and *Save*. *Cancel* drops
+      what's typed at once; leaving the screen with names typed asks
+      *Discard your changes?*. In a box, Enter is *Save* and Escape is
+      *Cancel*
+- [ ] *Save* checks every changed name first: *Enter the account's name.* /
+      *An account's name can't contain a colon.* / *There's already an
+      account named Rent under Office.*, against the names as they'd be
+      after saving (two rows typed alike under one parent are refused; two
+      names swapped aren't). Each under its box; nothing is sent until all
+      pass
+- [ ] One `updateAccount` (`ui-name`) per name changed; the Beancount names
+      stay. Toast *Updated 3 accounts* (*Updated 1 account*); none changed:
+      *Batch edit* closes, no toast
+- [ ] Failing partway: error toast *Updated 3 of 5 accounts* with gl-node's
+      words; *Batch edit* stays on with the rest still typed
+- [ ] *Jump to Last* isn't changed by it
+- [ ] Proof: bun test for the checks (a clash between two rows, a swap,
+      unchanged rows sent nothing); Playwright for two renames seen in a
+      register and a picker, the refusals, *Cancel*, filters keeping what's
+      typed, and a read key with no *Batch edit*
 
 ## Step 29: by account type
 

@@ -459,6 +459,11 @@ On gl-node 0.9.0 (`docs/api-gaps.md`, *Shipped in 0.9.0*), out on
     accounts show the name as typed, kept in `ui-name`, and *Edit account*
     can change it; the Beancount name never changes. Accounts without one
     show hyphens as spaces. On 0.9.0. Built 2026-12-12.
+37. **Batch edit** (`docs/parity/chart-of-accounts.md`, *Batch edit*):
+    the old app's *Batch edit* on the chart of accounts: every account row
+    shown gets its name in a text box, checked together and saved with
+    `updateAccount` (`ui-name`), one call per name changed. On 0.9.0.
+    Checklist decided 2026-12-13.
 
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in
