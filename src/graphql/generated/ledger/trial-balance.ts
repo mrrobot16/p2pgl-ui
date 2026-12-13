@@ -8,7 +8,7 @@ export type TrialBalanceQueryVariables = Exact<{
 }>;
 
 
-export type TrialBalanceQuery = { trialBalance: { at: string, exact: boolean, totalDebits: Array<{ number: string, currency: string }>, totalCredits: Array<{ number: string, currency: string }>, rows: Array<{ account: string, debits: Array<{ number: string, currency: string }>, credits: Array<{ number: string, currency: string }> }> } };
+export type TrialBalanceQuery = { accounts: Array<{ name: string, metadata: Array<{ key: string, value: string }> }>, trialBalance: { at: string, exact: boolean, totalDebits: Array<{ number: string, currency: string }>, totalCredits: Array<{ number: string, currency: string }>, rows: Array<{ account: string, debits: Array<{ number: string, currency: string }>, credits: Array<{ number: string, currency: string }> }> } };
 
 export class TypedDocumentString<TResult, TVariables>
   extends String
@@ -31,6 +31,13 @@ export class TypedDocumentString<TResult, TVariables>
 
 export const TrialBalanceDocument = new TypedDocumentString(`
     query TrialBalance($at: Date!) {
+  accounts {
+    name
+    metadata {
+      key
+      value
+    }
+  }
   trialBalance(at: $at) {
     at
     exact

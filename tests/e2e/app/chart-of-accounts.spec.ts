@@ -52,7 +52,7 @@ test("every open account with no root rows, its tag, its currency, and balances 
   const table = await openChart(page);
   expect(await table.getByRole("columnheader").allInnerTexts()).toEqual(["Name", "Account type", "Detail type", "Currency", "Balance", "Bank balance", "Action"]);
   const names = await table.locator("tbody tr td:first-child").allInnerTexts();
-  expect(names.map((name) => name.trim())).toEqual(["Bank", "Checking", "Card", "Opening-Balances", "Sales", "Services", "Consulting", "Office", "Rent", "Supplies"]);
+  expect(names.map((name) => name.trim())).toEqual(["Bank", "Checking", "Card", "Opening Balances", "Sales", "Services", "Consulting", "Office", "Rent", "Supplies"]);
 
   // None of these accounts has a type, and this key only reads: no Set type.
   expect(await rowCells(table, "Checking")).toEqual(["Checking", "BAL", "", "USD", "$800.00", "", "View register"]);
@@ -73,7 +73,7 @@ test("balances equal gl-node's own for the account", async ({ page }) => {
   for (const [label, name] of [
     ["Checking", "Assets:Bank:Checking"],
     ["Card", "Liabilities:Card"],
-    ["Opening-Balances", "Equity:Opening-Balances"]
+    ["Opening Balances", "Equity:Opening-Balances"]
   ]) {
     const [balance] = await askBalance(seededCompany("small"), name, at);
     const shown = (await rowCells(table, label))[4];

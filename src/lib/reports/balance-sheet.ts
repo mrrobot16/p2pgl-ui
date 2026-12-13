@@ -3,6 +3,7 @@ import { addAmounts, type Amount } from "@/lib/money/amounts";
 import type { AccountTypes } from "@/lib/accounts/account-type-lookup";
 import { groupedSection, type GroupedSection, type GroupLayout } from "@/lib/reports/account-groups";
 import { linesFromColumns, statementSection, type AccountFigures, type ReportSection } from "@/lib/reports/account-tree";
+import type { AccountNames } from "@/lib/accounts/account-display";
 
 /**
  * gl-node closes the books into this equity row: every year's income less
@@ -74,16 +75,16 @@ function withoutComputedLines(figures: readonly AccountFigures[]): AccountFigure
  * the screen's sections. Every total in a column adds up rows of that
  * column's answer. `types` put the accounts in their groups.
  */
-export function balanceSheetReport(columns: BalanceSheetQuery["balanceSheets"], types: AccountTypes): BalanceSheetReport {
+export function balanceSheetReport(columns: BalanceSheetQuery["balanceSheets"], types: AccountTypes, names: AccountNames): BalanceSheetReport {
   const columnCount = columns.length;
-  const liabilities = groupedSection("Liabilities", linesFromColumns(columns.map((column) => column.liabilities)), columnCount, LIABILITY_GROUPS, types);
-  const equity = statementSection("Equity", linesFromColumns(columns.map((column) => withoutComputedLines(column.equity))), columnCount);
+  const liabilities = groupedSection("Liabilities", linesFromColumns(columns.map((column) => column.liabilities)), columnCount, LIABILITY_GROUPS, types, names);
+  const equity = statementSection("Equity", linesFromColumns(columns.map((column) => withoutComputedLines(column.equity))), columnCount, names);
   const computedLine = (account: string) => columns.map((column) => column.equity.filter((entry) => entry.account === account).flatMap((entry) => entry.balances));
   const retainedEarnings = computedLine(RETAINED_EARNINGS_ACCOUNT);
   const netIncome = computedLine(NET_INCOME_ACCOUNT);
   const totalEquity = netIncome.map((figures, index) => addAmounts(equity.total[index], retainedEarnings[index], figures));
   return {
-    assets: groupedSection("Assets", linesFromColumns(columns.map((column) => column.assets)), columnCount, ASSET_GROUPS, types),
+    assets: groupedSection("Assets", linesFromColumns(columns.map((column) => column.assets)), columnCount, ASSET_GROUPS, types, names),
     liabilities,
     equity,
     retainedEarnings,

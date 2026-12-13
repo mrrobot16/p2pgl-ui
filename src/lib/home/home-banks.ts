@@ -1,4 +1,5 @@
 import type { HomeQuery, HomeWithWaitingQuery } from "@/graphql/generated/ledger/home";
+import { accountNames } from "@/lib/accounts/account-display";
 import { bankCards, cardKey, postedBalances, waitingCounts } from "@/lib/banking/banks";
 import type { Amount, Amounts } from "@/lib/money/amounts";
 import { registerEntryTypes, type RegisterEntryType } from "@/lib/register/entry-types";
@@ -38,12 +39,13 @@ export function homeBankAccounts(answer: HomeAnswer): HomeBankAccount[] {
   const posted = answer.balanceSheet ? postedBalances(answer.balanceSheet) : new Map<string, Amounts>();
   const cards = bankCards(answer.connectedBanks ?? [], posted, answer.accounts);
   const counts = answer.bankInbox ? waitingCounts(answer.bankInbox.waitingByAccount) : null;
+  const names = accountNames(answer.accounts);
   return bankingAccounts(answer).map((account) => {
     const own = cards.filter((card) => card.ledgerAccount === account.name);
     const times = own.map((card) => card.balanceReadAt ?? card.lastSyncedAt).filter((time) => time !== null);
     return {
       name: account.name,
-      label: accountTitle(account.name),
+      label: accountTitle(account.name, names),
       posted: posted.get(account.name) ?? [],
       zeroCurrency: account.currencies.length === 1 ? account.currencies[0] : null,
       bank:

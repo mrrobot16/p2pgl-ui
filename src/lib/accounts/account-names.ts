@@ -28,7 +28,7 @@ export function accountNameProblem(typed: string, fullName: string, taken: Reado
   if (typed.trim() === "") return "Enter the account's name.";
   if (fullName === "") return "Use letters or digits in the name.";
   const existing = [...taken].find((name) => name.toLowerCase() === fullName.toLowerCase());
-  if (existing) return `There's already an account named ${existing}.`;
+  if (existing) return `There's already an account in the books as ${existing}.`;
   return null;
 }
 

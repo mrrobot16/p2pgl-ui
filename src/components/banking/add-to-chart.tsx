@@ -4,10 +4,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { FieldFrame } from "@/components/ui/field-frame";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { InputField } from "@/components/ui/input-field";
+import { shownPath } from "@/lib/accounts/account-display";
 import { accountType } from "@/lib/accounts/account-types";
 import { chartName, ledgerKind, transactionsFromChoices, type ChartRow, type TransactionsFrom } from "@/lib/banking/bank-to-chart";
 import { bankAccountLabel } from "@/lib/banking/banks";
-import { accountTitle } from "@/lib/transactions/transaction-rows";
 
 type AddToChartListProperties = {
   rows: readonly ChartRow[];
@@ -69,7 +69,7 @@ export function AddToChartList({ rows, problems, from, customDate, dateProblem, 
                   onChange={(event) => update(row.account.accountId, { typed: event.target.value })}
                   aria-label={`Name, ${label}`}
                   error={problems[row.account.accountId]}
-                  hint={problems[row.account.accountId] ? undefined : name === "" ? undefined : accountTitle(name)}
+                  hint={problems[row.account.accountId] ? undefined : name === "" ? undefined : shownPath(new Map([[name, row.typed.trim()]]), name)}
                 />
               ) : null}
             </li>

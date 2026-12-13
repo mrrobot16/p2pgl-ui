@@ -14,6 +14,7 @@ import { useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
 import { isIsoDate, todayIsoDate } from "@/lib/reports/dates";
 import { trialBalanceReport } from "@/lib/reports/trial-balance";
 import { useCollapsedNames } from "@/lib/reports/use-collapsed-names";
+import { accountNames } from "@/lib/accounts/account-display";
 
 const PATH = "/app/reports/trial-balance";
 const COLUMN_LABELS = ["Debit", "Credit"] as const;
@@ -35,7 +36,7 @@ function TrialBalanceContent() {
   const query = isIsoDate(requested) ? `asOf=${requested}` : "";
 
   const answer = useLedgerQuery(TrialBalanceDocument, { at: asOf });
-  const report = answer.data ? trialBalanceReport(answer.data.trialBalance) : null;
+  const report = answer.data ? trialBalanceReport(answer.data.trialBalance, accountNames(answer.data.accounts)) : null;
   // Accounts by section, in their stored signs: debits and credits are both positive.
   const blocks: SectionBlock[] = (report?.sections ?? []).map((section) => ({ kind: "section", key: section.root, label: section.root, nodes: section.nodes, total: section.total, sign: 1 }));
   const collapsed = useCollapsedNames();

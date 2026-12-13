@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { accountTypes, typeOfAccount } from "@/lib/accounts/account-type-lookup";
 import { groupedSection, type GroupLayout } from "@/lib/reports/account-groups";
+import { NO_NAMES } from "@/lib/accounts/account-display";
 
 const usd = (number: string) => ({ number, currency: "USD" });
 const line = (account: string, ...numbers: string[]) => ({ account, columns: numbers.map((number) => [usd(number)]) });
@@ -38,7 +39,7 @@ describe("an account's type", () => {
 describe("groupedSection", () => {
   test("mixed types: the parent's heading in each group, with a total for each, per column", () => {
     const types = new Map([["Assets:Shop", "bank"], ["Assets:Shop:Van", "fixed-asset"]]);
-    const section = groupedSection("Assets", [line("Assets:Shop", "10", "20"), line("Assets:Shop:Till", "1", "2"), line("Assets:Shop:Van", "0", "500"), line("Assets:Loose", "3", "3")], 2, LAYOUT, types);
+    const section = groupedSection("Assets", [line("Assets:Shop", "10", "20"), line("Assets:Shop:Till", "1", "2"), line("Assets:Shop:Van", "0", "500"), line("Assets:Loose", "3", "3")], 2, LAYOUT, types, NO_NAMES);
     const [current, fixed] = section.groups;
     expect(current.groups.map((group) => group.label)).toEqual(["Banks"]);
     expect(current.nodes).toEqual([]);
@@ -50,6 +51,6 @@ describe("groupedSection", () => {
   });
 
   test("a group with no figures in any column is left out", () => {
-    expect(groupedSection("Assets", [line("Assets:Van", "0")], 1, LAYOUT, new Map([["Assets:Van", "fixed-asset"]])).groups).toEqual([]);
+    expect(groupedSection("Assets", [line("Assets:Van", "0")], 1, LAYOUT, new Map([["Assets:Van", "fixed-asset"]]), NO_NAMES).groups).toEqual([]);
   });
 });

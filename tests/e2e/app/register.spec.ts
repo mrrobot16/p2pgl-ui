@@ -89,7 +89,7 @@ test("View register on the chart opens a bank's register: its lines newest first
     ["05/01/2026", "", "Visa Liabilities › Visa", "Card payment", "$20.00", "", "$1,070.00"],
     ["04/01/2026", "", "Shop Expenses › Office", "Paper", "$30.00", "", "$1,090.00"],
     ["03/01/2026", "", "Customer Income › Sales", "Sale", "", "$120.00", "$1,120.00"],
-    ["01/02/2026", "", "Owner Equity › Opening-Balances", "Opening", "", "$1,000.00", "$1,000.00"]
+    ["01/02/2026", "", "Owner Equity › Opening Balances", "Opening", "", "$1,000.00", "$1,000.00"]
   ]);
   // The old app's pager, with gl-node's count of the lines.
   await expect(page.getByRole("navigation", { name: "Pages" })).toHaveText(/^Go to:\s*1\s*of 1.*1-5 of 5/);

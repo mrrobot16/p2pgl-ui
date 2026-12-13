@@ -18,6 +18,7 @@ import { cashFlowReport, endsBeforeItStarts, netIncomeAddress, type CashFlowRepo
 import { CHANGE_COLUMN_LABELS } from "@/lib/reports/change-columns";
 import { profitAndLossColumns, readStatementFilters, statementQuery } from "@/lib/reports/statement-columns";
 import { useCollapsedNames } from "@/lib/reports/use-collapsed-names";
+import { accountNames } from "@/lib/accounts/account-display";
 
 // Loaded when a figure is clicked: the report stays within its first-load budget.
 const ReportDrillDown = dynamic(() => import("@/components/reports/report-drill-down").then((loaded) => loaded.ReportDrillDown), { ssr: false });
@@ -87,7 +88,7 @@ function CashFlowsContent() {
   const { columns, labels: answerLabels, dateLine, compared, limitNote } = shown;
   // A comparison is followed by its change columns, from the two answers of one response.
   const columnLabels = compared ? [...answerLabels, ...CHANGE_COLUMN_LABELS] : answerLabels;
-  const report = data ? cashFlowReport(data.cashFlowStatements) : null;
+  const report = data ? cashFlowReport(data.cashFlowStatements, accountNames(data.accounts)) : null;
   const statementBlocks = report ? cashFlowBlocks(report, shown.netIncomeAddresses) : [];
   const blocks = report && compared ? blocksWithChange(statementBlocks, report.showAddedTotals) : statementBlocks;
   const collapsed = useCollapsedNames();

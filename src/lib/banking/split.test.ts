@@ -79,7 +79,7 @@ test("closing asks only once something was typed", () => {
 });
 
 describe("accounts that open after the transaction", () => {
-  const bankSide = { name: "Assets:Bank:Checking", openedOn: "2026-12-01" };
+  const bankSide = { name: "Assets:Bank:Checking", openedOn: "2026-12-01", label: "Checking" };
   const categories = [category("Expenses:Supplies", "2026-12-02"), category("Expenses:Meals", "2026-01-01"), category("Expenses:Office:Ink", "2026-12-03")];
 
   test("are each listed once, the bank side last", () => {

@@ -196,7 +196,7 @@ test("the balance sheet: assets, then liabilities and equity with Net Income, sh
   expect(await rowCells(table, "Total for Assets")).toEqual(["Total for Assets", "$1,050.50"]);
   expect(await rowCells(table, "Card")).toEqual(["Card", "$40.25"]);
   expect(await rowCells(table, "Total for Liabilities")).toEqual(["Total for Liabilities", "$40.25"]);
-  expect(await rowCells(table, "Opening-Balances")).toEqual(["Opening-Balances", "$1,000.00"]);
+  expect(await rowCells(table, "Opening Balances")).toEqual(["Opening Balances", "$1,000.00"]);
   expect(await rowCells(table, "Net Income")).toEqual(["Net Income", "$10.25"]);
   expect(await rowCells(table, "Total for Equity")).toEqual(["Total for Equity", "$1,010.25"]);
   expect(await rowCells(table, "Total for Liabilities and Equity")).toEqual(["Total for Liabilities and Equity", "$1,050.50"]);
@@ -476,7 +476,7 @@ test("on 10,000 entries, a section's drill-down asks for its accounts' pages tog
   const table = page.getByRole("table");
   await expect(table.getByRole("cell", { name: "Net Income", exact: true })).toBeVisible();
   // The expense accounts with a figure (the generator happens to use seven of its fourteen).
-  const expenseAccounts = /^\$[\d,.]+: entries for (Rent|Supplies|Utilities|Airfare|Hotels|Meals|Wages|Taxes|Software|Insurance|Ads|Events|Bank-Fees|Repairs)$/;
+  const expenseAccounts = /^\$[\d,.]+: entries for (Rent|Supplies|Utilities|Airfare|Hotels|Meals|Wages|Taxes|Software|Insurance|Ads|Events|Bank Fees|Repairs)$/;
   const accountCount = await table.getByRole("button", { name: expenseAccounts }).count();
   expect(accountCount).toBeGreaterThan(0);
 

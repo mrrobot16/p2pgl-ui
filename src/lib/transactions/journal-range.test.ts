@@ -26,10 +26,11 @@ describe("loadListPage", () => {
     const sent: LedgerRequest[] = [];
     const send = async (requests: LedgerRequest[]) => {
       sent.push(...requests);
-      return [{ journalPage: { total: 10_000, entries: [{ txid: "newest" }] } }];
+      return [{ journalPage: { total: 10_000, entries: [{ txid: "newest" }] }, accounts: [{ name: "Assets:Main:Petty-Cash", metadata: [{ key: "ui-name", value: "Petty Cash" }] }] }];
     };
     const page = await loadListPage(send, { range: { from: "0001-01-01", to: "9999-12-31" }, offset: 9900 }, 100);
     expect(page.total).toBe(10_000);
+    expect(page.names.get("Assets:Main:Petty-Cash")).toBe("Petty Cash");
     expect(sent).toHaveLength(1);
     expect(sent[0].operation).toContain("query TransactionsPage");
     expect(sent[0].operation).toContain("newestFirst: true");

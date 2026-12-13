@@ -1,6 +1,7 @@
 import Big from "big.js";
 
 import type { JournalEntryAccountsQuery, TransactionInput } from "@/graphql/generated/ledger/journal-entry";
+import { accountNames, shownName, shownPathUnderRoot } from "@/lib/accounts/account-display";
 import { BALANCE_SHEET_ROOTS } from "@/lib/accounts/account-type-keys";
 import type { LateAccount } from "@/lib/banking/open-earlier";
 import { splitAmount, splitLinesInput, splitTotals, type SplitLine } from "@/lib/banking/split";
@@ -108,10 +109,10 @@ export function checkEntryRow(form: EntryRowForm, own: string): EntryRowCheck {
 export function lateEntryAccounts(input: TransactionInput, accounts: readonly EntryAccount[], own: string | null): LateAccount[] {
   const names = [...new Set(input.postings.map((posting) => posting.account).filter((name) => name !== own)), ...(own === null ? [] : [own])];
   const opened = new Map<string, IsoDate>(accounts.map((account) => [account.name, account.openedOn]));
+  const shown = accountNames(accounts);
   return names.flatMap((name) => {
     const openedOn = opened.get(name);
     if (openedOn === undefined || openedOn <= input.date) return [];
-    const parts = name.split(":");
-    return [{ name, label: (name === own ? parts.at(-1) : parts.slice(1).join(" › ")) || name, openedOn }];
+    return [{ name, label: name === own ? shownName(shown, name) : shownPathUnderRoot(shown, name), openedOn }];
   });
 }

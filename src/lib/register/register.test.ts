@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { NO_NAMES } from "@/lib/accounts/account-display";
 import { amountCell, amountColumns, isBankingAccount, registerAccounts, registerPager, registerTitle, shownBalance } from "@/lib/register/register";
 import { otherAccountCell } from "@/lib/transactions/transaction-rows";
 
@@ -41,9 +42,10 @@ describe("a row", () => {
   });
 
   test("the other account, or -Split-", () => {
-    expect(otherAccountCell(["Expenses:Office"])).toBe("Expenses › Office");
-    expect(otherAccountCell(["Expenses:Office", "Expenses:Rent"])).toBe("-Split-");
-    expect(otherAccountCell([])).toBe("");
+    expect(otherAccountCell(["Expenses:Office"], NO_NAMES)).toBe("Expenses › Office");
+    expect(otherAccountCell(["Expenses:Office-Supplies"], new Map([["Expenses:Office-Supplies", "Office & Supplies"]]))).toBe("Expenses › Office & Supplies");
+    expect(otherAccountCell(["Expenses:Office", "Expenses:Rent"], NO_NAMES)).toBe("-Split-");
+    expect(otherAccountCell([], NO_NAMES)).toBe("");
   });
 });
 

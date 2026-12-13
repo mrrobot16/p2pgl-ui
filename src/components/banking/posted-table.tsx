@@ -5,6 +5,7 @@ import { formatAmount } from "@/lib/money/format-amount";
 import { formatShortDate } from "@/lib/reports/dates";
 import { spentAndReceived, type PostedRow } from "@/lib/banking/inbox";
 import { accountTitle } from "@/lib/transactions/transaction-rows";
+import type { AccountNames } from "@/lib/accounts/account-display";
 
 // Headings stay on one line; the table scrolls sideways before a column gets too narrow for its heading.
 const HEADER_CELL = "relative h-11 overflow-hidden text-ellipsis whitespace-nowrap px-3 text-left text-sm font-semibold text-[var(--color-text-global)]";
@@ -16,7 +17,7 @@ const CELL = "px-3 py-2.5 align-middle text-sm text-[var(--color-text-primary)]"
  * for corrections; *Transaction Posted* shows the date until the register
  * can be linked to.
  */
-export function PostedTable({ rows }: { rows: readonly PostedRow[] }) {
+export function PostedTable({ rows, names }: { rows: readonly PostedRow[]; names: AccountNames }) {
   // Each heading's right edge resizes its column; Bank description takes what's left.
   const columns = useColumnResize("bank-posted", 7, 1);
 
@@ -80,7 +81,7 @@ export function PostedTable({ rows }: { rows: readonly PostedRow[] }) {
                 {amounts.map(({ received }, index) => (received ? <span key={index} className="block">{formatAmount(received)}</span> : null))}
               </td>
               <td className={`${CELL} truncate`}>{row.payee}</td>
-              <td className={`${CELL} truncate`}>{row.other ? accountTitle(row.other) : "Split"}</td>
+              <td className={`${CELL} truncate`}>{row.other ? accountTitle(row.other, names) : "Split"}</td>
               <td className={`${CELL} whitespace-nowrap`}>{formatShortDate(row.date)}</td>
             </tr>
           );

@@ -8,6 +8,7 @@ import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import type { Amounts } from "@/lib/money/amounts";
 import { formatAmount } from "@/lib/money/format-amount";
 import { formatShortDate } from "@/lib/reports/dates";
+import type { AccountNames } from "@/lib/accounts/account-display";
 import type { DetailRow } from "@/lib/reports/pl-detail";
 import { entryReference } from "@/lib/transactions/entry-metadata";
 import { accountTitle, otherAccountCell } from "@/lib/transactions/transaction-rows";
@@ -45,7 +46,7 @@ function LabelledRow({ label, figures, rowClass = "", strong = "", depth }: { la
   );
 }
 
-function LineRow({ row, onOpen }: { row: Extract<DetailRow, { kind: "line" }>; onOpen: (txid: string) => void }) {
+function LineRow({ row, names, onOpen }: { row: Extract<DetailRow, { kind: "line" }>; names: AccountNames; onOpen: (txid: string) => void }) {
   const { line } = row;
   const date = formatShortDate(line.date);
   const reference = entryReference(line.entryMetadata);
@@ -74,8 +75,8 @@ function LineRow({ row, onOpen }: { row: Extract<DetailRow, { kind: "line" }>; o
       </td>
       <td className={`${CELL_CLASSES} truncate`}>{line.payee}</td>
       <td className={CELL_CLASSES}>{line.narration}</td>
-      <td className={`${CELL_CLASSES} truncate`} title={line.otherAccounts.map(accountTitle).join(", ")}>
-        {otherAccountCell(line.otherAccounts)}
+      <td className={`${CELL_CLASSES} truncate`} title={line.otherAccounts.map((other) => accountTitle(other, names)).join(", ")}>
+        {otherAccountCell(line.otherAccounts, names)}
       </td>
       <td className={`${AMOUNT_CLASSES} whitespace-nowrap`}>{formatAmount(row.amount)}</td>
       <td className={`${AMOUNT_CLASSES} whitespace-nowrap`}>
@@ -88,6 +89,8 @@ function LineRow({ row, onOpen }: { row: Extract<DetailRow, { kind: "line" }>; o
 
 type PlDetailTableProperties = {
   rows: readonly DetailRow[];
+  /** The names the accounts show, as typed. */
+  names: AccountNames;
   onToggle: (key: string) => void;
   /** Opens a line's entry. */
   onOpen: (txid: string) => void;
@@ -98,7 +101,7 @@ type PlDetailTableProperties = {
  * headings once at the top; each account a heading row, its lines oldest
  * first, then *Total for* it, so the columns line up across every account.
  */
-export function PlDetailTable({ rows, onToggle, onOpen }: PlDetailTableProperties) {
+export function PlDetailTable({ rows, names, onToggle, onOpen }: PlDetailTableProperties) {
   // Each heading's right edge resizes its column, one set of widths for the whole report; Memo takes what's left.
   const columns = useColumnResize("pl-detail", HEADINGS.length, MEMO);
   return (
@@ -121,7 +124,7 @@ export function PlDetailTable({ rows, onToggle, onOpen }: PlDetailTablePropertie
         </thead>
         <tbody>
           {rows.map((row) => {
-            if (row.kind === "line") return <LineRow key={row.key} row={row} onOpen={onOpen} />;
+            if (row.kind === "line") return <LineRow key={row.key} row={row} names={names} onOpen={onOpen} />;
             if (row.kind === "section") {
               return (
                 <LabelledRow

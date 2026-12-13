@@ -6,6 +6,7 @@ import { useToast } from "@/components/ui/toast/toast-context";
 import { ClassifyBankTransactionsDocument, IgnoreBankTransactionsDocument, type ClassifyBankTransactionsMutation, type IgnoreBankTransactionsMutation } from "@/graphql/generated/ledger/bank-inbox";
 import { transactionsWord, type InboxDraft, type InboxEntry } from "@/lib/banking/inbox";
 import { bookingRefusal, type InboxCategory } from "@/lib/banking/inbox-categories";
+import type { BankSide } from "@/lib/banking/open-earlier";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { GlNodeError } from "@/lib/gl-node/client";
@@ -76,7 +77,7 @@ export function useInboxActions(onChanged: () => void, onDone: (transactionIds: 
    * what happened, the old app's words; a refusal for an account that opens
    * after the transaction says so in ours.
    */
-  async function post(rows: readonly { entry: InboxEntry; draft: InboxDraft | undefined }[], categories: readonly InboxCategory[], bankSide: { name: string; openedOn: string } | null = null): Promise<void> {
+  async function post(rows: readonly { entry: InboxEntry; draft: InboxDraft | undefined }[], categories: readonly InboxCategory[], bankSide: BankSide | null = null): Promise<void> {
     const ready = rows.filter((row) => (row.draft?.account ?? "") !== "");
     const waiting = rows.length - ready.length;
     if (rows.length === 1 && ready.length === 0) {

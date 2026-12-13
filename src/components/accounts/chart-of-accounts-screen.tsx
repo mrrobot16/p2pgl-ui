@@ -18,7 +18,8 @@ import { RetryButton } from "@/components/ui/retry-button";
 import { CloseAccountDocument } from "@/graphql/generated/ledger/accounts";
 import { ChartOfAccountsDocument } from "@/graphql/generated/ledger/chart-of-accounts";
 import { inactiveRefusal, type LedgerAsk } from "@/lib/accounts/account-changes";
-import { savedMessage, shortName } from "@/lib/accounts/account-messages";
+import { accountNames, shownName } from "@/lib/accounts/account-display";
+import { savedMessage } from "@/lib/accounts/account-messages";
 import { ACCOUNT_TYPE_LABELS } from "@/lib/accounts/account-type-labels";
 import { CHART_FILTERS, CHART_FILTER_GROUPS, filterRows, type ChartFilter } from "@/lib/accounts/chart-filter";
 import { readLastAccount, rowsAbove } from "@/lib/accounts/last-account";
@@ -175,12 +176,13 @@ export function ChartOfAccountsScreen() {
   async function makeInactive(name: string) {
     const openNames = (answer.data?.accounts ?? []).filter((account) => account.closedOn === null).map((account) => account.name);
     const balances = answer.data ? balancesByAccount(answer.data.balanceSheet) : null;
-    const refusal = inactiveRefusal(name, balances?.get(name) ?? [], openNames);
+    const names = accountNames(answer.data?.accounts ?? []);
+    const refusal = inactiveRefusal(name, balances?.get(name) ?? [], openNames, names);
     if (refusal) {
       toast({ variant: "error", title: refusal });
       return;
     }
-    const shortened = shortName(name);
+    const shortened = shownName(names, name);
     const confirmed = await requestConfirmation({ title: `Make ${shortened} inactive?`, message: "It closes today and leaves the chart. Its entries stay in the books.", confirmLabel: "Make inactive" });
     if (!confirmed) return;
     try {
@@ -317,9 +319,9 @@ export function ChartOfAccountsScreen() {
             closePanel();
             answer.retry();
           }}
-          onSaved={(fullName, created) => {
+          onSaved={(fullName, created, shown) => {
             closePanel();
-            toast({ variant: "success", title: savedMessage(fullName, created) });
+            toast({ variant: "success", title: savedMessage(shown, created) });
             answer.retry();
           }}
         />

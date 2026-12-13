@@ -19,6 +19,7 @@ import { RetryButton } from "@/components/ui/retry-button";
 import { bankName } from "@/lib/banking/bank-balance";
 import { bankCards, byWaiting, cardKey, importTargets, inKeptOrder, postedBalances, waitingCounts, type BankCard, type ConnectedBank } from "@/lib/banking/banks";
 import { loadBanking, type BankingData } from "@/lib/banking/inbox-load";
+import { accountNames, shownName } from "@/lib/accounts/account-display";
 import { savedMessage } from "@/lib/accounts/account-messages";
 import type { AccountTypeKey } from "@/lib/accounts/account-types";
 import { inboxCategories } from "@/lib/banking/inbox-categories";
@@ -146,7 +147,8 @@ function BankingContent() {
   const panelBank = banks.find((bank) => bank.itemId === panelItemId) ?? null;
   // The selected card's ledger account and the day it opens: a booking needs it open on the transaction's date too.
   const bankAccount = selected ? (answer.data?.accounts ?? []).find((account) => account.name === selected.ledgerAccount) : undefined;
-  const bankSide = bankAccount ? { name: bankAccount.name, openedOn: bankAccount.openedOn } : null;
+  const names = accountNames(answer.data?.accounts ?? []);
+  const bankSide = bankAccount ? { name: bankAccount.name, openedOn: bankAccount.openedOn, label: shownName(names, bankAccount.name) } : null;
   const plaidOff = isPlaidOff(answer.error);
 
   // One operation to the open company's ledger, refused in gl-node's words (New account, Add to chart of accounts).
@@ -256,6 +258,7 @@ function BankingContent() {
       <>
         <AccountCards
           cards={cards}
+          names={names}
           counts={counts}
           selected={selected}
           onSelect={(card) => replaceReportQuery(PATH, `account=${encodeURIComponent(card.ledgerAccount)}`)}
@@ -270,6 +273,7 @@ function BankingContent() {
           }
         />
         <BankInbox key={`${selected.itemId}:${selected.accountId}`} inbox={inbox} card={selected} categories={categories}
+          names={names}
           bankSide={bankSide}
           onChanged={answer.retry}
           onAddCategory={allows("openAccount") ? (type, name, asOf, choose) => setAdding({ type, detailType: null, name, asOf, choose }) : undefined}
@@ -311,6 +315,7 @@ function BankingContent() {
           key={panelBank.itemId}
           bank={panelBank}
           targets={importTargets(answer.data.accounts)}
+          names={names}
           onClose={() => setPanelItemId(null)}
           onSave={async (drafts) => {
             const saved = await actions.saveMappings(panelBank, drafts);
@@ -329,10 +334,10 @@ function BankingContent() {
           ask={askLedger}
           describe={describe}
           onClose={() => setAdding(null)}
-          onSaved={(fullName) => {
+          onSaved={(fullName, _created, shown) => {
             adding.choose(fullName);
             setAdding(null);
-            toast({ variant: "success", title: savedMessage(fullName, true) });
+            toast({ variant: "success", title: savedMessage(shown, true) });
             answer.retry();
           }}
         />

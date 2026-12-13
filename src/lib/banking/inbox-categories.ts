@@ -1,4 +1,6 @@
+import { accountNames, shownPathUnderRoot } from "@/lib/accounts/account-display";
 import { ACCOUNT_METADATA_KEYS } from "@/lib/accounts/metadata-keys";
+import type { BankSide } from "@/lib/banking/open-earlier";
 import { formatShortDate, type IsoDate } from "@/lib/reports/dates";
 
 /**
@@ -29,16 +31,17 @@ export function inboxCategories(
   accounts: readonly { name: string; openedOn: IsoDate; closedOn: string | null; metadata?: readonly { key: string; value: string }[] | null }[],
   bankSide: string | null = null
 ): InboxCategory[] {
+  const names = accountNames(accounts);
   return accounts
     .filter((account) => account.closedOn === null && account.name !== bankSide)
     .map((account) => ({
       value: account.name,
-      label: account.name.split(":").slice(1).join(" › ") || account.name,
+      label: shownPathUnderRoot(names, account.name),
       rightLabel: account.name.split(":")[0],
       typeKey: account.metadata?.find((entry) => entry.key === ACCOUNT_METADATA_KEYS.type)?.value ?? null,
       openedOn: account.openedOn
     }))
-    .sort((first, second) => rootRank(first.value) - rootRank(second.value) || first.value.localeCompare(second.value));
+    .sort((first, second) => rootRank(first.value) - rootRank(second.value) || first.label.localeCompare(second.label));
 }
 
 /**
@@ -54,11 +57,11 @@ export function bookingRefusal(
   date: IsoDate,
   account: string,
   categories: readonly InboxCategory[],
-  bankSide: { name: string; openedOn: IsoDate } | null = null
+  bankSide: BankSide | null = null
 ): string {
   if (booking.code === "ACCOUNT_NOT_OPEN") {
     const category = categories.find((each) => each.value === account);
-    const late = category && category.openedOn > date ? { label: category.label, openedOn: category.openedOn } : bankSide && bankSide.openedOn > date ? { label: bankSide.name.split(":").at(-1) ?? bankSide.name, openedOn: bankSide.openedOn } : null;
+    const late = category && category.openedOn > date ? { label: category.label, openedOn: category.openedOn } : bankSide && bankSide.openedOn > date ? { label: bankSide.label, openedOn: bankSide.openedOn } : null;
     if (late) return `${late.label} opens on ${formatShortDate(late.openedOn)}, after this transaction (${formatShortDate(date)}).`;
   }
   return booking.message ?? booking.code ?? "Not posted.";

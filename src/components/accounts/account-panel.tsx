@@ -13,8 +13,8 @@ import { Select, type SelectOption } from "@/components/ui/select";
 import { SidePanel } from "@/components/ui/side-panel";
 import { UpdateAccountDocument } from "@/graphql/generated/ledger/accounts";
 import { openingDay, openNewAccount, type LedgerAsk } from "@/lib/accounts/account-changes";
+import { accountNames, searchWords, shownName, shownNameProblem, shownPath } from "@/lib/accounts/account-display";
 import { accountDetails, detailChanges, type AccountDetails, type Metadata } from "@/lib/accounts/account-details";
-import { shortName } from "@/lib/accounts/account-messages";
 import { accountNameProblem, fullAccountName, mostUsedCurrency } from "@/lib/accounts/account-names";
 import { BALANCE_SHEET_ROOTS } from "@/lib/accounts/account-type-keys";
 import { ACCOUNT_TYPE_GROUPS, accountType, type AccountTypeKey } from "@/lib/accounts/account-types";
@@ -22,7 +22,6 @@ import { rememberLastAccount } from "@/lib/accounts/last-account";
 import { CASH_FLOW_SECTIONS, automaticLabel, cashFlowSection } from "@/lib/accounts/cash-flow-sections";
 import { changeSubaccountsQuestion, listedTypeOf, ownTypeOf, parentsFor, parentTypeOf, partwayMessage, subaccountsToChange } from "@/lib/accounts/subaccount-types";
 import { formatShortDate, isIsoDate, todayIsoDate, type IsoDate } from "@/lib/reports/dates";
-import { accountTitle } from "@/lib/transactions/transaction-rows";
 
 /** What the panel knows of an account: the chart's and the bank page's answers both carry this. */
 export type PanelAccount = { name: string; closedOn: string | null; currencies: readonly string[]; metadata?: readonly Metadata[] | null };
@@ -43,8 +42,8 @@ type AccountPanelProperties = {
   ask: LedgerAsk;
   describe: (error: unknown) => string;
   onClose: () => void;
-  /** After a save: the account's full name, and whether it's a new one. */
-  onSaved: (fullName: string, created: boolean) => void;
+  /** After a save: the account's full name, whether it's a new one, and the name it shows. */
+  onSaved: (fullName: string, created: boolean, shown: string) => void;
 };
 
 const AMOUNT_PATTERN = /^-?\d+(\.\d+)?$/;
@@ -79,7 +78,8 @@ type Problems = Partial<Record<"name" | "type" | "detailType" | "parent" | "asOf
 /**
  * QuickBooks' *New account* panel, in the old app's side panel
  * (docs/parity/chart-of-accounts.md, step 14); *Edit account* is the same
- * panel with the name fixed and the type kept within its root.
+ * panel with the type kept within its root, where the name it shows can
+ * change but the Beancount name can't (*Names shown*).
  */
 export function AccountPanel({ mode, accounts, ask, describe, onClose, onSaved }: AccountPanelProperties) {
   const editing = mode.kind === "edit" ? mode.account : null;
@@ -90,7 +90,8 @@ export function AccountPanel({ mode, accounts, ask, describe, onClose, onSaved }
   const requiredType = editing ? parentTypeOf(editing.name, accounts) : null;
 
   const [starting] = useState(() => startingType(mode, accounts));
-  const [typed, setTyped] = useState(mode.kind === "new" ? (mode.name ?? "") : "");
+  const names = accountNames(accounts);
+  const [typed, setTyped] = useState(mode.kind === "new" ? (mode.name ?? "") : editing ? shownName(names, editing.name) : "");
   const [typeKey, setTypeKey] = useState<string>(starting.type ?? "");
   const [detailType, setDetailType] = useState<string>(starting.detailType ?? "");
   const [isSubaccount, setIsSubaccount] = useState(mode.kind === "new" && Boolean(mode.parent));
@@ -120,7 +121,10 @@ export function AccountPanel({ mode, accounts, ask, describe, onClose, onSaved }
     // One that already differs from its parent's shows its type until it's changed.
     return requiredType ? option.value === requiredType || option.value === typeKey : accountType(option.value)?.root === editingRoot;
   });
-  const parentOptions: SelectOption[] = type && !editing ? parentsFor(type.key, accounts).map((name) => ({ value: name, label: accountTitle(name) })) : [];
+  const parentOptions: SelectOption[] = type && !editing ? parentsFor(type.key, accounts).map((name) => ({ value: name, label: shownPath(names, name), keywords: searchWords(name) })) : [];
+  const allNames = accounts.map((account) => account.name);
+  // The parent the name sits under: the account's own, or for a new one the chosen parent or the root.
+  const nameParent = editing ? editing.name.slice(0, editing.name.lastIndexOf(":")) : isSubaccount && parent ? parent : (root ?? "");
 
   function chooseType(key: string) {
     setTypeKey(key);
@@ -132,9 +136,9 @@ export function AccountPanel({ mode, accounts, ask, describe, onClose, onSaved }
 
   function checked(): Problems {
     const found: Problems = {};
+    const nameProblem = shownNameProblem(typed, nameParent, names, allNames, editing?.name ?? null) ?? (editing ? null : accountNameProblem(typed, fullName, new Set(allNames)));
+    if (nameProblem) found.name = nameProblem;
     if (!editing) {
-      const nameProblem = accountNameProblem(typed, fullName, new Set(accounts.map((account) => account.name)));
-      if (nameProblem) found.name = nameProblem;
       if (isSubaccount && !parent) found.parent = "Choose the parent account.";
       if (takesOpeningBalance && !isIsoDate(asOf)) found.asOf = "Enter a date.";
       if (!pick.any && pick.currencies.length === 0) found.currency = "Choose a currency, or Any currency.";
@@ -169,9 +173,9 @@ export function AccountPanel({ mode, accounts, ask, describe, onClose, onSaved }
       if (changes.length > 0) await ask(UpdateAccountDocument.toString(), { name, metadata: changes });
       // Jump to Last goes back to it, from whichever screen it was saved on.
       rememberLastAccount(name);
-      onSaved(name, false);
+      onSaved(name, false, details.name ?? shownName(names, name));
     } catch (error) {
-      setProblems({ save: subaccounts.length === 0 ? describe(error) : partwayMessage(shortName(name), done, subaccounts.length, describe(error)) });
+      setProblems({ save: subaccounts.length === 0 ? describe(error) : partwayMessage(shownName(names, name), done, subaccounts.length, describe(error)) });
       setChanged(saved);
       setSaving(false);
     }
@@ -181,7 +185,7 @@ export function AccountPanel({ mode, accounts, ask, describe, onClose, onSaved }
     const found = checked();
     setProblems(found);
     if (Object.keys(found).length > 0) return;
-    const details: AccountDetails = { type: type?.key ?? null, detailType, description, cashFlow: onBalanceSheet ? cashFlowSection(cashFlow) : null };
+    const details: AccountDetails = { type: type?.key ?? null, detailType, description, cashFlow: onBalanceSheet ? cashFlowSection(cashFlow) : null, name: typed.trim() };
     if (editing) {
       await saveChanges(editing.name, details);
       return;
@@ -197,7 +201,7 @@ export function AccountPanel({ mode, accounts, ask, describe, onClose, onSaved }
     );
     if (result.ok) {
       rememberLastAccount(fullName);
-      onSaved(fullName, true);
+      onSaved(fullName, true, typed.trim());
       return;
     }
     setProblems({ save: result.message });
@@ -222,11 +226,14 @@ export function AccountPanel({ mode, accounts, ask, describe, onClose, onSaved }
       }
     >
       <div className="flex flex-col gap-5">
-        {editing ? (
-          <InputField label="Account name" value={editing.name} disabled hint="An account's name can't be changed: every entry uses it." />
-        ) : (
-          <InputField label="Account name*" autoFocus value={typed} error={problems.name} hint={fullName ? `Full name: ${fullName}` : undefined} onChange={(event) => setTyped(event.target.value)} />
-        )}
+        <InputField
+          label="Account name*"
+          autoFocus={!editing}
+          value={typed}
+          error={problems.name}
+          hint={editing ? `In the books as ${editing.name}. A new name shows on every screen; the books keep this one.` : fullName ? `Full name: ${fullName}` : undefined}
+          onChange={(event) => setTyped(event.target.value)}
+        />
         <div className="grid grid-cols-2 gap-3">
           <Select label="Account type*" value={typeKey} onChange={chooseType} options={typeOptions} placeholder="Select account type" allowCustomValue={false} showCheckmark error={problems.type} hint={requiredType ? "A subaccount has its parent's type." : undefined} />
           <Select
@@ -292,7 +299,7 @@ export function AccountPanel({ mode, accounts, ask, describe, onClose, onSaved }
             {problems.save}
           </p>
         ) : null}
-        {root && !editing ? <AccountPreview root={root} openNames={openNames} newName={fullName} /> : null}
+        {root && !editing ? <AccountPreview root={root} openNames={openNames} newName={fullName} names={fullName ? new Map(names).set(fullName, typed.trim()) : names} /> : null}
       </div>
     </SidePanel>
   );

@@ -1,4 +1,5 @@
 import { addAmounts, amountsAreZero, type Amount, type Amounts } from "@/lib/money/amounts";
+import { shownName, type AccountNames } from "@/lib/accounts/account-display";
 
 /**
  * One row of a gl-node report: an account and its figures, one list of
@@ -74,11 +75,12 @@ function compareRoots(first: string, second: string): number {
 
 /**
  * Groups a report's rows into sections by their root and nests each
- * section's accounts by their `:` parts. Rows that are zero in every column
- * are left out (as the old app did). Totals are exact sums of the rows given,
- * which must all come from one gl-node answer.
+ * section's accounts by their `:` parts, each labelled and sorted by the
+ * name it shows. Rows that are zero in every column are left out (as the
+ * old app did). Totals are exact sums of the rows given, which must all
+ * come from one gl-node answer.
  */
-export function buildReportSections(lines: readonly ReportLine[], columnCount: number): ReportSection[] {
+export function buildReportSections(lines: readonly ReportLine[], columnCount: number, names: AccountNames): ReportSection[] {
   const roots = new Map<string, Map<string, MutableNode>>();
 
   for (const line of lines) {
@@ -92,7 +94,7 @@ export function buildReportSections(lines: readonly ReportLine[], columnCount: n
       name = name === "" ? part : `${name}:${part}`;
       let node: MutableNode | undefined = level.get(part);
       if (!node) {
-        node = { name, label: part, depth, own: null, children: new Map() };
+        node = { name, label: shownName(names, name), depth, own: null, children: new Map() };
         level.set(part, node);
       }
       if (depth === parts.length - 1) {
@@ -135,8 +137,8 @@ export function linesFromColumns(columns: readonly (readonly AccountFigures[])[]
  * one of gl-node's lists shares its root; any other is joined in, to lose
  * nothing.
  */
-export function statementSection(root: string, lines: readonly ReportLine[], columnCount: number): ReportSection {
-  const sections = buildReportSections(lines, columnCount);
+export function statementSection(root: string, lines: readonly ReportLine[], columnCount: number, names: AccountNames): ReportSection {
+  const sections = buildReportSections(lines, columnCount, names);
   if (sections.length === 0) return { root, nodes: [], total: emptyColumns(columnCount) };
   return {
     root,

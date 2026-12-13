@@ -14,6 +14,7 @@ import { useLedgerLoad } from "@/lib/gl-node/use-ledger-load";
 import { useLedgerQueries, type LedgerQueryState } from "@/lib/gl-node/use-ledger-query";
 import { joinParameters } from "@/lib/navigation/list-address";
 import { formatDateRange, type IsoDate } from "@/lib/reports/dates";
+import { accountNames } from "@/lib/accounts/account-display";
 import { accountTypes } from "@/lib/accounts/account-type-lookup";
 import { FIRST_LIMIT, loadMoreLines, morePages, type MoreLinesAsked } from "@/lib/reports/pl-detail-lines";
 import { accountChoices, collapsibleKeys, detailRows, findAccount, joinLines, lineCount, plDetailReport } from "@/lib/reports/pl-detail";
@@ -73,14 +74,15 @@ function PlDetailContent() {
   const more = useLedgerLoad(loadMoreLines, JSON.stringify(moreAsked));
   const loadingMore = pages.length > 0 && more.data === null && more.error === null;
 
-  const report = firstAnswer ? plDetailReport(firstAnswer.incomeStatement, joinLines({ Income: firstAnswer.income.rows, Expenses: firstAnswer.expenses.rows }, pages.length > 0 ? more.data : null), accountTypes(firstAnswer.accounts)) : null;
+  const names = accountNames(firstAnswer?.accounts ?? []);
+  const report = firstAnswer ? plDetailReport(firstAnswer.incomeStatement, joinLines({ Income: firstAnswer.income.rows, Expenses: firstAnswer.expenses.rows }, pages.length > 0 ? more.data : null), accountTypes(firstAnswer.accounts), names) : null;
   // An account the report doesn't show is no filter: every account, as the old app.
   const found = report && chosen !== ALL_ACCOUNTS ? findAccount(report, chosen) : null;
   const account = report === null ? (chosen === ALL_ACCOUNTS ? null : chosen) : (found?.account.name ?? null);
   const collapsed = useCollapsedNames();
   const rows = report ? detailRows(report, account, collapsed.names) : [];
   const shownLines = report ? lineCount(found ? [found.account] : report.sections.flatMap((section) => section.accounts)) : 0;
-  const choices = report ? accountChoices(report) : account ? [{ value: account, label: accountTitle(account) }] : [];
+  const choices = report ? accountChoices(report, names) : account ? [{ value: account, label: accountTitle(account, names) }] : [];
 
   // A failure of the next lines fails the report: no screen shows part of an answer.
   const answer: LedgerQueryState<unknown, unknown> = { ...first, error: first.error ?? (pages.length > 0 ? more.error : null), retry: first.error !== null ? first.retry : more.retry };
@@ -89,7 +91,7 @@ function PlDetailContent() {
     <ReportFrame
       report="pl-detail"
       title="P&L Detail"
-      heading={account ? `P&L Detail — ${accountTitle(account)}` : "P&L Detail"}
+      heading={account ? `P&L Detail — ${accountTitle(account, names)}` : "P&L Detail"}
       query={datesQuery}
       companyLabel={active?.label ?? ""}
       dateLine={shownAsked.dateLine}
@@ -120,10 +122,10 @@ function PlDetailContent() {
         {report === null ? null : shownLines === 0 ? (
           <p className="py-6 text-center text-sm text-[var(--color-text-disabled)]">No income or expense activity in this period.</p>
         ) : (
-          <PlDetailTable rows={rows} onToggle={collapsed.toggle} onOpen={(txid) => replaceReportQuery(PATH, joinParameters(query, `txid=${encodeURIComponent(txid)}`))} />
+          <PlDetailTable rows={rows} names={names} onToggle={collapsed.toggle} onOpen={(txid) => replaceReportQuery(PATH, joinParameters(query, `txid=${encodeURIComponent(txid)}`))} />
         )}
       </ReportBody>
-      {openTxid !== null ? <TransactionDialog txid={openTxid} entry={null} rangeLoaded nodeUrl={active?.nodeUrl ?? ""} onClose={() => replaceReportQuery(PATH, query)} /> : null}
+      {openTxid !== null ? <TransactionDialog txid={openTxid} entry={null} rangeLoaded names={names} nodeUrl={active?.nodeUrl ?? ""} onClose={() => replaceReportQuery(PATH, query)} /> : null}
     </ReportFrame>
   );
 }

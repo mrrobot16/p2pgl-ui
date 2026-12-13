@@ -21,6 +21,7 @@ import { DATE_FILTERS, bankPage, matching, pendingRows, postedRows, sameBankAcco
 import type { BankingInbox } from "@/lib/banking/inbox-load";
 import { loadAccountInbox, loadFeedEntries, type FeedEntry } from "@/lib/banking/inbox-pages";
 import { lateAccounts, openingFrom, type BankSide, type LateAccount } from "@/lib/banking/open-earlier";
+import type { AccountNames } from "@/lib/accounts/account-display";
 import type { InboxCategory } from "@/lib/banking/inbox-categories";
 import { FORBIDDEN_MESSAGE, connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
@@ -67,7 +68,7 @@ function LoadFailed({ error, onRetry }: { error: unknown; onRetry: () => void })
   );
 }
 
-function PostedTab({ card, search, dateFilter, page, onPage }: { card: BankCard; search: string; dateFilter: DateFilter; page: number; onPage: (page: number) => void }) {
+function PostedTab({ card, names, search, dateFilter, page, onPage }: { card: BankCard; names: AccountNames; search: string; dateFilter: DateFilter; page: number; onPage: (page: number) => void }) {
   const loaded = useLedgerLoad(loadPosted, card.ledgerAccount);
   if (loaded.error !== null) return <LoadFailed error={loaded.error} onRetry={loaded.retry} />;
   if (loaded.data === null) return <Skeleton className="h-40 w-full rounded" />;
@@ -82,7 +83,7 @@ function PostedTab({ card, search, dateFilter, page, onPage }: { card: BankCard;
           <div className="mb-3 flex">
             <Pager range={shown.range} page={shown.page} pageCount={shown.pageCount} onPage={onPage} />
           </div>
-          <PostedTable rows={shown.rows} />
+          <PostedTable rows={shown.rows} names={names} />
         </>
       )}
     </>
@@ -94,6 +95,8 @@ type BankInboxProperties = {
   inbox: BankingInbox | null;
   card: BankCard;
   categories: readonly InboxCategory[];
+  /** The names the accounts show, as typed. */
+  names: AccountNames;
   /** The ledger account the bank account imports to and the day it opens: a booking needs it open on the transaction's date too. */
   bankSide: BankSide | null;
   onChanged: () => void;
@@ -113,7 +116,7 @@ type BankInboxProperties = {
  * selected account's waiting transactions to post or exclude, what the
  * feed posted, and what was excluded, to put back.
  */
-export function BankInbox({ inbox, card, categories, bankSide, onChanged, onAddCategory }: BankInboxProperties) {
+export function BankInbox({ inbox, card, categories, names, bankSide, onChanged, onAddCategory }: BankInboxProperties) {
   const { active } = useCompanies();
   const allows = useAllows();
   const drafts = useInboxDrafts(active?.identifier ?? "");
@@ -226,7 +229,7 @@ export function BankInbox({ inbox, card, categories, bankSide, onChanged, onAddC
 
   let content: ReactNode;
   if (tab === "posted") {
-    content = <PostedTab card={card} search={search} dateFilter={dateFilter} page={page} onPage={onPage} />;
+    content = <PostedTab card={card} names={names} search={search} dateFilter={dateFilter} page={page} onPage={onPage} />;
   } else if (tab === "excluded") {
     content = <ExcludedTab card={card} search={search} page={page} onPage={onPage} canUndo={allows("restoreBankTransactions")} onChanged={reload} />;
   } else if (inbox === null) {

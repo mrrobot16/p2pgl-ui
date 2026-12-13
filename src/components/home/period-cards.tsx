@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CardMessage, ChangeLine, HOME_LINK, HomeCard, Rounded } from "@/components/home/home-card";
 import { changeFrom, periodFigures, type ExpenseSlice, type IncomeStatement } from "@/lib/home/period-figures";
 import { formatAmount } from "@/lib/money/format-amount";
+import type { AccountNames } from "@/lib/accounts/account-display";
 
 /** What both cards of the period need; `statement` is null while nothing has been read. */
 export type PeriodCardProperties = {
@@ -13,6 +14,8 @@ export type PeriodCardProperties = {
   comparing: boolean;
   comparedWords: string;
   currency: string;
+  /** The names the accounts show, as typed. */
+  names: AccountNames;
   dateLine: string;
   /** Why the dates chosen can't be asked; nothing was. */
   datesProblem: string | null;
@@ -59,9 +62,9 @@ const ROUNDED_NOTE = "The node rounded some figures, so they aren't added up her
 
 /** *Profit & loss*: gl-node's net, its change, and Income and Expenses with their bars. */
 export function ProfitAndLossCard(properties: PeriodCardProperties) {
-  const { statement, comparedStatement, comparing, comparedWords, currency, datesProblem } = properties;
-  const figures = statement && periodFigures(statement, currency);
-  const compared = comparedStatement && periodFigures(comparedStatement, currency);
+  const { statement, comparedStatement, comparing, comparedWords, currency, names, datesProblem } = properties;
+  const figures = statement && periodFigures(statement, currency, names);
+  const compared = comparedStatement && periodFigures(comparedStatement, currency, names);
   return (
     <HomeCard title="Profit & loss" {...cardFrame(properties)}>
       {datesProblem !== null || figures === null ? (
@@ -134,9 +137,9 @@ function Donut({ slices }: { slices: readonly ExpenseSlice[] }) {
 
 /** *Expenses*: what was spent, its change, and the five largest accounts with *Other*. */
 export function ExpensesCard(properties: PeriodCardProperties) {
-  const { statement, comparedStatement, comparing, comparedWords, currency, datesProblem } = properties;
-  const figures = statement && periodFigures(statement, currency);
-  const compared = comparedStatement && periodFigures(comparedStatement, currency);
+  const { statement, comparedStatement, comparing, comparedWords, currency, names, datesProblem } = properties;
+  const figures = statement && periodFigures(statement, currency, names);
+  const compared = comparedStatement && periodFigures(comparedStatement, currency, names);
   return (
     <HomeCard title="Expenses" tallOnPhone {...cardFrame(properties)}>
       {datesProblem !== null || figures === null ? (

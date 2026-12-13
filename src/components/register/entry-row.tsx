@@ -254,10 +254,10 @@ export function EntryRow({ type, account: ownAccount, columns, rows, handle, onS
               }}
               describe={(problem) => connectionErrorMessage(problem, active?.nodeUrl ?? "")}
               onClose={() => setAdding(null)}
-              onSaved={(fullName) => {
+              onSaved={(fullName, _created, shown) => {
                 adding.choose(fullName);
                 setAdding(null);
-                toast({ variant: "success", title: savedMessage(fullName, true) });
+                toast({ variant: "success", title: savedMessage(shown, true) });
                 accountsAnswer.retry();
               }}
             />

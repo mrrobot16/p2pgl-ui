@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { accountNames, NO_NAMES } from "@/lib/accounts/account-display";
 import { balancingFill, blankLine, checkEntry, columnTotals, currencyChoices, defaultReversalDate, reversalDateNote, linesAsCsv, linesFromPaste, reversalOf, withoutZeroValueLines, type FormAccount, type JournalLine } from "@/lib/transactions/journal-entry";
 
 function account(name: string, currencies: string[] = ["USD"], closedOn: string | null = null): FormAccount {
@@ -108,9 +109,9 @@ describe("the rest of the form", () => {
     expect(withoutZeroValueLines([line("Expenses:Office:Rent", "0")]).every((blank) => blank.account === "")).toBe(true);
   });
 
-  test("Export CSV and Paste Excel go both ways; pasted accounts match by name, any case", () => {
-    const csv = linesAsCsv([line("Expenses:Office:Rent", "500"), line("Assets:Bank:Checking", "", "500"), line("")]);
-    expect(csv).toBe('"Account","Debits","Credits"\n"Expenses:Office:Rent","500",""\n"Assets:Bank:Checking","","500"');
+  test("Export CSV and Paste Excel go both ways; pasted accounts match by either name, any case", () => {
+    const csv = linesAsCsv([line("Expenses:Office:Rent", "500"), line("Assets:Bank:Checking", "", "500"), line("")], NO_NAMES);
+    expect(csv).toBe('"Account","Debits","Credits"\n"Expenses › Office › Rent","500",""\n"Assets › Bank › Checking","","500"');
     const pasted = linesFromPaste(`${csv}\nnot an account\t$1,000.00\t`, ACCOUNTS);
     expect(pasted.slice(0, 3).map(({ account: name, debit, credit }) => [name, debit, credit])).toEqual([
       ["Expenses:Office:Rent", "500", ""],
@@ -119,6 +120,10 @@ describe("the rest of the form", () => {
     ]);
     expect(pasted).toHaveLength(8);
     expect(linesFromPaste("expenses:office:rent\t5\t", ACCOUNTS)[0].account).toBe("Expenses:Office:Rent");
+    const typed = [...ACCOUNTS, { ...account("Assets:Main:Petty-Cash"), metadata: [{ key: "ui-name", value: "Petty Cash" }] }];
+    expect(linesAsCsv([line("Assets:Main:Petty-Cash", "5")], accountNames(typed))).toBe('"Account","Debits","Credits"\n"Assets › Main › Petty Cash","5",""');
+    expect(linesFromPaste("assets › main › petty cash\t5\t", typed)[0].account).toBe("Assets:Main:Petty-Cash");
+    expect(linesFromPaste("Assets:Main:Petty-Cash\t5\t", typed)[0].account).toBe("Assets:Main:Petty-Cash");
   });
 });
 

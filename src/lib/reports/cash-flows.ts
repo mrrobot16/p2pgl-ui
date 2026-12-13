@@ -6,6 +6,7 @@ import { linesFromColumns, statementSection, type AccountFigures, type ReportSec
 import type { IsoDate } from "@/lib/reports/dates";
 import { EARLIEST_DATE, LATEST_DATE, periodQuery, type DateRange } from "@/lib/reports/report-period";
 import type { StatementFilters } from "@/lib/reports/statement-columns";
+import type { AccountNames } from "@/lib/accounts/account-display";
 
 type CashFlowColumn = CashFlowsQuery["cashFlowStatements"][number];
 
@@ -41,8 +42,8 @@ function columnAddsUp(column: CashFlowColumn): boolean {
 }
 
 /** gl-node's statements of cash flows, one per column, as the screen's sections. */
-export function cashFlowReport(columns: CashFlowsQuery["cashFlowStatements"]): CashFlowReport {
-  const section = (root: string, pick: (column: CashFlowColumn) => readonly AccountFigures[]) => statementSection(root, linesFromColumns(columns.map(pick)), columns.length);
+export function cashFlowReport(columns: CashFlowsQuery["cashFlowStatements"], names: AccountNames): CashFlowReport {
+  const section = (root: string, pick: (column: CashFlowColumn) => readonly AccountFigures[]) => statementSection(root, linesFromColumns(columns.map(pick)), columns.length, names);
   const figures = (pick: (column: CashFlowColumn) => Amounts): Amount[][] => columns.map((column) => [...pick(column)]);
   return {
     netIncome: figures((column) => column.netIncome),

@@ -151,17 +151,17 @@ test("for a key that may not open accounts earlier, one that opens after a row's
   await field.click();
   const list = page.getByRole("listbox");
   // Its type on the right (its root here: it was opened without one); when it opens, in its tooltip.
-  const coding = list.getByRole("option", { name: "Coding-Services" });
+  const coding = list.getByRole("option", { name: "Coding Services" });
   await expect(coding).toContainText("Income");
   await expect(coding).not.toContainText("Opens");
   await expect(coding.locator("xpath=..")).toHaveAttribute("title", `Opens ${shortDate(opened)}`);
-  await expect(list.getByRole("option", { name: "Coding-Services" })).toBeDisabled();
+  await expect(list.getByRole("option", { name: "Coding Services" })).toBeDisabled();
   await expect(list.getByRole("option", { name: "Office" })).toBeEnabled();
   await page.keyboard.press("Escape");
   await expect(field).toHaveValue("");
 
   await rows.nth(1).getByRole("button", { name: /^Post / }).click();
-  await expect(page.getByText(`Coding-Services opens on ${shortDate(opened)}, after this transaction (${shortDate(waiting[1].date)}).`)).toBeVisible();
+  await expect(page.getByText(`Coding Services opens on ${shortDate(opened)}, after this transaction (${shortDate(waiting[1].date)}).`)).toBeVisible();
   await expect(inbox.getByRole("tab", { name: `Pending (${count})` })).toBeVisible();
 });
 
@@ -187,12 +187,12 @@ test("an account that opens after a row's date is opened earlier from a dialog: 
   // An open category, but the bank side opens after the row: Post asks first; Cancel posts nothing.
   await chooseCategory(page, rows.first().getByLabel(/^Category, /), "Office");
   await rows.first().getByRole("button", { name: /^Post / }).click();
-  const dialog = page.getByRole("dialog", { name: "Open Late-Checking earlier?" });
-  await expect(dialog).toContainText(`Late-Checking opens on ${shortDate(opened)}, after this transaction (${shortDate(waiting[0].date)}).`);
+  const dialog = page.getByRole("dialog", { name: "Open Late Checking earlier?" });
+  await expect(dialog).toContainText(`Late Checking opens on ${shortDate(opened)}, after this transaction (${shortDate(waiting[0].date)}).`);
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(inbox.getByRole("tab", { name: `Pending (${count})` })).toBeVisible();
   await rows.first().getByRole("button", { name: /^Post / }).click();
-  await page.getByRole("dialog", { name: "Open Late-Checking earlier?" }).getByRole("button", { name: `Open from ${shortDate(waiting[0].date)}` }).click();
+  await page.getByRole("dialog", { name: "Open Late Checking earlier?" }).getByRole("button", { name: `Open from ${shortDate(waiting[0].date)}` }).click();
   await expect(page.getByText("Transaction posted")).toBeVisible();
   expect(await openedOn(company.writer, "Assets:Bank:Late-Checking")).toBe(waiting[0].date);
 
@@ -200,13 +200,13 @@ test("an account that opens after a row's date is opened earlier from a dialog: 
   const field = rows.first().getByLabel(/^Category, /);
   await field.click();
   // Chosen like any other, its type on the right; the dialog says when it opens.
-  await expect(page.getByRole("listbox").getByRole("option", { name: "Coding-Services" })).toContainText("Income");
-  await expect(page.getByRole("listbox").getByRole("option", { name: "Coding-Services" })).not.toContainText("Opens");
-  await page.getByRole("listbox").getByRole("option", { name: "Coding-Services" }).click();
-  const category = page.getByRole("dialog", { name: "Open Coding-Services earlier?" });
-  await expect(category).toContainText(`Coding-Services opens on ${shortDate(opened)}, after this transaction (${shortDate(waiting[1].date)}).`);
+  await expect(page.getByRole("listbox").getByRole("option", { name: "Coding Services" })).toContainText("Income");
+  await expect(page.getByRole("listbox").getByRole("option", { name: "Coding Services" })).not.toContainText("Opens");
+  await page.getByRole("listbox").getByRole("option", { name: "Coding Services" }).click();
+  const category = page.getByRole("dialog", { name: "Open Coding Services earlier?" });
+  await expect(category).toContainText(`Coding Services opens on ${shortDate(opened)}, after this transaction (${shortDate(waiting[1].date)}).`);
   await category.getByRole("button", { name: `Open from ${shortDate(waiting[1].date)}` }).click();
-  await expect(field).toHaveValue("Coding-Services");
+  await expect(field).toHaveValue("Coding Services");
   await expect.poll(() => openedOn(company.writer, "Income:Coding-Services")).toBe(waiting[1].date);
   await rows.first().getByRole("button", { name: /^Post / }).click();
   await expect(inbox.getByRole("tab", { name: `Pending (${count - 2})` })).toBeVisible();
@@ -227,9 +227,9 @@ test("a row's + Add new opens New account with the name typed, as Expenses for m
   await expect(panel.getByLabel("Account name*")).toHaveValue("Coffee Runs");
   await expect(panel.getByLabel("Account type*", { exact: true })).toHaveValue("Expenses");
   await panel.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Coffee-Runs created")).toBeVisible();
+  await expect(page.getByText("Coffee Runs created")).toBeVisible();
   await expect(panel).toHaveCount(0);
-  await expect(field).toHaveValue("Coffee-Runs");
+  await expect(field).toHaveValue("Coffee Runs");
   await spentRow.getByRole("button", { name: /^Post / }).click();
   await expect(page.getByText("Transaction posted")).toBeVisible();
   await expect(inbox.getByRole("tab", { name: `Pending (${count - 1})` })).toBeVisible();
@@ -271,8 +271,8 @@ test("a row can be booked to any account but the bank's own: a new Equity accoun
   await panel.getByRole("option", { name: "Equity", exact: true }).click();
   await expect(panel.getByLabel("As of")).toHaveValue(waiting[0].date);
   await panel.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Shareholder-contribution created")).toBeVisible();
-  await expect(field).toHaveValue("Shareholder-contribution");
+  await expect(page.getByText("Shareholder contribution created")).toBeVisible();
+  await expect(field).toHaveValue("Shareholder contribution");
   await rows.first().getByRole("button", { name: /^Post / }).click();
   await expect(page.getByText("Transaction posted")).toBeVisible();
 
@@ -280,15 +280,15 @@ test("a row can be booked to any account but the bank's own: a new Equity accoun
   const next = rows.first().getByLabel(/^Category, /);
   await next.click();
   // The account made in the panel shows the type it was given there; Visa, opened without one, its root.
-  await expect(page.getByRole("listbox").getByRole("option", { name: /^Shareholder-contribution/ })).toContainText("Equity");
+  await expect(page.getByRole("listbox").getByRole("option", { name: /^Shareholder contribution/ })).toContainText("Equity");
   await expect(page.getByRole("listbox").getByRole("option", { name: /^Card › Visa/ })).toContainText("Liabilities");
   await expect(page.getByRole("listbox").getByRole("option", { name: /^Card › Amex/ })).toContainText("Credit Card");
   await next.fill("Owner");
-  await page.getByRole("listbox").getByRole("option", { name: /^Owner-Draws/ }).click();
-  const dialog = page.getByRole("dialog", { name: "Open Owner-Draws earlier?" });
-  await expect(dialog).toContainText(`Owner-Draws opens on ${shortDate(late)}, after this transaction (${shortDate(waiting[1].date)}).`);
+  await page.getByRole("listbox").getByRole("option", { name: /^Owner Draws/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Open Owner Draws earlier?" });
+  await expect(dialog).toContainText(`Owner Draws opens on ${shortDate(late)}, after this transaction (${shortDate(waiting[1].date)}).`);
   await dialog.getByRole("button", { name: /^Open from / }).click();
-  await expect(next).toHaveValue("Owner-Draws");
+  await expect(next).toHaveValue("Owner Draws");
   await rows.first().getByRole("button", { name: /^Post / }).click();
   await expect(inbox.getByRole("tab", { name: `Pending (${count - 2})` })).toBeVisible();
 });

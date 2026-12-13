@@ -8,7 +8,7 @@ import { InputField } from "@/components/ui/input-field";
 import { isCurrencyCode } from "@/lib/accounts/account-names";
 import { BALANCE_SHEET_ROOTS } from "@/lib/accounts/account-type-keys";
 import { formatShortDate, todayIsoDate } from "@/lib/reports/dates";
-import { accountTitle } from "@/lib/transactions/transaction-rows";
+import { shownPath, type AccountNames } from "@/lib/accounts/account-display";
 
 export type CurrencyPick = { currencies: string[]; any: boolean };
 
@@ -83,8 +83,8 @@ export function CurrencyChoice({ known, pick, error, onChange }: { known: readon
  * QuickBooks' preview: the statement the account lands on, its root's
  * open accounts, and the new one in place, marked.
  */
-export function AccountPreview({ root, openNames, newName }: { root: string; openNames: readonly string[]; newName: string }) {
-  const names = [...new Set([...openNames.filter((name) => name.startsWith(`${root}:`)), ...(newName ? [newName] : [])])].sort((first, second) => first.localeCompare(second));
+export function AccountPreview({ root, openNames, newName, names }: { root: string; openNames: readonly string[]; newName: string; names: AccountNames }) {
+  const listed = [...new Set([...openNames.filter((name) => name.startsWith(`${root}:`)), ...(newName ? [newName] : [])])].sort((first, second) => first.localeCompare(second));
   return (
     <section aria-label="New account preview" className="border-t border-[var(--color-divider-tertiary)] pt-5">
       <div className="flex items-center justify-between">
@@ -93,15 +93,15 @@ export function AccountPreview({ root, openNames, newName }: { root: string; ope
       </div>
       <p className="mt-0.5 text-xs text-[var(--color-icon-secondary)]">{`Active accounts as of ${formatShortDate(todayIsoDate())}`}</p>
       <ul className="mt-3 space-y-2 border-t border-[var(--color-divider-tertiary)] pt-3">
-        {names.length === 0 ? <li className="pl-4 text-sm text-[var(--color-icon-secondary)]">No accounts of this type yet.</li> : null}
-        {names.map((name) =>
+        {listed.length === 0 ? <li className="pl-4 text-sm text-[var(--color-icon-secondary)]">No accounts of this type yet.</li> : null}
+        {listed.map((name) =>
           name === newName ? (
             <li key={name} className="rounded-md border border-[var(--color-link-action)] bg-[var(--color-action-passive-subtle-hover)] px-3 py-2 text-sm font-semibold text-[var(--color-link-action)]">
-              {accountTitle(name)}
+              {shownPath(names, name)}
             </li>
           ) : (
             <li key={name} className="pl-4 text-sm text-[var(--color-text-primary)]">
-              {accountTitle(name)}
+              {shownPath(names, name)}
             </li>
           )
         )}

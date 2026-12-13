@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { NO_NAMES } from "@/lib/accounts/account-display";
 import { addToChart, chartCurrency, chartName, chartProblems, chartRows, ledgerKind, openingDay, transactionsFromChoices, type ChartRow } from "@/lib/banking/bank-to-chart";
 import type { BankAccount } from "@/lib/banking/banks";
 
@@ -56,12 +57,16 @@ describe("the list's rows and names", () => {
 
   test("the New account form's words for a name that can't be used; an unticked row isn't checked", () => {
     const row = (account: BankAccount, typed: string, ticked = true): ChartRow => ({ account, ticked, typed });
-    const problems = chartProblems([row(checking, ""), row(saving, "!!"), row(card, "Visa"), row(business, "Visa"), row(market, "", false)], new Set());
+    const problems = chartProblems([row(checking, ""), row(saving, "!!"), row(card, "Visa"), row(business, "Visa"), row(market, "", false)], new Set(), NO_NAMES);
     expect(problems).toEqual({
       checking: "Enter the account's name.",
       saving: "Use letters or digits in the name.",
-      business: "There's already an account named Liabilities:Visa."
+      business: "There's already an account named Visa under Liabilities."
     });
+    // A name kept as typed counts, and so does one in the books that only the spelling sets apart.
+    const typed = new Map([["Liabilities:Business-Card", "Visa"]]);
+    expect(chartProblems([row(card, "visa")], new Set(["Liabilities:Business-Card"]), typed)).toEqual({ card: "There's already an account named visa under Liabilities." });
+    expect(chartProblems([row(card, "Visa!")], new Set(["Liabilities:Visa"]), NO_NAMES)).toEqual({ card: "There's already an account in the books as Liabilities:Visa." });
   });
 });
 
@@ -101,6 +106,7 @@ describe("addToChart", () => {
     ]);
     const metadata = asked[0].metadata as { key: string; value: string }[];
     expect(metadata.filter((entry) => entry.key !== "ui-id")).toEqual([
+      { key: "ui-name", value: "Plaid Checking" },
       { key: "ui-type", value: "bank" },
       { key: "ui-detail-type", value: "Checking" }
     ]);

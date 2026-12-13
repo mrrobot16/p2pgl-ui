@@ -39,7 +39,7 @@ test("every entry in the range, newest first, with its accounts and amount", asy
     ["03/10/2026", "", "Client", "Advice", "Assets › Bank › Checking\nIncome › Services › Consulting", "$300.00"],
     ["02/04/2026", "", "Shop", "Paper", "Expenses › Office › Supplies\nLiabilities › Card", "$40.25"],
     ["02/03/2026", "", "Customer", "Sale", "Assets › Bank\nIncome › Sales", "$250.50"],
-    ["01/02/2026", "", "Owner", "Opening balance", "Assets › Bank › Checking\nEquity › Opening-Balances", "$1,000.00"]
+    ["01/02/2026", "", "Owner", "Opening balance", "Assets › Bank › Checking\nEquity › Opening Balances", "$1,000.00"]
   ]);
   await expect(page.getByRole("navigation", { name: "Pages" })).toContainText("1 - 5 of 5");
 });

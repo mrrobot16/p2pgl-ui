@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { NO_NAMES } from "@/lib/accounts/account-display";
 import { entryAmount, filterEntries, listPage, pageOf, type TransactionEntry } from "@/lib/transactions/transaction-rows";
 
 const amount = (number: string, currency = "USD") => ({ number, currency });
@@ -29,12 +30,15 @@ describe("the list's rows", () => {
     expect(entryAmount(split)).toEqual([amount("120.5"), amount("1", "EUR")]);
   });
 
-  test("the text filter looks in the number, the payee, the description and the accounts, any case", () => {
-    expect(filterEntries([rent, split], "je-7").map((row) => row.txid)).toEqual(["rent"]);
-    expect(filterEntries([rent, split], "LANDLORD").map((row) => row.txid)).toEqual(["rent"]);
-    expect(filterEntries([rent, split], "march").map((row) => row.txid)).toEqual(["rent"]);
-    expect(filterEntries([rent, split], "meals").map((row) => row.txid)).toEqual(["split"]);
-    expect(filterEntries([rent, split], " ")).toHaveLength(2);
+  test("the text filter looks in the number, the payee, the description and the accounts by either name, any case", () => {
+    expect(filterEntries([rent, split], "je-7", NO_NAMES).map((row) => row.txid)).toEqual(["rent"]);
+    expect(filterEntries([rent, split], "LANDLORD", NO_NAMES).map((row) => row.txid)).toEqual(["rent"]);
+    expect(filterEntries([rent, split], "march", NO_NAMES).map((row) => row.txid)).toEqual(["rent"]);
+    expect(filterEntries([rent, split], "meals", NO_NAMES).map((row) => row.txid)).toEqual(["split"]);
+    expect(filterEntries([rent, split], " ", NO_NAMES)).toHaveLength(2);
+    const typed = new Map([["Expenses:Office:Rent", "Office Rent"]]);
+    expect(filterEntries([rent, split], "office rent", typed).map((row) => row.txid)).toEqual(["rent"]);
+    expect(filterEntries([rent, split], "expenses:office:rent", typed).map((row) => row.txid)).toEqual(["rent"]);
   });
 });
 

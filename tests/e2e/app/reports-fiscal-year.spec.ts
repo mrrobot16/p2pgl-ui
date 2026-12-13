@@ -85,8 +85,8 @@ test("the trial balance names each figure's currency, one line each, and totals 
   await seedCompanies(page, [company]);
   const table = await openReport(page, "/app/reports/trial-balance?asOf=2026-12-31");
   expect(await rowCells(table, "Bank")).toEqual(["Bank", "$1,150.00", ""]);
-  expect(await rowCells(table, "Euro-Bank")).toEqual(["Euro-Bank", "€50.00", ""]);
-  expect(await rowCells(table, "Opening-Balances")).toEqual(["Opening-Balances", "", "$1,000.00 | €50.00"]);
+  expect(await rowCells(table, "Euro Bank")).toEqual(["Euro Bank", "€50.00", ""]);
+  expect(await rowCells(table, "Opening Balances")).toEqual(["Opening Balances", "", "$1,000.00 | €50.00"]);
   expect(await rowCells(table, "Total for Assets")).toEqual(["Total for Assets", "$1,150.00 | €50.00", "0.00"]);
   expect(await rowCells(table, "Total")).toEqual(["Total", "$1,220.00 | €50.00", "$1,220.00 | €50.00"]);
 });
@@ -146,5 +146,5 @@ test("Compare to: Change ($) and Change (%) after the two columns, from one requ
   // $1,060 at the end of 2025, $1,150 at the end of 2026: $90, 8.5%.
   expect(await rowCells(table, "Bank")).toEqual(["Bank", "$1,150.00", "$1,060.00", "$90.00", "8.5%"]);
   // Euros only in 2026: against nothing, 100%.
-  expect(await rowCells(table, "Euro-Bank")).toEqual(["Euro-Bank", "€50.00", "", "€50.00", "100.0%"]);
+  expect(await rowCells(table, "Euro Bank")).toEqual(["Euro Bank", "€50.00", "", "€50.00", "100.0%"]);
 });

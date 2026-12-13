@@ -95,7 +95,7 @@ test("Run report, then back, with the filters hiding it and its parent collapsed
 
 test("Edit saved, and an account just created, here or from another screen's + Add new", async ({ page }) => {
   const table = await openChart(page);
-  await table.getByRole("button", { name: "Actions, Cost-38" }).click();
+  await table.getByRole("button", { name: "Actions, Cost 38" }).click();
   await page.getByRole("menuitem", { name: "Edit" }).click();
   const edit = page.getByRole("dialog", { name: "Edit account" });
   await edit.getByLabel("Description").fill("Jumped to");
@@ -129,7 +129,7 @@ test("Edit saved, and an account just created, here or from another screen's + A
   await type.fill("Expenses");
   await added.getByRole("option", { name: "Expenses", exact: true }).click();
   await added.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Zebra-Costs created")).toBeVisible();
+  await expect(page.getByText("Zebra Costs created")).toBeVisible();
   await page.goto("/app/chart-of-accounts");
   await expect(page.getByRole("table").getByText("Loading…")).toHaveCount(0);
   await jump(page);
@@ -141,13 +141,13 @@ test("made inactive since: it isn't in the chart anymore", async ({ page }) => {
   await open("Expenses:Short-Lived", "expenses");
   await page.reload();
   await expect(table.getByText("Loading…")).toHaveCount(0);
-  await table.getByRole("link", { name: "Run report, Short-Lived" }).click();
+  await table.getByRole("link", { name: "Run report, Short Lived" }).click();
   await page.goto("/app/chart-of-accounts");
   await expect(table.getByText("Loading…")).toHaveCount(0);
-  await table.getByRole("button", { name: "Actions, Short-Lived" }).click();
+  await table.getByRole("button", { name: "Actions, Short Lived" }).click();
   await page.getByRole("menuitem", { name: "Make inactive" }).click();
-  await page.getByRole("dialog", { name: "Make Short-Lived inactive?" }).getByRole("button", { name: "Make inactive" }).click();
-  await expect(page.getByText("Short-Lived is inactive")).toBeVisible();
+  await page.getByRole("dialog", { name: "Make Short Lived inactive?" }).getByRole("button", { name: "Make inactive" }).click();
+  await expect(page.getByText("Short Lived is inactive")).toBeVisible();
   await jump(page);
   await expect(page.getByText("That account isn't in the chart anymore.")).toBeVisible();
 });

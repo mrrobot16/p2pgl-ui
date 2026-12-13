@@ -15,6 +15,7 @@ import { formatAmount } from "@/lib/money/format-amount";
 import { formatShortDate } from "@/lib/reports/dates";
 import { assertionsLine, quarantineLine, statusWord, structureLine, truncatedLine, unreadableLine } from "@/lib/node-status/status";
 import { accountTitle } from "@/lib/transactions/transaction-rows";
+import { accountNames } from "@/lib/accounts/account-display";
 
 const SECTION_HEADING = "mb-3 text-lg font-semibold text-[var(--color-text-global)]";
 const HEADER_CELL = "relative h-10 overflow-hidden text-ellipsis whitespace-nowrap px-3 text-left text-sm font-semibold text-[var(--color-text-global)]";
@@ -43,6 +44,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 function BooksCheck() {
   const answer = useLedgerQuery(VerifyBooksDocument, {});
   const check = answer.data?.verify ?? null;
+  const names = accountNames(answer.data?.accounts ?? []);
   // Each heading's right edge resizes its column; Account takes what's left.
   const columns = useColumnResize("balance-assertions", 4, 0);
   return (
@@ -102,7 +104,7 @@ function BooksCheck() {
                 <tbody>
                   {check.balanceAssertions.failures.map((failure, index) => (
                     <tr key={index} className="border-t border-[var(--color-table-divider)]">
-                      <td className={CELL}>{accountTitle(failure.account)}</td>
+                      <td className={CELL}>{accountTitle(failure.account, names)}</td>
                       <td className={CELL}>{formatShortDate(failure.date)}</td>
                       <td className={`${CELL} text-right tabular-nums`}>{formatAmount({ number: failure.expected, currency: failure.currency })}</td>
                       <td className={`${CELL} text-right tabular-nums`}>

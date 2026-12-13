@@ -10,6 +10,7 @@ import type { BankCard } from "@/lib/banking/banks";
 import { countText } from "@/lib/banking/inbox";
 import { formatAmount } from "@/lib/money/format-amount";
 import { formatShortDate, isoDateOf } from "@/lib/reports/dates";
+import { nameMatches, shownName, type AccountNames } from "@/lib/accounts/account-display";
 import { accountTitle } from "@/lib/transactions/transaction-rows";
 
 /** Cards in the first row; the rest wait behind *Show all N accounts* (the old app's). */
@@ -22,11 +23,6 @@ function AccountIcon({ card, size }: { card: BankCard; size: "sm" | "lg" }) {
       <Icon className={size === "lg" ? "h-5 w-5" : "h-4 w-4"} aria-hidden="true" />
     </span>
   );
-}
-
-/** A ledger account's last part, the name a card shows (the whole name in its title). */
-function shortName(ledgerAccount: string): string {
-  return ledgerAccount.split(":").at(-1) ?? ledgerAccount;
 }
 
 function postedText(card: BankCard): string {
@@ -69,6 +65,8 @@ type AccountCardsProperties = {
   /** Opens Plaid Link to log in to the card's bank again. */
   /** None for a key that may not log in to a bank: the notice without its button. */
   onLogIn?: (card: BankCard) => void;
+  /** The names accounts show (docs/parity/chart-of-accounts.md, *Names shown*): a card shows its account's own, the Beancount name in its title. */
+  names: AccountNames;
 };
 
 /**
@@ -77,7 +75,7 @@ type AccountCardsProperties = {
  * three to a row, the selected one in green. A bank that needs its
  * owner to log in again says so on its cards.
  */
-export function AccountCards({ cards, counts, selected, onSelect, onEdit, onLogIn }: AccountCardsProperties) {
+export function AccountCards({ cards, counts, selected, onSelect, onEdit, onLogIn, names }: AccountCardsProperties) {
   const countOf = (card: BankCard) => counts?.get(`${card.itemId}:${card.accountId}`) ?? 0;
   const [menuOpen, setMenuOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -87,7 +85,7 @@ export function AccountCards({ cards, counts, selected, onSelect, onEdit, onLogI
   useDismiss(menu, menuOpen, () => setMenuOpen(false));
 
   const wanted = search.trim().toLowerCase();
-  const matching = cards.filter((card) => wanted === "" || card.ledgerAccount.toLowerCase().includes(wanted) || card.accountLabel.toLowerCase().includes(wanted));
+  const matching = cards.filter((card) => nameMatches(names, card.ledgerAccount, wanted) || card.accountLabel.toLowerCase().includes(wanted));
   const firstRow = cards.slice(0, CARDS_COLLAPSED_COUNT);
   const shown = expanded ? cards : firstRow.some((card) => card === selected) ? firstRow : [...firstRow.slice(0, CARDS_COLLAPSED_COUNT - 1), selected];
 
@@ -109,7 +107,7 @@ export function AccountCards({ cards, counts, selected, onSelect, onEdit, onLogI
             className="flex items-center gap-2.5 rounded-lg px-1 text-xl font-semibold leading-[30px] text-[var(--color-text-global)] hover:bg-[var(--color-action-passive-subtle-hover)]"
           >
             <AccountIcon card={selected} size="sm" />
-            <span title={selected.ledgerAccount}>{shortName(selected.ledgerAccount)}</span>
+            <span title={selected.ledgerAccount}>{shownName(names, selected.ledgerAccount)}</span>
             {menuOpen ? <ChevronUp className="h-4 w-4 text-[var(--color-icon-secondary)]" aria-hidden="true" /> : <ChevronDown className="h-4 w-4 text-[var(--color-icon-secondary)]" aria-hidden="true" />}
           </button>
           {menuOpen ? (
@@ -147,7 +145,7 @@ export function AccountCards({ cards, counts, selected, onSelect, onEdit, onLogI
                       >
                         <AccountIcon card={card} size="lg" />
                         <span className="min-w-0 flex-1 text-sm text-[var(--color-text-global)]">
-                          <span className="block truncate font-semibold">{accountTitle(card.ledgerAccount)}</span>
+                          <span className="block truncate font-semibold">{accountTitle(card.ledgerAccount, names)}</span>
                           <span className="mt-0.5 block truncate text-[var(--color-text-primary)]">{`${card.bankName} · ${card.accountLabel}`}</span>
                           {counts ? <span className="mt-0.5 block">{`${countText(countOf(card))} ${countOf(card) === 1 ? "Transaction" : "Transactions"}`}</span> : null}
                         </span>
@@ -175,13 +173,13 @@ export function AccountCards({ cards, counts, selected, onSelect, onEdit, onLogI
             return (
               <li
                 key={`${card.itemId}:${card.accountId}`}
-                aria-label={accountTitle(card.ledgerAccount)}
+                aria-label={accountTitle(card.ledgerAccount, names)}
                 className={`rounded-lg bg-[var(--color-container-background-primary)] ${isSelected ? "border-2 border-[var(--color-ui-primary)]" : "border border-[var(--color-divider-tertiary)] hover:border-[var(--color-icon-secondary)]"}`}
               >
                 <button type="button" onClick={() => onSelect(card)} aria-pressed={isSelected} className="block w-full px-4 pb-1 pt-3 text-left">
                   <span className="flex items-center justify-between gap-3">
                     <span className="truncate text-sm leading-[21px] text-[var(--color-text-primary)]" title={card.ledgerAccount}>
-                      {shortName(card.ledgerAccount)}
+                      {shownName(names, card.ledgerAccount)}
                     </span>
                     {counts ? (
                       <span aria-label={`${countOf(card)} waiting`} className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-icon-secondary)] px-1.5 text-xs font-semibold text-white">
@@ -194,7 +192,7 @@ export function AccountCards({ cards, counts, selected, onSelect, onEdit, onLogI
                 <div className="flex items-center justify-between gap-3 px-4">
                   {card.bankBalance ? <BankBalance card={card} /> : <p className="text-sm leading-[21px] text-[var(--color-text-primary)]">{`Posted: ${postedText(card)}`}</p>}
                   {onEdit ? (
-                    <button type="button" onClick={() => onEdit(card)} aria-label={`Edit ${shortName(card.ledgerAccount)}`} className="text-[var(--color-icon-secondary)] hover:text-[var(--color-text-global)]">
+                    <button type="button" onClick={() => onEdit(card)} aria-label={`Edit ${shownName(names, card.ledgerAccount)}`} className="text-[var(--color-icon-secondary)] hover:text-[var(--color-text-global)]">
                       <Pencil className="h-4 w-4" aria-hidden="true" />
                     </button>
                   ) : null}

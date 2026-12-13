@@ -197,7 +197,7 @@ test("accounts that open after a split transaction are opened earlier from one d
   await chooseCategory(window, 2, "Office");
   await window.getByRole("button", { name: "Split and post" }).click();
   const dialog = page.getByRole("dialog", { name: "Open these accounts earlier?" });
-  await expect(dialog).toContainText(`Coding opens on ${shortDate(opened)}, after this transaction (${oldest}). Late-Checking opens on ${shortDate(opened)}, after it too.`);
+  await expect(dialog).toContainText(`Coding opens on ${shortDate(opened)}, after this transaction (${oldest}). Late Checking opens on ${shortDate(opened)}, after it too.`);
   // Cancel posts nothing and keeps the lines.
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(window.getByLabel("Amount, line 1")).toHaveValue("1");

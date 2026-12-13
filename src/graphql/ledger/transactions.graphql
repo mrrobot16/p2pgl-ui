@@ -44,12 +44,31 @@ query Transaction($txid: TxId!) {
 }
 
 # A page of the list, newest first in the order every node shares, with how
-# many entries the range holds (gl-node 0.7.0, docs/api-gaps.md item 13).
+# many entries the range holds (gl-node 0.7.0, docs/api-gaps.md item 13),
+# and the accounts' names as typed.
 query TransactionsPage($from: Date, $to: Date, $limit: Int!, $offset: Int!) {
   journalPage(from: $from, to: $to, newestFirst: true, limit: $limit, offset: $offset) {
     total
     entries {
       ...TransactionEntry
+    }
+  }
+  accounts {
+    name
+    metadata {
+      key
+      value
+    }
+  }
+}
+
+# The accounts' names as typed, beside the filter's pages of the range.
+query TransactionAccountNames {
+  accounts {
+    name
+    metadata {
+      key
+      value
     }
   }
 }

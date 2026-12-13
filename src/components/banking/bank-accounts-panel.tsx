@@ -13,11 +13,14 @@ import { addToChart, chartProblems, chartRows, openingDay, type ChartAccount, ty
 import { bankName } from "@/lib/banking/bank-balance";
 import { bankAccountKind, bankAccountLabel, draftsOf, mappingChanges, type ConnectedBank, type MappingDraft } from "@/lib/banking/banks";
 import { accountTitle } from "@/lib/transactions/transaction-rows";
+import { searchWords, type AccountNames } from "@/lib/accounts/account-display";
 
 type BankAccountsPanelProperties = {
   bank: ConnectedBank;
   /** The ledger accounts a bank account may import to. */
   targets: readonly string[];
+  /** The names the accounts show, as typed. */
+  names: AccountNames;
   onClose: () => void;
   /** Sends the changes; resolves with null when all went through, else what to say. */
   onSave: (drafts: Record<string, MappingDraft>) => Promise<string | null>;
@@ -45,7 +48,7 @@ type Adding = { rows: ChartRow[]; from: TransactionsFrom; customDate: string; tr
  * and the first date imported. *Save* sends what changed. *Add to chart
  * of accounts* opens the accounts not matched in one go, then chooses them.
  */
-export function BankAccountsPanel({ bank, targets, onClose, onSave, onAddAccount, chart }: BankAccountsPanelProperties) {
+export function BankAccountsPanel({ bank, targets, names, onClose, onSave, onAddAccount, chart }: BankAccountsPanelProperties) {
   const { toast } = useToast();
   const [drafts, setDrafts] = useState(() => draftsOf(bank));
   const [saving, setSaving] = useState(false);
@@ -53,12 +56,12 @@ export function BankAccountsPanel({ bank, targets, onClose, onSave, onAddAccount
   const [adding, setAdding] = useState<Adding | null>(null);
   // Accounts just opened are chosen before the screen's list of accounts has them.
   const chosen = Object.values(drafts).map((draft) => draft.ledgerAccount);
-  const options = [...new Set([...targets, ...chosen.filter((name) => name !== "")])].sort((first, second) => first.localeCompare(second)).map((name) => ({ value: name, label: accountTitle(name) }));
+  const options = [...new Set([...targets, ...chosen.filter((name) => name !== "")])].sort((first, second) => first.localeCompare(second)).map((name) => ({ value: name, label: accountTitle(name, names), keywords: searchWords(name) }));
   const unchanged = mappingChanges(bank, drafts).length === 0;
   const update = (accountId: string, patch: Partial<MappingDraft>) => setDrafts((current) => ({ ...current, [accountId]: { ...current[accountId], ...patch } }));
   const matched = new Set(bank.accounts.filter((account) => drafts[account.accountId].ledgerAccount !== "").map((account) => account.accountId));
   const taken = new Set(chart?.accounts.map((account) => account.name) ?? []);
-  const problems = adding ? chartProblems(adding.rows, taken) : {};
+  const problems = adding ? chartProblems(adding.rows, taken, names) : {};
   const day = adding ? openingDay(adding.from, adding.customDate) : null;
   const tickedCount = adding ? adding.rows.filter((row) => row.ticked).length : 0;
 

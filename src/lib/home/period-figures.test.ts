@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { changeFrom, periodFigures } from "@/lib/home/period-figures";
+import { NO_NAMES } from "@/lib/accounts/account-display";
 
 test("a change is in whole percents, of the compared figure's size", () => {
   expect(changeFrom("150", "100")).toEqual({ direction: "up", percent: "50%" });
@@ -36,7 +37,7 @@ describe("periodFigures", () => {
   };
 
   test("gl-node's net, exact sums, and the five largest top-level accounts with the rest as Other", () => {
-    const figures = periodFigures(statement, "USD");
+    const figures = periodFigures(statement, "USD", NO_NAMES);
     expect(figures.net).toBe("584.95");
     expect(figures.sums?.income).toBe("1000.3");
     expect(figures.sums?.expenses).toBe("415.35");
@@ -51,11 +52,11 @@ describe("periodFigures", () => {
   });
 
   test("one currency at a time, with no Other when nothing is left", () => {
-    expect(periodFigures(statement, "EUR")).toEqual({ net: "61", sums: { income: "70", expenses: "9", slices: [{ key: "Expenses:Customs", label: "Customs", number: "9" }] }, empty: false });
-    expect(periodFigures(statement, "GBP").empty).toBe(true);
+    expect(periodFigures(statement, "EUR", NO_NAMES)).toEqual({ net: "61", sums: { income: "70", expenses: "9", slices: [{ key: "Expenses:Customs", label: "Customs", number: "9" }] }, empty: false });
+    expect(periodFigures(statement, "GBP", NO_NAMES).empty).toBe(true);
   });
 
   test("a rounded answer keeps only gl-node's own net", () => {
-    expect(periodFigures({ ...statement, exact: false }, "USD")).toEqual({ net: "584.95", sums: null, empty: false });
+    expect(periodFigures({ ...statement, exact: false }, "USD", NO_NAMES)).toEqual({ net: "584.95", sums: null, empty: false });
   });
 });

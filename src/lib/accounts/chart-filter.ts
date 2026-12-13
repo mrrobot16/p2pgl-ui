@@ -50,7 +50,8 @@ function matches(row: ChartRow, filter: ChartFilter): boolean {
 }
 
 /**
- * The rows whose account name holds `text` (any case) and which the type
+ * The rows whose account holds `text` in either name, the path shown or
+ * the Beancount name (any case), and which the type
  * filter takes, with the rows above them for where they sit; every row for
  * neither. Sums stay those of the whole chart.
  */
@@ -63,7 +64,7 @@ export function filterRows(rows: readonly ChartRow[], text: string, filter: Char
   for (const row of rows) {
     above.length = row.depth;
     above.push(row);
-    if (row.account !== null && row.name.toLowerCase().includes(wanted) && matches(row, filter)) above.forEach((each) => kept.add(each));
+    if (row.account !== null && (row.name.toLowerCase().includes(wanted) || row.path.toLowerCase().includes(wanted)) && matches(row, filter)) above.forEach((each) => kept.add(each));
   }
   return rows.filter((row) => kept.has(row));
 }

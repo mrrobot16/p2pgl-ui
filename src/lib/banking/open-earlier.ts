@@ -12,18 +12,18 @@ import type { InboxCategory } from "@/lib/banking/inbox-categories";
 export type LateAccount = { name: string; label: string; openedOn: IsoDate };
 
 /** The bank side of a booking: the ledger account the bank account imports to, and the day it opens. */
-export type BankSide = { name: string; openedOn: IsoDate };
+export type BankSide = { name: string; openedOn: IsoDate; /** The name it shows, as its card does. */ label: string };
 
 /**
  * The accounts a booking dated `date` needs open that open after it
  * (gl-node 0.8.0 needs both on the date): the category chosen, then the
- * ledger account the bank account imports to (named by its last part, as
- * its card is). Empty when both are open.
+ * ledger account the bank account imports to (by the name it shows, as
+ * its card does). Empty when both are open.
  */
 export function lateAccounts(date: IsoDate, category: InboxCategory | null, bankSide: BankSide | null): LateAccount[] {
   const late: LateAccount[] = [];
   if (category && category.openedOn > date) late.push({ name: category.value, label: category.label, openedOn: category.openedOn });
-  if (bankSide && bankSide.openedOn > date) late.push({ name: bankSide.name, label: bankSide.name.split(":").at(-1) ?? bankSide.name, openedOn: bankSide.openedOn });
+  if (bankSide && bankSide.openedOn > date) late.push({ name: bankSide.name, label: bankSide.label, openedOn: bankSide.openedOn });
   return late;
 }
 

@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
+import { NO_NAMES } from "@/lib/accounts/account-display";
 import { inactiveRefusal, openingDay, openNewAccount, OPENING_BALANCE_EQUITY, type LedgerAsk } from "@/lib/accounts/account-changes";
-import { accountDetails, detailChanges, newAccountMetadata } from "@/lib/accounts/account-details";
+import { accountDetails, detailChanges, newAccountMetadata, NO_DETAILS } from "@/lib/accounts/account-details";
 import { accountNameProblem, fullAccountName, isCurrencyCode, mostUsedCurrency, nameSegment } from "@/lib/accounts/account-names";
 import { accountType, typesUnder } from "@/lib/accounts/account-types";
 
@@ -20,9 +21,9 @@ describe("an account's name", () => {
     const taken = new Set(["Expenses:Office-Supplies"]);
     expect(accountNameProblem(" ", "", taken)).toBe("Enter the account's name.");
     expect(accountNameProblem("&&", fullAccountName("Expenses", "&&"), taken)).toBe("Use letters or digits in the name.");
-    expect(accountNameProblem("office supplies", "Expenses:Office-Supplies", taken)).toBe("There's already an account named Expenses:Office-Supplies.");
+    expect(accountNameProblem("office supplies", "Expenses:Office-Supplies", taken)).toBe("There's already an account in the books as Expenses:Office-Supplies.");
     // Only the case differs: taken all the same.
-    expect(accountNameProblem("office supplies", fullAccountName("Expenses", "office supplies"), taken)).toBe("There's already an account named Expenses:Office-Supplies.");
+    expect(accountNameProblem("office supplies", fullAccountName("Expenses", "office supplies"), taken)).toBe("There's already an account in the books as Expenses:Office-Supplies.");
     expect(accountNameProblem("Rent", "Expenses:Rent", taken)).toBeNull();
   });
 
@@ -43,19 +44,23 @@ describe("account types and details", () => {
   });
 
   test("kept in ui- metadata, read back, and only what changed is sent", () => {
-    const details = { type: "bank" as const, detailType: "Checking", description: " Main account ", cashFlow: null };
+    const details = { type: "bank" as const, detailType: "Checking", description: " Main account ", cashFlow: null, name: " Main & Co " };
     expect(newAccountMetadata("id-1", details)).toEqual([
       { key: "ui-id", value: "id-1" },
+      { key: "ui-name", value: "Main & Co" },
       { key: "ui-type", value: "bank" },
       { key: "ui-detail-type", value: "Checking" },
       { key: "ui-description", value: "Main account" }
     ]);
-    expect(accountDetails(newAccountMetadata("id-1", details))).toEqual({ ...details, description: "Main account" });
-    expect(detailChanges(accountDetails([]), { type: "bank", detailType: "Savings", description: "", cashFlow: null })).toEqual([
+    expect(accountDetails(newAccountMetadata("id-1", details))).toEqual({ ...details, description: "Main account", name: "Main & Co" });
+    expect(detailChanges(accountDetails([]), { type: "bank", detailType: "Savings", description: "", cashFlow: null, name: null })).toEqual([
       { key: "ui-type", value: "bank" },
       { key: "ui-detail-type", value: "Savings" }
     ]);
-    expect(detailChanges({ type: "bank", detailType: "Savings", description: "Old", cashFlow: null }, { type: "bank", detailType: "Savings", description: " ", cashFlow: null })).toEqual([{ key: "ui-description", value: "" }]);
+    expect(detailChanges({ type: "bank", detailType: "Savings", description: "Old", cashFlow: null, name: null }, { type: "bank", detailType: "Savings", description: " ", cashFlow: null, name: null })).toEqual([{ key: "ui-description", value: "" }]);
+    // A new name is sent; an emptied one never is: the account keeps the one it shows.
+    expect(detailChanges({ ...NO_DETAILS, name: "Petty Cash" }, { ...NO_DETAILS, name: " Till " })).toEqual([{ key: "ui-name", value: "Till" }]);
+    expect(detailChanges({ ...NO_DETAILS, name: "Petty Cash" }, { ...NO_DETAILS, name: " " })).toEqual([]);
   });
 });
 
@@ -73,7 +78,7 @@ const newAccount = (fullName: string, opening: string | null) => ({
   fullName,
   asOf: "2026-03-01",
   currencies: ["USD"],
-  details: { type: null, detailType: null, description: null, cashFlow: null },
+  details: NO_DETAILS,
   openingBalance: opening === null ? null : usd(opening)
 });
 
@@ -128,14 +133,14 @@ describe("openNewAccount", () => {
 
 describe("inactiveRefusal", () => {
   test("a balance sheet account holding money, shown as the chart shows it", () => {
-    expect(inactiveRefusal("Assets:Bank", [usd("1150.00")], [])).toBe("Bank still holds $1,150.00. Move it to another account first.");
-    expect(inactiveRefusal("Liabilities:Card", [usd("-40.25"), { number: "0", currency: "EUR" }], [])).toBe("Card still holds $40.25. Move it to another account first.");
+    expect(inactiveRefusal("Assets:Bank", [usd("1150.00")], [], NO_NAMES)).toBe("Bank still holds $1,150.00. Move it to another account first.");
+    expect(inactiveRefusal("Liabilities:Card", [usd("-40.25"), { number: "0", currency: "EUR" }], [], NO_NAMES)).toBe("Card still holds $40.25. Move it to another account first.");
   });
 
   test("one with open subaccounts; otherwise none (income and expenses don't hold money)", () => {
-    expect(inactiveRefusal("Assets:Bank", [], ["Assets:Bank:Main"])).toBe("Make its subaccounts inactive first.");
-    expect(inactiveRefusal("Expenses:Office", [usd("70")], ["Expenses:Office-Supplies"])).toBeNull();
-    expect(inactiveRefusal("Assets:Bank", [usd("0")], ["Assets:Banking"])).toBeNull();
+    expect(inactiveRefusal("Assets:Bank", [], ["Assets:Bank:Main"], NO_NAMES)).toBe("Make its subaccounts inactive first.");
+    expect(inactiveRefusal("Expenses:Office", [usd("70")], ["Expenses:Office-Supplies"], NO_NAMES)).toBeNull();
+    expect(inactiveRefusal("Assets:Bank", [usd("0")], ["Assets:Banking"], NO_NAMES)).toBeNull();
   });
 });
 

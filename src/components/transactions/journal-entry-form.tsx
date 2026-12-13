@@ -16,6 +16,7 @@ import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { AppendJournalEntryDocument, JournalEntryAccountsDocument, type AppendJournalEntryMutation, type TransactionInput } from "@/graphql/generated/ledger/journal-entry";
+import { accountNames, searchWords } from "@/lib/accounts/account-display";
 import { savedMessage } from "@/lib/accounts/account-messages";
 import { openEarlierQuestion } from "@/lib/banking/open-earlier";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
@@ -228,11 +229,12 @@ export function JournalEntryForm({ reversal = null, notice = null }: { reversal?
     window.open("/app/journal?copy=1", "_blank");
   }
 
+  const names = accountNames(accounts);
   const listedNames = openAccounts(accounts).map((account) => account.name);
-  const accountOptions = [...listedNames, ...added.filter((name) => !listedNames.includes(name))].map((name) => ({ value: name, label: accountTitle(name) }));
+  const accountOptions = [...listedNames, ...added.filter((name) => !listedNames.includes(name))].map((name) => ({ value: name, label: accountTitle(name, names), keywords: searchWords(name) }));
   const toolbar = (
     <>
-      <button type="button" onClick={() => downloadCsv(linesAsCsv(lines))} className={TOOLBAR_LINK}>
+      <button type="button" onClick={() => downloadCsv(linesAsCsv(lines, names))} className={TOOLBAR_LINK}>
         Export CSV
       </button>
       <button type="button" onClick={() => void pasteLines()} className={TOOLBAR_LINK}>
@@ -321,11 +323,11 @@ export function JournalEntryForm({ reversal = null, notice = null }: { reversal?
             }}
             describe={(problem) => connectionErrorMessage(problem, active?.nodeUrl ?? "")}
             onClose={() => setAdding(null)}
-            onSaved={(fullName) => {
+            onSaved={(fullName, _created, shown) => {
               setLines((current) => current.map((line) => (line.key === adding.lineKey ? { ...line, account: fullName } : line)));
               setAdded((current) => [...current, fullName]);
               setAdding(null);
-              toast({ variant: "success", title: savedMessage(fullName, true) });
+              toast({ variant: "success", title: savedMessage(shown, true) });
               accountsAnswer.retry();
             }}
           />

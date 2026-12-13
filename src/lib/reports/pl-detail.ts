@@ -1,5 +1,6 @@
 import type { PlDetailStatementFragment } from "@/graphql/generated/ledger/pl-detail";
 import { addAmounts, amountsAreZero, negateAmounts, type Amount, type Amounts } from "@/lib/money/amounts";
+import { searchWords, shownName, type AccountNames } from "@/lib/accounts/account-display";
 import type { AccountTypes } from "@/lib/accounts/account-type-lookup";
 import { scopedKey } from "@/lib/reports/account-tree";
 import { PROFIT_AND_LOSS_SECTIONS, profitAndLossTotals, sectionOfAccount, type ProfitAndLossSectionKey } from "@/lib/reports/profit-and-loss-sections";
@@ -55,7 +56,7 @@ function finish(account: MutableAccount): DetailAccount {
 }
 
 /** The account named `name` under the root's accounts, made along with the headings over it. */
-function place(level: Map<string, MutableAccount>, root: DetailRoot, name: string): MutableAccount {
+function place(level: Map<string, MutableAccount>, root: DetailRoot, name: string, names: AccountNames): MutableAccount {
   const [first, ...rest] = name.split(":");
   // An account named after its root itself (`Income`) sits at the top.
   const parts = first === root && rest.length > 0 ? rest : [name];
@@ -64,7 +65,7 @@ function place(level: Map<string, MutableAccount>, root: DetailRoot, name: strin
   let account: MutableAccount | null = null;
   for (const [depth, part] of parts.entries()) {
     path = path === "" ? part : `${path}:${part}`;
-    account = current.get(part) ?? { name: path, label: part, depth, own: null, lines: [], children: new Map() };
+    account = current.get(part) ?? { name: path, label: shownName(names, path), depth, own: null, lines: [], children: new Map() };
     current.set(part, account);
     current = account.children;
   }
@@ -72,14 +73,14 @@ function place(level: Map<string, MutableAccount>, root: DetailRoot, name: strin
   return account;
 }
 
-function nestAccounts(root: DetailRoot, figures: PlDetailStatementFragment["income"], lines: readonly DetailLine[]): Pick<DetailAccounts, "accounts" | "total"> {
+function nestAccounts(root: DetailRoot, figures: PlDetailStatementFragment["income"], lines: readonly DetailLine[], names: AccountNames): Pick<DetailAccounts, "accounts" | "total"> {
   const top = new Map<string, MutableAccount>();
   for (const figure of figures) {
     if (amountsAreZero(figure.balances)) continue;
-    place(top, root, figure.account).own = figure.balances.map((amount) => ({ number: amount.number, currency: amount.currency }));
+    place(top, root, figure.account, names).own = figure.balances.map((amount) => ({ number: amount.number, currency: amount.currency }));
   }
   for (const line of lines) {
-    const account = place(top, root, line.account);
+    const account = place(top, root, line.account, names);
     // An account whose lines come to nothing over the period isn't in the statement: its total is zero.
     account.own ??= [];
     account.lines.push(line);
@@ -94,15 +95,15 @@ function nestAccounts(root: DetailRoot, figures: PlDetailStatementFragment["inco
  * order (oldest first). An account with lines but no figure (they come to
  * nothing) is kept; one with neither is left out, as on the Profit and Loss.
  */
-export function plDetailReport(statement: PlDetailStatementFragment, lines: DetailLines, types: AccountTypes): PlDetailReport {
+export function plDetailReport(statement: PlDetailStatementFragment, lines: DetailLines, types: AccountTypes, names: AccountNames): PlDetailReport {
   const figures = { Income: statement.income, Expenses: statement.expenses };
   return {
     sections: PROFIT_AND_LOSS_SECTIONS.flatMap(({ key, label, root, sign, always }) => {
       const inSection = (entry: { account: string }) => sectionOfAccount(root, entry.account, types) === key;
-      const nested = nestAccounts(root, figures[root].filter(inSection), lines[root].filter(inSection));
+      const nested = nestAccounts(root, figures[root].filter(inSection), lines[root].filter(inSection), names);
       return always || nested.accounts.length > 0 ? [{ key, label, sign, ...nested }] : [];
     }),
-    roots: DETAIL_ROOTS.map((root) => ({ key: root, sign: SIGNS[root], ...nestAccounts(root, figures[root], lines[root]) })),
+    roots: DETAIL_ROOTS.map((root) => ({ key: root, sign: SIGNS[root], ...nestAccounts(root, figures[root], lines[root], names) })),
     net: statement.net.map((amount) => ({ number: amount.number, currency: amount.currency })),
     exact: statement.exact
   };
@@ -118,8 +119,8 @@ function walk(accounts: readonly DetailAccount[]): DetailAccount[] {
 }
 
 /** The *Account* filter's choices: every income and expense account the report shows, by root. */
-export function accountChoices(report: PlDetailReport): { value: string; label: string }[] {
-  return report.roots.flatMap((root) => walk(root.accounts)).map((account) => ({ value: account.name, label: accountTitle(account.name) }));
+export function accountChoices(report: PlDetailReport, names: AccountNames): { value: string; label: string; keywords: string[] }[] {
+  return report.roots.flatMap((root) => walk(root.accounts)).map((account) => ({ value: account.name, label: accountTitle(account.name, names), keywords: searchWords(account.name) }));
 }
 
 /** The account the filter names, with everything under it, and its root; null when the report doesn't show it. */

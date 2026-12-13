@@ -4,12 +4,7 @@
  * load the rest (the performance skill: little JavaScript).
  */
 
-/** An account's last part, as the chart and messages name it. */
-export function shortName(fullName: string): string {
-  return fullName.split(":").at(-1) ?? fullName;
-}
-
-/** The toast after the account panel saves. */
-export function savedMessage(fullName: string, created: boolean): string {
-  return created ? `${shortName(fullName)} created` : "Changes saved";
+/** The toast after the account panel saves: the new account by the name it shows. */
+export function savedMessage(shown: string, created: boolean): string {
+  return created ? `${shown} created` : "Changes saved";
 }

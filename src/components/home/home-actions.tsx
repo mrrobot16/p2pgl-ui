@@ -7,6 +7,7 @@ import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { useShownNavigation } from "@/lib/companies/use-key-holder";
 import { HOME_LABELS, type HomeActionKey } from "@/lib/home/home-settings";
 import { accountTitle } from "@/lib/transactions/transaction-rows";
+import type { AccountNames } from "@/lib/accounts/account-display";
 
 const NEW_ACCOUNT_ADDRESS = "/app/chart-of-accounts?new=account";
 
@@ -42,11 +43,13 @@ type HomeCreateActionsProperties = {
   actions: readonly HomeActionKey[];
   /** The accounts whose register takes the entry; null until they're read. */
   accountsFor: (action: "expense" | "deposit" | "check") => readonly string[] | null;
+  /** The names the accounts show, as typed. */
+  names: AccountNames;
   canAddAccount: boolean;
 };
 
 /** *Create actions*: an expense, a deposit or a check starts in a register, asking which when there are several. */
-export function HomeCreateActions({ actions, accountsFor, canAddAccount }: HomeCreateActionsProperties) {
+export function HomeCreateActions({ actions, accountsFor, names, canAddAccount }: HomeCreateActionsProperties) {
   const router = useRouter();
 
   function registerAction(action: "expense" | "deposit" | "check") {
@@ -62,7 +65,7 @@ export function HomeCreateActions({ actions, accountsFor, canAddAccount }: HomeC
     }
     // With no account to enter it in, the first step is making one.
     if (accounts.length === 0 && !canAddAccount) return null;
-    const items = accounts.length === 0 ? [{ label: "Add a bank account first", onSelect: () => router.push(NEW_ACCOUNT_ADDRESS) }] : accounts.map((account) => ({ label: accountTitle(account), onSelect: () => open(account) }));
+    const items = accounts.length === 0 ? [{ label: "Add a bank account first", onSelect: () => router.push(NEW_ACCOUNT_ADDRESS) }] : accounts.map((account) => ({ label: accountTitle(account, names), onSelect: () => open(account) }));
     return (
       <DropdownMenu
         align="left"

@@ -24,7 +24,8 @@ import { formatShortDate } from "@/lib/reports/dates";
 import { useAllows } from "@/lib/companies/use-key-holder";
 import { EARLIEST_DATE, LATEST_DATE, TRANSACTION_PERIOD_CHOICES, periodQuery, readPeriodFilter } from "@/lib/reports/report-period";
 import { entryReference } from "@/lib/transactions/entry-metadata";
-import { loadJournalRange, loadListPage, type JournalListPage, type JournalRange, type ListPageAsked } from "@/lib/transactions/journal-range";
+import { NO_NAMES, type AccountNames } from "@/lib/accounts/account-display";
+import { loadAccountNames, loadJournalRange, loadListPage, type JournalListPage, type JournalRange, type ListPageAsked } from "@/lib/transactions/journal-range";
 import { ROWS_PER_PAGE, accountTitle, entryAmount, filterEntries, listPage, needsReview, pageOf, type TransactionEntry } from "@/lib/transactions/transaction-rows";
 
 const PATH = "/app/transactions";
@@ -34,17 +35,19 @@ const HEADER_CELL = "relative h-12 overflow-hidden text-ellipsis whitespace-nowr
 const CELL = "px-[10px] py-2 align-top text-sm leading-[21px]";
 
 // Each load is asked with `null` while the other is the one in use, and then asks nothing.
-const loadRange: LedgerLoad<TransactionEntry[] | null> = async (send, asked) => {
+const loadRange: LedgerLoad<{ entries: TransactionEntry[]; names: AccountNames } | null> = async (send, asked) => {
   const range = JSON.parse(asked) as JournalRange | null;
-  return range === null ? null : loadJournalRange(send, range);
+  if (range === null) return null;
+  const [entries, names] = await Promise.all([loadJournalRange(send, range), loadAccountNames(send)]);
+  return { entries, names };
 };
 const loadPage: LedgerLoad<JournalListPage | null> = async (send, asked) => {
   const page = JSON.parse(asked) as ListPageAsked | null;
   return page === null ? null : loadListPage(send, page, ROWS_PER_PAGE);
 };
 
-function EntryRow({ entry, onOpen }: { entry: TransactionEntry; onOpen: () => void }) {
-  const accounts = entry.postings.map((posting) => accountTitle(posting.account));
+function EntryRow({ entry, names, onOpen }: { entry: TransactionEntry; names: AccountNames; onOpen: () => void }) {
+  const accounts = entry.postings.map((posting) => accountTitle(posting.account, names));
   const date = formatShortDate(entry.date);
   const reference = entryReference(entry.metadata);
   return (
@@ -155,8 +158,9 @@ function TransactionsContent() {
 
   let shown: readonly TransactionEntry[] = [];
   let page = listPage(0, 0);
+  const names = (filtering ? rangeLoad.data?.names : pageLoad.data?.names) ?? NO_NAMES;
   if (filtering && rangeLoad.data) {
-    const matches = pageOf(filterEntries(rangeLoad.data, text), pageIndex);
+    const matches = pageOf(filterEntries(rangeLoad.data.entries, text, names), pageIndex);
     shown = matches.rows;
     page = matches;
   } else if (!filtering && pageLoad.data) {
@@ -266,7 +270,7 @@ function TransactionsContent() {
                 </td>
               </tr>
             ) : (
-              shown.map((entry) => <EntryRow key={entry.txid} entry={entry} onOpen={() => replaceReportQuery(PATH, joinParameters(query, `txid=${encodeURIComponent(entry.txid)}`))} />)
+              shown.map((entry) => <EntryRow key={entry.txid} entry={entry} names={names} onOpen={() => replaceReportQuery(PATH, joinParameters(query, `txid=${encodeURIComponent(entry.txid)}`))} />)
             )}
           </tbody>
         </table>
@@ -274,7 +278,7 @@ function TransactionsContent() {
       {listed && shown.length > 0 ? <Pager label={page.label} pageIndex={page.pageIndex} pageCount={page.pageCount} onPage={showPage} /> : null}
 
       {openTxid !== null ? (
-        <TransactionDialog txid={openTxid} entry={openEntry} rangeLoaded={listed} nodeUrl={active?.nodeUrl ?? ""} onClose={() => replaceReportQuery(PATH, query)} />
+        <TransactionDialog txid={openTxid} entry={openEntry} rangeLoaded={listed} names={names} nodeUrl={active?.nodeUrl ?? ""} onClose={() => replaceReportQuery(PATH, query)} />
       ) : null}
     </>
   );

@@ -11,7 +11,7 @@ export type NodeStatusQuery = { health: { status: string, heads: number, peers: 
 export type VerifyBooksQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type VerifyBooksQuery = { verify: { ok: boolean, nodesChecked: number, errors: Array<string>, truncated: number, quarantined: Array<string>, quarantinedTotal: number, unparsableBlocks: number, balanceAssertions: { evaluated: number, passed: number, failed: number, ok: boolean, failures: Array<{ account: string, date: string, expected: string, actual: string, actualExact: boolean, currency: string }> } } };
+export type VerifyBooksQuery = { accounts: Array<{ name: string, metadata: Array<{ key: string, value: string }> }>, verify: { ok: boolean, nodesChecked: number, errors: Array<string>, truncated: number, quarantined: Array<string>, quarantinedTotal: number, unparsableBlocks: number, balanceAssertions: { evaluated: number, passed: number, failed: number, ok: boolean, failures: Array<{ account: string, date: string, expected: string, actual: string, actualExact: boolean, currency: string }> } } };
 
 export class TypedDocumentString<TResult, TVariables>
   extends String
@@ -47,6 +47,13 @@ export const NodeStatusDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<NodeStatusQuery, NodeStatusQueryVariables>;
 export const VerifyBooksDocument = new TypedDocumentString(`
     query VerifyBooks {
+  accounts {
+    name
+    metadata {
+      key
+      value
+    }
+  }
   verify {
     ok
     nodesChecked

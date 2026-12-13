@@ -13,8 +13,16 @@ query NodeStatus {
   }
 }
 
-# Check the books: hashes every record (half a request's cost), on a button.
+# Check the books: hashes every record (half a request's cost), on a button;
+# with the accounts' names as typed, for the failed balance checks.
 query VerifyBooks {
+  accounts {
+    name
+    metadata {
+      key
+      value
+    }
+  }
   verify {
     ok
     nodesChecked

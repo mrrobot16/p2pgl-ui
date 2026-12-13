@@ -4,6 +4,7 @@ import { describe, expect, test } from "bun:test";
 import { addAmounts } from "@/lib/money/amounts";
 import { formatLongDate, isIsoDate, todayIsoDate } from "@/lib/reports/dates";
 import { trialBalanceReport } from "@/lib/reports/trial-balance";
+import { NO_NAMES } from "@/lib/accounts/account-display";
 
 // gl-node's answer for a small company's books, one account holding euros too.
 const usd = (number: string) => ({ number, currency: "USD" });
@@ -25,7 +26,7 @@ const answer = {
 
 describe("trialBalanceReport", () => {
   test("sections in order, each with its debit and credit totals per currency", () => {
-    const report = trialBalanceReport(answer);
+    const report = trialBalanceReport(answer, NO_NAMES);
     expect(report.sections.map((section) => [section.root, section.total])).toEqual([
       ["Assets", [[usd("1250.5"), eur("80")], []]],
       ["Liabilities", [[], [usd("40.25")]]],
@@ -36,7 +37,7 @@ describe("trialBalanceReport", () => {
   });
 
   test("the sections add up to gl-node's own totals, currency by currency", () => {
-    const report = trialBalanceReport(answer);
+    const report = trialBalanceReport(answer, NO_NAMES);
     // Exact decimals, written the same way (`1290.75` and `1290.750` alike).
     const byCurrency = (amounts: { number: string; currency: string }[]) => Object.fromEntries(amounts.map((amount) => [amount.currency, new Big(amount.number).toFixed()]));
     expect(byCurrency(addAmounts(...report.sections.map((section) => section.total[0])))).toEqual(byCurrency(report.totalDebits));
@@ -44,14 +45,14 @@ describe("trialBalanceReport", () => {
   });
 
   test("names each figure's currency; an account's other side is empty", () => {
-    const report = trialBalanceReport(answer);
+    const report = trialBalanceReport(answer, NO_NAMES);
     expect(report.totalDebits).toEqual([eur("80"), usd("1290.75")]);
     expect(report.sections[0].nodes[0].own).toEqual([[usd("250.50")], []]);
   });
 
   test("shows the totals it adds up only when gl-node says the report is exact", () => {
-    expect(trialBalanceReport(answer).showAddedTotals).toBe(true);
-    expect(trialBalanceReport({ ...answer, exact: false }).showAddedTotals).toBe(false);
+    expect(trialBalanceReport(answer, NO_NAMES).showAddedTotals).toBe(true);
+    expect(trialBalanceReport({ ...answer, exact: false }, NO_NAMES).showAddedTotals).toBe(false);
   });
 });
 

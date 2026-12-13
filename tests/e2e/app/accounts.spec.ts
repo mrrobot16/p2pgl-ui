@@ -73,9 +73,9 @@ test("New account: its full name from what's typed, its type in metadata; an exp
   await expect(panel.getByLabel("USD")).toBeChecked();
   await panel.getByLabel("Description").fill("Paper and toner");
   await panel.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Office-Supplies created")).toBeVisible();
+  await expect(page.getByText("Office Supplies created")).toBeVisible();
 
-  await expect.poll(async () => (await row(table, "Office-Supplies").getByRole("cell").allInnerTexts()).slice(0, 4).map((text) => text.trim().replace(/\s+/g, " "))).toEqual(["Office-Supplies", "Expenses P&L", "Supplies & Materials", "USD"]);
+  await expect.poll(async () => (await row(table, "Office Supplies").getByRole("cell").allInnerTexts()).slice(0, 4).map((text) => text.trim().replace(/\s+/g, " "))).toEqual(["Office Supplies", "Expenses P&L", "Supplies & Materials", "USD"]);
   const opened = await nodeAccount(company, "Expenses:Office-Supplies");
   expect(opened?.openedOn).toBe("1970-01-01");
   expect(opened?.currencies).toEqual(["USD"]);
@@ -89,7 +89,7 @@ test("New account: its full name from what's typed, its type in metadata; an exp
   // The same name again is refused; so is one with no letters or digits.
   const again = await newAccount(page, { name: "office supplies", type: "Expenses" });
   await again.getByRole("button", { name: "Save" }).click();
-  await expect(again.getByText("There's already an account named Expenses:Office-Supplies.")).toBeVisible();
+  await expect(again.getByText("There's already an account named office supplies under Expenses.")).toBeVisible();
   await again.getByLabel("Account name*").fill("&&");
   await again.getByRole("button", { name: "Save" }).click();
   await expect(again.getByText("Use letters or digits in the name.")).toBeVisible();
@@ -103,7 +103,7 @@ test("an opening balance is booked against Opening Balance Equity; Any currency 
   await panel.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Main created")).toBeVisible();
   await expect(row(table, "Main").getByRole("cell").nth(4)).toHaveText("$1,250.00");
-  await expect(row(table, "Opening-Balances").getByRole("cell").nth(4)).toHaveText("$1,250.00");
+  await expect(row(table, "Opening Balances").getByRole("cell").nth(4)).toHaveText("$1,250.00");
   const entries = (await ask(company, '{ journal(account: "Assets:Main") { date narration } }')).journal as { date: string; narration: string }[];
   expect(entries).toEqual([{ date: "2026-01-01", narration: "Opening balance" }]);
 
@@ -127,7 +127,7 @@ test("an opening balance is booked against Opening Balance Equity; Any currency 
   expect((await nodeAccount(company, "Expenses:Anything"))?.currencies).toEqual([]);
 });
 
-test("Edit changes the detail type and description, within the type's root; the name can't change", async ({ page }) => {
+test("Edit changes the detail type and description, within the type's root; the name shown, never the one in the books", async ({ page }) => {
   const company = await createCompanyOnNode();
   await ask(company, 'mutation { openAccount(name: "Assets:Cash", date: "2026-01-01", currencies: ["USD"]) }');
   const table = await openChart(page, company);
@@ -136,8 +136,8 @@ test("Edit changes the detail type and description, within the type's root; the 
 
   await table.getByRole("button", { name: "Set type, Cash" }).click();
   const panel = page.getByRole("dialog", { name: "Edit account" });
-  await expect(panel.getByLabel("Account name")).toBeDisabled();
-  await expect(panel.getByText("An account's name can't be changed: every entry uses it.")).toBeVisible();
+  await expect(panel.getByLabel("Account name*")).toHaveValue("Cash");
+  await expect(panel.getByText("In the books as Assets:Cash. A new name shows on every screen; the books keep this one.")).toBeVisible();
   await panel.getByLabel("Account type*", { exact: true }).click();
   // Only Asset types: Cash is under Assets.
   await expect(panel.getByRole("option", { name: "Credit Card", exact: true })).toHaveCount(0);
@@ -171,27 +171,27 @@ test("Create subaccount, and Make inactive: refused while it holds money or has 
   await sub.getByLabel("Account name*").fill("Petty Cash");
   await expect(sub.getByText("Full name: Assets:Main:Petty-Cash")).toBeVisible();
   await sub.getByRole("button", { name: "Save" }).click();
-  await expect(row(table, "Petty-Cash")).toBeVisible();
-  expect((await row(table, "Petty-Cash").getByRole("cell").allInnerTexts())[1].trim().replace(/\s+/g, " ")).toBe("Bank BAL");
+  await expect(row(table, "Petty Cash")).toBeVisible();
+  expect((await row(table, "Petty Cash").getByRole("cell").allInnerTexts())[1].trim().replace(/\s+/g, " ")).toBe("Bank BAL");
 
   await table.getByRole("button", { name: "Actions, Main" }).click();
   await page.getByRole("menuitem", { name: "Make inactive" }).click();
   await expect(page.getByText("Main still holds $10.00. Move it to another account first.")).toBeVisible();
 
-  await table.getByRole("button", { name: "Actions, Petty-Cash" }).click();
+  await table.getByRole("button", { name: "Actions, Petty Cash" }).click();
   await page.getByRole("menuitem", { name: "Make inactive" }).click();
-  const confirm = page.getByRole("dialog", { name: "Make Petty-Cash inactive?" });
+  const confirm = page.getByRole("dialog", { name: "Make Petty Cash inactive?" });
   await expect(confirm).toContainText("It closes today and leaves the chart. Its entries stay in the books.");
   await confirm.getByRole("button", { name: "Make inactive" }).click();
-  await expect(page.getByText("Petty-Cash is inactive")).toBeVisible();
-  await expect(row(table, "Petty-Cash")).toHaveCount(0);
+  await expect(page.getByText("Petty Cash is inactive")).toBeVisible();
+  await expect(row(table, "Petty Cash")).toHaveCount(0);
   expect((await nodeAccount(company, "Assets:Main:Petty-Cash"))?.closedOn).not.toBeNull();
-  // A name once used is never used again, closed or not.
+  // A name once used is never used again under the same parent, closed or not.
   await table.getByRole("button", { name: "Actions, Main" }).click();
   await page.getByRole("menuitem", { name: "Create subaccount" }).click();
   await sub.getByLabel("Account name*").fill("Petty Cash");
   await sub.getByRole("button", { name: "Save" }).click();
-  await expect(sub.getByText("There's already an account named Assets:Main:Petty-Cash.")).toBeVisible();
+  await expect(sub.getByText("There's already an account named Petty Cash under Main.")).toBeVisible();
 });
 
 test("a read key sees the chart with its types and View register, but no New account and no row menu", async ({ page }) => {

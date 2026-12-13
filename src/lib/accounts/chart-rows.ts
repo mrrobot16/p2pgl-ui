@@ -1,4 +1,5 @@
 import type { ChartOfAccountsQuery } from "@/graphql/generated/ledger/chart-of-accounts";
+import { accountNames, shownName, shownPath } from "@/lib/accounts/account-display";
 import { accountDetails } from "@/lib/accounts/account-details";
 import { mostUsedCurrency } from "@/lib/accounts/account-names";
 import { BALANCE_SHEET_ROOTS, type AccountTypeKey } from "@/lib/accounts/account-type-keys";
@@ -63,8 +64,10 @@ export type ChartRow = {
   key: string;
   /** The full name so far (`Assets:Bank`). */
   name: string;
-  /** The last part, what the row shows. */
+  /** The name the row shows (docs/parity/chart-of-accounts.md, *Names shown*). */
   label: string;
+  /** The whole path as it shows (`Assets › Main › Petty Cash`), which the filter also matches. */
+  path: string;
   /** 0 for a row under no other. */
   depth: number;
   /** The type the row is listed under: the account's own, or its nearest parent's. */
@@ -132,6 +135,7 @@ export function chartRows({ accounts, balanceSheet, connectedBanks }: ChartOfAcc
   const balances = balancesByAccount(balanceSheet);
   const bankBalances = bankBalancesByAccount(connectedBanks);
   const types = accountTypes(accounts);
+  const names = accountNames(accounts);
   const detailTypes = new Map(accounts.map((account) => [account.name, accountDetails(account.metadata).detailType]));
   const fitting = (name: string) => ROOT_TYPES.get(rootOf(name)) ?? [];
   const ownType = (name: string) => fitting(name).find((type) => type === types.get(name)) ?? null;
@@ -155,7 +159,7 @@ export function chartRows({ accounts, balanceSheet, connectedBanks }: ChartOfAcc
     let node: Node | null = null;
     // The root has no row of its own.
     for (let index = 1; index < parts.length; index += 1) {
-      const found: Node = level.get(parts[index]) ?? { name: parts.slice(0, index + 1).join(":"), label: parts[index], account: null, children: new Map() };
+      const found: Node = level.get(parts[index]) ?? { name: parts.slice(0, index + 1).join(":"), label: shownName(names, parts.slice(0, index + 1).join(":")), account: null, children: new Map() };
       level.set(parts[index], found);
       level = found.children;
       node = found;
@@ -183,6 +187,7 @@ export function chartRows({ accounts, balanceSheet, connectedBanks }: ChartOfAcc
           key: `${group}/${node.name}`,
           name: node.name,
           label: node.label,
+          path: shownPath(names, node.name),
           depth,
           listedType: type,
           account: node.account,

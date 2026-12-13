@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { buildReportSections } from "@/lib/reports/account-tree";
 import { drillAccounts, drillEntries } from "@/lib/reports/drill-down";
+import { NO_NAMES } from "@/lib/accounts/account-display";
 
 const usd = (number: string) => ({ number, currency: "USD" });
 
@@ -13,7 +14,7 @@ describe("drillAccounts", () => {
         { account: "Expenses:Office:Supplies", columns: [[usd("40.25")], [usd("19.75")]] },
         { account: "Expenses:Travel:Hotels", columns: [[], [usd("120.00")]] }
       ],
-      2
+      2, NO_NAMES
     );
     expect(drillAccounts(expenses.nodes, 0)).toEqual([
       { name: "Expenses:Office", title: "Expenses › Office", total: [usd("5.00")] },

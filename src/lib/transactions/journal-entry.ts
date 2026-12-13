@@ -1,6 +1,7 @@
 import Big from "big.js";
 
 import type { JournalEntryAccountsQuery, TransactionInput } from "@/graphql/generated/ledger/journal-entry";
+import { accountNamedBy, accountNames, shownPath, type AccountNames } from "@/lib/accounts/account-display";
 import { entryReference, journalEntryMetadata, REFERENCE_MAXIMUM_LENGTH, reversalReference } from "@/lib/transactions/entry-metadata";
 import { formatAmount } from "@/lib/money/format-amount";
 import { formatShortDate, isIsoDate, isoDateOf, type IsoDate } from "@/lib/reports/dates";
@@ -184,26 +185,28 @@ function csvCell(value: string): string {
   return `"${value.replaceAll('"', '""')}"`;
 }
 
-/** *Export CSV*: the used lines as Account, Debits, Credits. */
-export function linesAsCsv(lines: readonly JournalLine[]): string {
-  const rows = [["Account", "Debits", "Credits"], ...lines.filter(isUsed).map((line) => [line.account, line.debit, line.credit])];
+/** *Export CSV*: the used lines as Account (the name shown, with its path), Debits, Credits. */
+export function linesAsCsv(lines: readonly JournalLine[], names: AccountNames): string {
+  const rows = [["Account", "Debits", "Credits"], ...lines.filter(isUsed).map((line) => [line.account === "" ? "" : shownPath(names, line.account), line.debit, line.credit])];
   return rows.map((row) => row.map(csvCell).join(",")).join("\n");
 }
 
 /**
  * *Paste Excel*: rows of Account, Debits, Credits (tab or comma
- * separated), accounts matched by name, any case (an unknown one is left
- * empty); a header row is skipped. The form keeps eight lines at least.
+ * separated), accounts matched by their name in the books or the one
+ * shown with its path, any case (an unknown one is left empty); a header
+ * row is skipped. The form keeps eight lines at least.
  */
 export function linesFromPaste(text: string, accounts: readonly FormAccount[]): JournalLine[] {
-  const byLowerName = new Map(accounts.map((account) => [account.name.toLowerCase(), account.name]));
+  const names = accountNames(accounts);
+  const known = accounts.map((account) => account.name);
   const rows = text
     .split(/\r?\n/)
     .filter((row) => row.trim() !== "")
     .map((row) => row.split(row.includes("\t") ? "\t" : ",").map((cell) => cell.trim().replace(/^"(.*)"$/, "$1")));
   const lines = rows
     .filter(([account = ""]) => account.toLowerCase() !== "account")
-    .map(([account = "", debit = "", credit = ""]) => ({ ...blankLine(), account: byLowerName.get(account.toLowerCase()) ?? "", debit: debit.replace(/[$,]/g, ""), credit: credit.replace(/[$,]/g, "") }));
+    .map(([account = "", debit = "", credit = ""]) => ({ ...blankLine(), account: accountNamedBy(names, known, account) ?? "", debit: debit.replace(/[$,]/g, ""), credit: credit.replace(/[$,]/g, "") }));
   while (lines.length < STARTING_LINE_COUNT) lines.push(blankLine());
   return lines;
 }

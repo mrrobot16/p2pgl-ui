@@ -16,6 +16,7 @@ import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { useAllows, useKeyHolder, useShownNavigation } from "@/lib/companies/use-key-holder";
 import { useLedgerQueries } from "@/lib/gl-node/use-ledger-query";
+import { accountNames } from "@/lib/accounts/account-display";
 import { accountsTaking, homeBankAccounts, type HomeAnswer } from "@/lib/home/home-banks";
 import { cashPeriods, comparedDates, comparisonWords, greeting, homeCurrencies, numberIn } from "@/lib/home/home-figures";
 import { readSettings, settingsStorageKey, type HomeActionKey, type HomeCardKey, type HomeItem, type HomePart, type HomePartKey, type HomeSettings } from "@/lib/home/home-settings";
@@ -149,6 +150,7 @@ export function HomeScreen() {
       statement: statement ?? null,
       comparedStatement: comparedStatement ?? null,
       currency,
+      names: accountNames(answer?.accounts ?? []),
       datesProblem,
       stale: main.loading && answer !== null && datesProblem === null,
       failure: mainFailure
@@ -187,6 +189,7 @@ export function HomeScreen() {
         <HomeCreateActions
           actions={items.map((item) => item.key as HomeActionKey)}
           accountsFor={(action) => (answer ? accountsTaking(action, answer) : null)}
+          names={accountNames(answer?.accounts ?? [])}
           canAddAccount={allows("openAccount")}
         />
         {/* With no card to say it, the failure that keeps the actions waiting is said here. */}

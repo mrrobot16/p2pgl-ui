@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { cashFlowReport, endsBeforeItStarts, netIncomeAddress } from "@/lib/reports/cash-flows";
 import { profitAndLossColumns, readStatementFilters } from "@/lib/reports/statement-columns";
+import { NO_NAMES } from "@/lib/accounts/account-display";
 
 const usd = (number: string) => ({ number, currency: "USD" });
 const euro = (number: string) => ({ number, currency: "EUR" });
@@ -24,7 +25,7 @@ const answer = {
 
 describe("cashFlowReport", () => {
   test("nests each section's accounts, adds up the adjustments, and keeps gl-node's own totals", () => {
-    const report = cashFlowReport([answer]);
+    const report = cashFlowReport([answer], NO_NAMES);
     expect(report.adjustments.nodes.map((node) => node.name)).toEqual(["Assets:Receivable", "Liabilities:Visa"]);
     expect(report.adjustments.total).toEqual([[usd("-500")]]);
     expect(report.operatingTotal).toEqual([[usd("4500.00")]]);
@@ -34,26 +35,26 @@ describe("cashFlowReport", () => {
 
   test("a period with nothing in it keeps its sections, and adds up", () => {
     const empty = { exact: true, netIncome: [], operating: [], operatingTotal: [], investing: [], investingTotal: [], financing: [], financingTotal: [], netChange: [], cashAtStart: [], cashAtEnd: [] };
-    const report = cashFlowReport([answer, empty]);
+    const report = cashFlowReport([answer, empty], NO_NAMES);
     expect(report.investing.nodes[0].own).toEqual([[usd("-2000.00")], []]);
     expect(report.addsUp).toBe(true);
-    expect(cashFlowReport([empty]).financing.nodes).toEqual([]);
+    expect(cashFlowReport([empty], NO_NAMES).financing.nodes).toEqual([]);
   });
 
   test("the sections are checked against the change in cash per column and per currency", () => {
     // $100 became €90: the dollars' difference is never set against the euros'.
     const converted = { ...answer, netChange: [usd("3400.00"), euro("90.00")] };
-    expect(cashFlowReport([converted]).addsUp).toBe(false);
-    expect(cashFlowReport([answer, converted]).addsUp).toBe(false);
-    expect(cashFlowReport([{ ...answer, netChange: [usd("3500.00"), euro("0.00")] }]).addsUp).toBe(true);
-    expect(cashFlowReport([{ ...answer, netChange: [usd("3500.0000001")] }]).addsUp).toBe(false);
+    expect(cashFlowReport([converted], NO_NAMES).addsUp).toBe(false);
+    expect(cashFlowReport([answer, converted], NO_NAMES).addsUp).toBe(false);
+    expect(cashFlowReport([{ ...answer, netChange: [usd("3500.00"), euro("0.00")] }], NO_NAMES).addsUp).toBe(true);
+    expect(cashFlowReport([{ ...answer, netChange: [usd("3500.0000001")] }], NO_NAMES).addsUp).toBe(false);
   });
 
   test("a rounded answer hides the totals added up here, and its rounding isn't taken for a difference", () => {
     const rounded = { ...answer, exact: false, netChange: [usd("3500.0000001")] };
-    expect(cashFlowReport([rounded]).showAddedTotals).toBe(false);
-    expect(cashFlowReport([rounded]).addsUp).toBe(true);
-    expect(cashFlowReport([{ ...rounded, netChange: [usd("3400.00")] }]).addsUp).toBe(false);
+    expect(cashFlowReport([rounded], NO_NAMES).showAddedTotals).toBe(false);
+    expect(cashFlowReport([rounded], NO_NAMES).addsUp).toBe(true);
+    expect(cashFlowReport([{ ...rounded, netChange: [usd("3400.00")] }], NO_NAMES).addsUp).toBe(false);
   });
 });
 

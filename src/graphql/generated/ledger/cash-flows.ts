@@ -14,7 +14,7 @@ export type CashFlowsQueryVariables = Exact<{
 }>;
 
 
-export type CashFlowsQuery = { cashFlowStatements: Array<{ exact: boolean, netIncome: Array<{ number: string, currency: string }>, operating: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, operatingTotal: Array<{ number: string, currency: string }>, investing: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, investingTotal: Array<{ number: string, currency: string }>, financing: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, financingTotal: Array<{ number: string, currency: string }>, netChange: Array<{ number: string, currency: string }>, cashAtStart: Array<{ number: string, currency: string }>, cashAtEnd: Array<{ number: string, currency: string }> }> };
+export type CashFlowsQuery = { accounts: Array<{ name: string, metadata: Array<{ key: string, value: string }> }>, cashFlowStatements: Array<{ exact: boolean, netIncome: Array<{ number: string, currency: string }>, operating: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, operatingTotal: Array<{ number: string, currency: string }>, investing: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, investingTotal: Array<{ number: string, currency: string }>, financing: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, financingTotal: Array<{ number: string, currency: string }>, netChange: Array<{ number: string, currency: string }>, cashAtStart: Array<{ number: string, currency: string }>, cashAtEnd: Array<{ number: string, currency: string }> }> };
 
 export class TypedDocumentString<TResult, TVariables>
   extends String
@@ -37,6 +37,13 @@ export class TypedDocumentString<TResult, TVariables>
 
 export const CashFlowsDocument = new TypedDocumentString(`
     query CashFlows($periods: [PeriodInput!]!) {
+  accounts {
+    name
+    metadata {
+      key
+      value
+    }
+  }
   cashFlowStatements(periods: $periods) {
     exact
     netIncome {

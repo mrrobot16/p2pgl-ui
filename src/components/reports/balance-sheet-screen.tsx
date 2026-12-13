@@ -19,6 +19,7 @@ import { balanceSheetReport, type BalanceSheetReport } from "@/lib/reports/balan
 import { balanceSheetColumns, readStatementFilters, statementQuery } from "@/lib/reports/statement-columns";
 import { CHANGE_COLUMN_LABELS } from "@/lib/reports/change-columns";
 import { useCollapsedNames } from "@/lib/reports/use-collapsed-names";
+import { accountNames } from "@/lib/accounts/account-display";
 
 // Loaded when a figure is clicked: the report stays within its first-load budget.
 const ReportDrillDown = dynamic(() => import("@/components/reports/report-drill-down").then((loaded) => loaded.ReportDrillDown), { ssr: false });
@@ -81,7 +82,7 @@ function BalanceSheetContent() {
   const { columns, labels: answerLabels, dateLine, compared, limitNote } = shown;
   // A comparison is followed by its change columns, from the two answers of one response.
   const columnLabels = compared ? [...answerLabels, ...CHANGE_COLUMN_LABELS] : answerLabels;
-  const report = answer.data ? balanceSheetReport(answer.data.balanceSheets, accountTypes(answer.data.accounts)) : null;
+  const report = answer.data ? balanceSheetReport(answer.data.balanceSheets, accountTypes(answer.data.accounts), accountNames(answer.data.accounts)) : null;
   const statementBlocks = report ? balanceSheetBlocks(report) : [];
   const blocks = report && compared ? blocksWithChange(statementBlocks, report.showAddedTotals) : statementBlocks;
   const collapsed = useCollapsedNames();

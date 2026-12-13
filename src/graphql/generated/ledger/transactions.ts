@@ -20,7 +20,12 @@ export type TransactionsPageQueryVariables = Exact<{
 }>;
 
 
-export type TransactionsPageQuery = { journalPage: { total: number, entries: Array<{ txid: string, date: string, flag: string, payee: string | null, narration: string | null, tags: Array<string>, links: Array<string>, enteredBy: string | null, metadata: Array<{ key: string, value: string }>, postings: Array<{ account: string, amount: { number: string, currency: string }, cost: { number: string, currency: string } | null, price: { number: string, currency: string } | null, metadata: Array<{ key: string, value: string }> }> }> } };
+export type TransactionsPageQuery = { journalPage: { total: number, entries: Array<{ txid: string, date: string, flag: string, payee: string | null, narration: string | null, tags: Array<string>, links: Array<string>, enteredBy: string | null, metadata: Array<{ key: string, value: string }>, postings: Array<{ account: string, amount: { number: string, currency: string }, cost: { number: string, currency: string } | null, price: { number: string, currency: string } | null, metadata: Array<{ key: string, value: string }> }> }> }, accounts: Array<{ name: string, metadata: Array<{ key: string, value: string }> }> };
+
+export type TransactionAccountNamesQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type TransactionAccountNamesQuery = { accounts: Array<{ name: string, metadata: Array<{ key: string, value: string }> }> };
 
 export class TypedDocumentString<TResult, TVariables>
   extends String
@@ -128,6 +133,13 @@ export const TransactionsPageDocument = new TypedDocumentString(`
       ...TransactionEntry
     }
   }
+  accounts {
+    name
+    metadata {
+      key
+      value
+    }
+  }
 }
     fragment TransactionEntry on Transaction {
   txid
@@ -162,3 +174,14 @@ export const TransactionsPageDocument = new TypedDocumentString(`
     }
   }
 }`) as unknown as TypedDocumentString<TransactionsPageQuery, TransactionsPageQueryVariables>;
+export const TransactionAccountNamesDocument = new TypedDocumentString(`
+    query TransactionAccountNames {
+  accounts {
+    name
+    metadata {
+      key
+      value
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<TransactionAccountNamesQuery, TransactionAccountNamesQueryVariables>;

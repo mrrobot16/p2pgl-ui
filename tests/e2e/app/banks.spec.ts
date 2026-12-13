@@ -139,9 +139,9 @@ test("Add to chart of accounts opens the bank's accounts in the chart and choose
   await expect(list.getByRole("listitem", { name: "Plaid Saving ••1111" })).toHaveCount(0);
   const checking = list.getByRole("listitem", { name: "Plaid Checking ••0000" });
   await expect(checking).toContainText("Bank · Checking");
-  await expect(checking).toContainText("Assets › Plaid-Checking");
+  await expect(checking).toContainText("Assets › Plaid Checking");
   await expect(list.getByRole("listitem", { name: "Plaid Credit Card ••3333" })).toContainText("Credit Card · Credit Card");
-  await expect(list.getByRole("listitem", { name: "Plaid Credit Card ••3333" })).toContainText("Liabilities › Plaid-Credit-Card");
+  await expect(list.getByRole("listitem", { name: "Plaid Credit Card ••3333" })).toContainText("Liabilities › Plaid Credit Card");
 
   // Two of them, one renamed, their transactions from last year.
   for (const box of await list.getByRole("checkbox").all()) await box.uncheck();
@@ -290,10 +290,10 @@ test("the Import to list's + Add new opens New account as a bank, and chooses th
   await expect(newAccount.getByLabel("Detail type*", { exact: true })).toHaveValue("Checking");
   await expect(newAccount.getByLabel("Account name*")).toHaveValue("Platypus Checking");
   await newAccount.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Platypus-Checking created")).toBeVisible();
+  await expect(page.getByText("Platypus Checking created")).toBeVisible();
   await expect(newAccount).toBeHidden();
 
-  await expect(panel.getByLabel("Import to, Plaid Checking ••0000")).toHaveValue("Assets › Platypus-Checking");
+  await expect(panel.getByLabel("Import to, Plaid Checking ••0000")).toHaveValue("Assets › Platypus Checking");
   await panel.getByRole("button", { name: "Save" }).click();
   await expect(panel).toBeHidden();
   const banks = await banksOnNode(company.admin);

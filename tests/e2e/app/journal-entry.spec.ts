@@ -241,11 +241,12 @@ test.describe("the form, nothing saved", () => {
     const chunks: Buffer[] = [];
     for await (const chunk of stream) chunks.push(Buffer.from(chunk));
     const csv = Buffer.concat(chunks).toString("utf8");
-    expect(csv).toBe('"Account","Debits","Credits"\n"Expenses:Office:Rent","500",""\n"Assets:Bank:Checking","","500"');
+    // The names as shown, with their paths; Paste Excel takes those or the names in the books.
+    expect(csv).toBe('"Account","Debits","Credits"\n"Expenses › Office › Rent","500",""\n"Assets › Bank › Checking","","500"');
 
     await page.getByRole("button", { name: "Clear all lines" }).click();
     // The rent line has an account and a zero: Clear 0 Value Lines drops it too.
-    await page.evaluate((text) => navigator.clipboard.writeText(text), "expenses:office:supplies\t12.50\t\nExpenses:Office:Rent\t0\t\nAssets:Bank:Checking\t\t12.50");
+    await page.evaluate((text) => navigator.clipboard.writeText(text), "expenses:office:supplies\t12.50\t\nExpenses › Office › Rent\t0\t\nAssets:Bank:Checking\t\t12.50");
     await page.getByRole("button", { name: "Paste Excel" }).click();
     await expect(page.getByLabel("Line 1 account")).toHaveValue("Expenses › Office › Supplies");
     await expect(page.getByLabel("Line 3 credit")).toHaveValue("12.50");

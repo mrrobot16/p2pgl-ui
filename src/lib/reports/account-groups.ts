@@ -1,6 +1,7 @@
 import { typeOfAccount, type AccountTypes } from "@/lib/accounts/account-type-lookup";
 import type { AccountTypeKey } from "@/lib/accounts/account-types";
 import { statementSection, type ReportLine, type ReportSection } from "@/lib/reports/account-tree";
+import type { AccountNames } from "@/lib/accounts/account-display";
 
 /** A statement's group: one type's accounts, or a heading over groups. */
 export type GroupLayout = { label: string } & ({ type: AccountTypeKey } | { key: string; groups: readonly GroupLayout[] });
@@ -20,7 +21,7 @@ function layoutTypes(layout: readonly GroupLayout[]): AccountTypeKey[] {
  * with no figures in any column is left out. An account and the accounts
  * under it can be in different groups, each with the parent's heading.
  */
-export function groupedSection(root: string, lines: readonly ReportLine[], columnCount: number, layout: readonly GroupLayout[], types: AccountTypes): GroupedSection {
+export function groupedSection(root: string, lines: readonly ReportLine[], columnCount: number, layout: readonly GroupLayout[], types: AccountTypes, names: AccountNames): GroupedSection {
   const fitting = layoutTypes(layout);
   const linesByType = new Map<AccountTypeKey | null, ReportLine[]>();
   for (const line of lines) {
@@ -32,10 +33,10 @@ export function groupedSection(root: string, lines: readonly ReportLine[], colum
   const linesOf = (groupTypes: readonly AccountTypeKey[]) => groupTypes.flatMap((type) => linesByType.get(type) ?? []);
   const build = (groups: readonly GroupLayout[]): AccountGroup[] =>
     groups.flatMap((group): AccountGroup[] => {
-      const section = statementSection(group.label, linesOf(layoutTypes([group])), columnCount);
+      const section = statementSection(group.label, linesOf(layoutTypes([group])), columnCount, names);
       if (section.nodes.length === 0) return [];
       if ("type" in group) return [{ key: group.type, label: group.label, groups: [], nodes: section.nodes, total: section.total }];
       return [{ key: group.key, label: group.label, groups: build(group.groups), nodes: [], total: section.total }];
     });
-  return { root, groups: build(layout), nodes: statementSection(root, linesByType.get(null) ?? [], columnCount).nodes, total: statementSection(root, lines, columnCount).total };
+  return { root, groups: build(layout), nodes: statementSection(root, linesByType.get(null) ?? [], columnCount, names).nodes, total: statementSection(root, lines, columnCount, names).total };
 }

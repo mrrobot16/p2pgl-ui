@@ -1,6 +1,7 @@
 import Big from "big.js";
 
 import type { TransactionEntryFragment } from "@/graphql/generated/ledger/transactions";
+import { nameMatches, shownPath, type AccountNames } from "@/lib/accounts/account-display";
 import { addAmounts, type Amounts } from "@/lib/money/amounts";
 import { entryReference } from "@/lib/transactions/entry-metadata";
 
@@ -19,15 +20,15 @@ export function isTxid(value: string): boolean {
   return /^[0-9a-f]{64}$/i.test(value);
 }
 
-/** An account as the screen writes it: `Expenses › Office › Rent`. */
-export function accountTitle(account: string): string {
-  return account.split(":").join(" › ");
+/** An account as the screen writes it, with the names shown (docs/parity/chart-of-accounts.md, *Names shown*): `Expenses › Office Supplies`. */
+export function accountTitle(account: string, names: AccountNames): string {
+  return shownPath(names, account);
 }
 
 /** A register line's other side: the entry's other account, or *-Split-* when it has several (QuickBooks' *Account* and *Split*). */
-export function otherAccountCell(otherAccounts: readonly string[]): string {
+export function otherAccountCell(otherAccounts: readonly string[], names: AccountNames): string {
   if (otherAccounts.length === 0) return "";
-  return otherAccounts.length === 1 ? accountTitle(otherAccounts[0]) : "-Split-";
+  return otherAccounts.length === 1 ? accountTitle(otherAccounts[0], names) : "-Split-";
 }
 
 /** Whether gl-node marks the entry as needing review (flag `!`). */
@@ -45,10 +46,12 @@ export function entryAmount(entry: TransactionEntry): Amounts {
 }
 
 /** The entries whose number, payee, description or an account holds `text`, any case; all for no text. */
-export function filterEntries(entries: readonly TransactionEntry[], text: string): TransactionEntry[] {
+export function filterEntries(entries: readonly TransactionEntry[], text: string, names: AccountNames): TransactionEntry[] {
   const wanted = text.trim().toLowerCase();
   if (wanted === "") return [...entries];
-  return entries.filter((entry) => [entryReference(entry.metadata), entry.payee ?? "", entry.narration ?? "", ...entry.postings.map((posting) => posting.account)].some((value) => value.toLowerCase().includes(wanted)));
+  return entries.filter(
+    (entry) => [entryReference(entry.metadata), entry.payee ?? "", entry.narration ?? ""].some((value) => value.toLowerCase().includes(wanted)) || entry.postings.some((posting) => nameMatches(names, posting.account, wanted))
+  );
 }
 
 /** A page (counted from 0) of a list of `total` rows, 100 a page: where it starts, and the pager's words, `1 - 100 of 2,345`. */

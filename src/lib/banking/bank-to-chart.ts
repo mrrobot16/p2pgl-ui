@@ -1,4 +1,5 @@
 import { openNewAccount, type LedgerAsk } from "@/lib/accounts/account-changes";
+import { shownNameProblem, type AccountNames } from "@/lib/accounts/account-display";
 import { accountNameProblem, fullAccountName, mostUsedCurrency } from "@/lib/accounts/account-names";
 import type { AccountDetails } from "@/lib/accounts/account-details";
 import type { BankAccount } from "@/lib/banking/banks";
@@ -17,7 +18,7 @@ export type LedgerKind = { root: "Assets" | "Liabilities"; details: AccountDetai
 const DEPOSITORY_DETAILS: Readonly<Record<string, string>> = { checking: "Checking", savings: "Savings", "money market": "Money Market" };
 
 export function ledgerKind(account: Pick<BankAccount, "type" | "subtype">): LedgerKind {
-  const kind = (type: AccountDetails["type"], detailType: string) => ({ type, detailType, description: null, cashFlow: null });
+  const kind = (type: AccountDetails["type"], detailType: string) => ({ type, detailType, description: null, cashFlow: null, name: null });
   if (account.type === "credit") return { root: "Liabilities", details: kind("credit-card", "Credit Card") };
   if (account.type === "loan") return { root: "Liabilities", details: kind("long-term-liability", "Notes Payable") };
   if (account.type === "investment" || account.type === "brokerage") return { root: "Assets", details: kind("other-current-asset", "Investments - Other") };
@@ -57,16 +58,21 @@ export function chartName(row: ChartRow): string {
 
 /**
  * What's wrong with each ticked row's name, by account id (the *New
- * account* form's words); a name two rows share is taken too.
+ * account* form's words); a name two rows share is taken too, as typed or
+ * in the books.
  */
-export function chartProblems(rows: readonly ChartRow[], taken: ReadonlySet<string>): Record<string, string> {
+export function chartProblems(rows: readonly ChartRow[], taken: ReadonlySet<string>, names: AccountNames): Record<string, string> {
   const problems: Record<string, string> = {};
   const used = new Set(taken);
+  const shown = new Map(names);
   for (const row of rows.filter((each) => each.ticked)) {
     const name = chartName(row);
-    const problem = accountNameProblem(row.typed, name, used);
+    const problem = shownNameProblem(row.typed, ledgerKind(row.account).root, shown, [...used]) ?? accountNameProblem(row.typed, name, used);
     if (problem) problems[row.account.accountId] = problem;
-    else used.add(name);
+    else {
+      used.add(name);
+      shown.set(name, row.typed.trim());
+    }
   }
   return problems;
 }
@@ -106,7 +112,7 @@ export type AddToChartResult = { opened: Record<string, string>; refused: { row:
 
 /**
  * Opens each ticked row's account on `day`, as *New account* does (its
- * metadata, the currency Plaid gives with the balance, else the company's
+ * metadata, the name as typed among it, the currency Plaid gives with the balance, else the company's
  * most used), one after another; one refused doesn't stop the rest.
  */
 export async function addToChart(rows: readonly ChartRow[], day: IsoDate, accounts: readonly ChartAccount[], ask: LedgerAsk, describe: (error: unknown) => string): Promise<AddToChartResult> {
@@ -115,7 +121,7 @@ export async function addToChart(rows: readonly ChartRow[], day: IsoDate, accoun
   const result: AddToChartResult = { opened: {}, refused: [] };
   for (const row of rows.filter((each) => each.ticked)) {
     const fullName = chartName(row);
-    const saved = await openNewAccount(ask, { fullName, asOf: day, currencies: [chartCurrency(row.account, fallbackCurrency)], details: ledgerKind(row.account).details, openingBalance: null }, taken, () => crypto.randomUUID(), describe);
+    const saved = await openNewAccount(ask, { fullName, asOf: day, currencies: [chartCurrency(row.account, fallbackCurrency)], details: { ...ledgerKind(row.account).details, name: row.typed }, openingBalance: null }, taken, () => crypto.randomUUID(), describe);
     if (saved.ok) {
       result.opened[row.account.accountId] = fullName;
       taken.add(fullName);

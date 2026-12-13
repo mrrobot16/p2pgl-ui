@@ -3,7 +3,7 @@ import Big from "big.js";
 import { OpenAccountDocument } from "@/graphql/generated/ledger/accounts";
 import { AppendJournalEntryDocument } from "@/graphql/generated/ledger/journal-entry";
 import { ACCOUNT_METADATA_KEYS, newAccountMetadata, type AccountDetails } from "@/lib/accounts/account-details";
-import { shortName } from "@/lib/accounts/account-messages";
+import { shownName, type AccountNames, NO_NAMES } from "@/lib/accounts/account-display";
 import { BALANCE_SHEET_ROOTS } from "@/lib/accounts/account-type-keys";
 import { amountsAreZero, negateAmounts, type Amount, type Amounts } from "@/lib/money/amounts";
 import { formatAmount } from "@/lib/money/format-amount";
@@ -101,7 +101,7 @@ export async function openNewAccount(
     return {
       ok: false,
       opened: true,
-      message: `${shortName(account.fullName)} was opened, but its opening balance wasn't booked: ${describe(error)} Enter it as a journal entry.`
+      message: `${account.details.name?.trim() || shownName(NO_NAMES, account.fullName)} was opened, but its opening balance wasn't booked: ${describe(error)} Enter it as a journal entry.`
     };
   }
 }
@@ -111,12 +111,12 @@ export async function openNewAccount(
  * account holding money today (shown as the chart shows it), or one with
  * open subaccounts (docs/parity/chart-of-accounts.md, step 14).
  */
-export function inactiveRefusal(fullName: string, balance: Amounts, openNames: readonly string[]): string | null {
+export function inactiveRefusal(fullName: string, balance: Amounts, openNames: readonly string[], names: AccountNames): string | null {
   const root = fullName.split(":")[0];
   if (BALANCE_SHEET_ROOTS.includes(root) && !amountsAreZero(balance)) {
     const shown = root === "Assets" ? balance : negateAmounts(balance);
     const held = shown.filter((amount) => !new Big(amount.number).eq(0)).map(formatAmount).join(" and ");
-    return `${shortName(fullName)} still holds ${held}. Move it to another account first.`;
+    return `${shownName(names, fullName)} still holds ${held}. Move it to another account first.`;
   }
   if (openNames.some((name) => name.startsWith(`${fullName}:`))) return "Make its subaccounts inactive first.";
   return null;

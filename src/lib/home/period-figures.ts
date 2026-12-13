@@ -3,6 +3,7 @@ import Big from "big.js";
 import type { HomeQuery } from "@/graphql/generated/ledger/home";
 import { numberIn } from "@/lib/home/home-figures";
 import { linesFromColumns, statementSection } from "@/lib/reports/account-tree";
+import type { AccountNames } from "@/lib/accounts/account-display";
 
 // What *Profit & loss* and *Expenses* show (docs/parity/home.md), worked out from one answer's rows with exact decimals.
 
@@ -35,13 +36,13 @@ export type PeriodFigures = {
 const LARGEST_COUNT = 5;
 
 /** One period in one currency: the net, Income, Expenses, and the five largest top-level expense accounts with *Other* for the rest. */
-export function periodFigures(statement: IncomeStatement, currency: string): PeriodFigures {
+export function periodFigures(statement: IncomeStatement, currency: string, names: AccountNames): PeriodFigures {
   const net = numberIn(statement.net, currency);
   const rows = [...statement.income, ...statement.expenses];
   const empty = new Big(net).eq(0) && rows.every((row) => new Big(numberIn(row.balances, currency)).eq(0));
   if (!statement.exact) return { net, sums: null, empty };
-  const income = statementSection("Income", linesFromColumns([statement.income]), 1);
-  const expenses = statementSection("Expenses", linesFromColumns([statement.expenses]), 1);
+  const income = statementSection("Income", linesFromColumns([statement.income]), 1, names);
+  const expenses = statementSection("Expenses", linesFromColumns([statement.expenses]), 1, names);
   const total = new Big(numberIn(expenses.total[0], currency));
   const largest = expenses.nodes
     .map((node) => ({ key: node.name, label: node.label, number: numberIn(node.total[0], currency) }))

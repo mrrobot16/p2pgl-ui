@@ -1,4 +1,5 @@
-import { TransactionEntryFragmentDoc, TransactionsPageDocument, type TransactionEntryFragment, type TransactionsPageQuery } from "@/graphql/generated/ledger/transactions";
+import { TransactionAccountNamesDocument, TransactionEntryFragmentDoc, TransactionsPageDocument, type TransactionAccountNamesQuery, type TransactionEntryFragment, type TransactionsPageQuery } from "@/graphql/generated/ledger/transactions";
+import { accountNames, type AccountNames } from "@/lib/accounts/account-display";
 import { aliasedAnswers, aliasedRequests, type AliasedField } from "@/lib/gl-node/aliased-requests";
 import type { LedgerSend } from "@/lib/gl-node/use-ledger-load";
 import type { IsoDate } from "@/lib/reports/dates";
@@ -45,8 +46,8 @@ export async function loadJournalRange(send: LedgerSend, range: JournalRange): P
 /** A page of the list: where it starts in the range. */
 export type ListPageAsked = { range: JournalRange; offset: number };
 
-/** A page of the list and how many entries the range holds. */
-export type JournalListPage = TransactionsPageQuery["journalPage"];
+/** A page of the list, how many entries the range holds, and the names the accounts show. */
+export type JournalListPage = TransactionsPageQuery["journalPage"] & { names: AccountNames };
 
 /**
  * One page of 100 of the range, newest first, with gl-node's `total` for
@@ -54,5 +55,11 @@ export type JournalListPage = TransactionsPageQuery["journalPage"];
  */
 export async function loadListPage(send: LedgerSend, asked: ListPageAsked, limit: number): Promise<JournalListPage> {
   const [answer] = (await send([{ operation: TransactionsPageDocument.toString(), variables: { from: asked.range.from, to: asked.range.to, limit, offset: asked.offset } }])) as [TransactionsPageQuery];
-  return answer.journalPage;
+  return { ...answer.journalPage, names: accountNames(answer.accounts) };
+}
+
+/** The names the accounts show, for the filter's whole range: asked beside its first page. */
+export async function loadAccountNames(send: LedgerSend): Promise<AccountNames> {
+  const [answer] = (await send([{ operation: TransactionAccountNamesDocument.toString(), variables: {} }])) as [TransactionAccountNamesQuery];
+  return accountNames(answer.accounts);
 }

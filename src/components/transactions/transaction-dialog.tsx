@@ -16,6 +16,7 @@ import { formatAmount } from "@/lib/money/format-amount";
 import { formatShortDate } from "@/lib/reports/dates";
 import { entryReference, lineMemo } from "@/lib/transactions/entry-metadata";
 import { reversibility } from "@/lib/transactions/reverse-entry";
+import type { AccountNames } from "@/lib/accounts/account-display";
 import { accountTitle, isTxid, needsReview, NOT_IN_BOOKS, type TransactionEntry } from "@/lib/transactions/transaction-rows";
 
 const CELL = "px-3 py-1.5 text-[var(--color-text-primary)]";
@@ -59,7 +60,7 @@ function ReverseButton({ entry }: { entry: TransactionEntry }) {
 }
 
 /** One entry, read-only: what gl-node holds of it. The ledger is append-only, so nothing here changes it. */
-function EntryDetails({ entry }: { entry: TransactionEntry }) {
+function EntryDetails({ entry, names }: { entry: TransactionEntry; names: AccountNames }) {
   // Each heading's right edge resizes its column; Account takes what's left.
   const columns = useColumnResize("transaction-details", 3, 0);
   return (
@@ -110,7 +111,7 @@ function EntryDetails({ entry }: { entry: TransactionEntry }) {
             return (
               <tr key={index} className="border-b border-[var(--color-container-background-secondary)]">
                 <td className={CELL}>
-                  {accountTitle(posting.account)}
+                  {accountTitle(posting.account, names)}
                   {/* A split line's own description (docs/parity/bank-transactions.md, *Split*). */}
                   {lineMemo(posting.metadata) !== "" ? <span className="block break-words text-xs text-[var(--color-icon-secondary)]">{lineMemo(posting.metadata)}</span> : null}
                 </td>
@@ -127,7 +128,7 @@ function EntryDetails({ entry }: { entry: TransactionEntry }) {
 }
 
 /** An entry the loaded range doesn't hold (its address names it): asked of gl-node by its txid. */
-function EntryFromNode({ txid, nodeUrl }: { txid: string; nodeUrl: string }) {
+function EntryFromNode({ txid, names, nodeUrl }: { txid: string; names: AccountNames; nodeUrl: string }) {
   const answer = useLedgerQuery(TransactionDocument, { txid });
   if (answer.error !== null) {
     return (
@@ -138,7 +139,7 @@ function EntryFromNode({ txid, nodeUrl }: { txid: string; nodeUrl: string }) {
   }
   if (answer.data === null) return <p role="status">Loading…</p>;
   if (answer.data.transaction === null) return <p className="text-sm text-[var(--color-text-primary)]">{NOT_IN_BOOKS}</p>;
-  return <EntryDetails entry={answer.data.transaction} />;
+  return <EntryDetails entry={answer.data.transaction} names={names} />;
 }
 
 type TransactionDialogProperties = {
@@ -147,20 +148,22 @@ type TransactionDialogProperties = {
   entry: TransactionEntry | null;
   /** Whether the range is in: until it is, the entry may still be in it; after, one it lacks is asked of gl-node. */
   rangeLoaded: boolean;
+  /** The names the accounts show, as typed. */
+  names: AccountNames;
   nodeUrl: string;
   onClose: () => void;
 };
 
 /** The dialog an entry opens in, from the list or from its address. */
-export function TransactionDialog({ txid, entry, rangeLoaded, nodeUrl, onClose }: TransactionDialogProperties) {
+export function TransactionDialog({ txid, entry, rangeLoaded, names, nodeUrl, onClose }: TransactionDialogProperties) {
   return (
     <Modal open onClose={onClose} title="Transaction" size="lg">
       {entry ? (
-        <EntryDetails entry={entry} />
+        <EntryDetails entry={entry} names={names} />
       ) : !rangeLoaded ? (
         <p role="status">Loading…</p>
       ) : isTxid(txid) ? (
-        <EntryFromNode txid={txid} nodeUrl={nodeUrl} />
+        <EntryFromNode txid={txid} names={names} nodeUrl={nodeUrl} />
       ) : (
         <p className="text-sm text-[var(--color-text-primary)]">{NOT_IN_BOOKS}</p>
       )}

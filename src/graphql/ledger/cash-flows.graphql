@@ -4,6 +4,13 @@
 # own totals, and the cash at its start and end. *Total* is the whole range
 # as one more period. At most 120 periods.
 query CashFlows($periods: [PeriodInput!]!) {
+  accounts {
+    name
+    metadata {
+      key
+      value
+    }
+  }
   cashFlowStatements(periods: $periods) {
     exact
     netIncome {

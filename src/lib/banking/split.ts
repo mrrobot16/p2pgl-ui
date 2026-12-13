@@ -1,6 +1,7 @@
 import Big from "big.js";
 
 import type { SplitLineInput } from "@/graphql/generated/ledger/split-bank-transaction";
+import { NO_NAMES, shownPathUnderRoot } from "@/lib/accounts/account-display";
 import type { InboxCategory } from "@/lib/banking/inbox-categories";
 import { lateAccounts, type BankSide, type LateAccount } from "@/lib/banking/open-earlier";
 import type { Amount } from "@/lib/money/amounts";
@@ -111,8 +112,7 @@ export function lateFromNode(notOpen: readonly { account: string; openedOn: IsoD
   const late: LateAccount[] = [];
   for (const { account, openedOn } of notOpen) {
     if (openedOn === null) return null;
-    const parts = account.split(":");
-    const label = account === bankSide?.name ? (parts.at(-1) ?? account) : (categories.find((category) => category.value === account)?.label ?? (parts.slice(1).join(" › ") || account));
+    const label = account === bankSide?.name ? bankSide.label : (categories.find((category) => category.value === account)?.label ?? shownPathUnderRoot(NO_NAMES, account));
     late.push({ name: account, label, openedOn });
   }
   return late.length === 0 ? null : late.sort((first, second) => Number(first.name === bankSide?.name) - Number(second.name === bankSide?.name));

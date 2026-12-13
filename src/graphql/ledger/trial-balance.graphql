@@ -3,6 +3,13 @@
 # `exact` decides whether the screen may add rows up into section totals
 # (docs/plan.md, Report totals).
 query TrialBalance($at: Date!) {
+  accounts {
+    name
+    metadata {
+      key
+      value
+    }
+  }
   trialBalance(at: $at) {
     at
     exact

@@ -3,6 +3,7 @@ import type { Amount } from "@/lib/money/amounts";
 import type { AccountTypes } from "@/lib/accounts/account-type-lookup";
 import { linesFromColumns, statementSection, type ReportSection } from "@/lib/reports/account-tree";
 import { PROFIT_AND_LOSS_SECTIONS, profitAndLossTotals, sectionOfAccount, type ProfitAndLossSectionKey, type ProfitAndLossSectionLayout } from "@/lib/reports/profit-and-loss-sections";
+import type { AccountNames } from "@/lib/accounts/account-display";
 
 /** A section of the statement: its place in the layout, its accounts and its total in stored signs. */
 export type ProfitAndLossSection = ProfitAndLossSectionLayout & Pick<ReportSection, "nodes" | "total">;
@@ -27,12 +28,12 @@ export type ProfitAndLossReport = {
  * that column's answer; Net Income is never added up here, it is each
  * answer's `net`.
  */
-export function profitAndLossReport(columns: ProfitAndLossQuery["incomeStatements"], types: AccountTypes): ProfitAndLossReport {
+export function profitAndLossReport(columns: ProfitAndLossQuery["incomeStatements"], types: AccountTypes, names: AccountNames): ProfitAndLossReport {
   const lines = { Income: linesFromColumns(columns.map((column) => column.income)), Expenses: linesFromColumns(columns.map((column) => column.expenses)) };
   const sections = new Map(
     PROFIT_AND_LOSS_SECTIONS.flatMap((layout) => {
       const sectionLines = lines[layout.root].filter((line) => sectionOfAccount(layout.root, line.account, types) === layout.key);
-      const { nodes, total } = statementSection(layout.label, sectionLines, columns.length);
+      const { nodes, total } = statementSection(layout.label, sectionLines, columns.length, names);
       return layout.always || nodes.length > 0 ? [[layout.key, { ...layout, nodes, total }] as const] : [];
     })
   );

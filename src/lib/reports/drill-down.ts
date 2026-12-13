@@ -23,13 +23,16 @@ export type DrillEntry = { key: string; date: string; description: string; refer
  * The accounts behind a section's figures in one column, in the table's
  * order: each account with a figure of its own there (a heading the UI
  * draws has none). Its total is the report's figure, never the entries
- * added up (docs/parity/reports.md, Drill-down).
+ * added up (docs/parity/reports.md, Drill-down). Its title is its path of
+ * names as the report shows them, from the root (`above`, the parent's).
  */
-export function drillAccounts(nodes: readonly AccountTreeNode[], columnIndex: number): DrillAccount[] {
+export function drillAccounts(nodes: readonly AccountTreeNode[], columnIndex: number, above: string | null = null): DrillAccount[] {
   return nodes.flatMap((node) => {
     const own = node.own?.[columnIndex];
-    const here: DrillAccount[] = own && !amountsAreZero(own) ? [{ name: node.name, title: node.name.split(":").join(" › "), total: own }] : [];
-    return [...here, ...drillAccounts(node.children, columnIndex)];
+    const root = node.name.includes(":") ? node.name.split(":")[0] : null;
+    const title = above !== null ? `${above} › ${node.label}` : root !== null ? `${root} › ${node.label}` : node.label;
+    const here: DrillAccount[] = own && !amountsAreZero(own) ? [{ name: node.name, title, total: own }] : [];
+    return [...here, ...drillAccounts(node.children, columnIndex, title)];
   });
 }
 

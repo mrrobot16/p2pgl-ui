@@ -113,7 +113,10 @@ export function ChartRowView({ row, collapsed, onToggle, onSetType, actions, lit
               {collapsed ? <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" /> : <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />}
             </button>
           ) : null}
-          <span className="text-[var(--color-text-global)]">{row.label}</span>
+          {/* Hovering shows the Beancount name the books keep (docs/parity/chart-of-accounts.md, *Names shown*). */}
+          <span title={row.name} className="text-[var(--color-text-global)]">
+            {row.label}
+          </span>
         </div>
       </td>
       <td className={`${CELL} text-[var(--color-text-primary)]`}>

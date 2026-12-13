@@ -41,6 +41,7 @@ import {
 import { addLabel, entryTypeLabel, quickAddTypes, registerEntryTypes, shownEntryType, type RegisterEntryType } from "@/lib/register/entry-types";
 import { entryReference } from "@/lib/transactions/entry-metadata";
 import { accountTitle, otherAccountCell } from "@/lib/transactions/transaction-rows";
+import { accountNames, searchWords, type AccountNames } from "@/lib/accounts/account-display";
 
 // Loaded when a row is opened, and when *Add* is clicked.
 const TransactionDialog = dynamic(() => import("@/components/transactions/transaction-dialog").then((loaded) => loaded.TransactionDialog), { ssr: false });
@@ -61,12 +62,13 @@ function registerHref(account: string): string {
 /** The account selector under the title (the old *Register bank*). */
 function AccountSelector({ accounts, value }: { accounts: readonly RegisterAccount[]; value: string }) {
   const router = useRouter();
+  const names = accountNames(accounts);
   return (
     <Select
       label="Account"
       value={value}
       onChange={(account) => router.replace(registerHref(account))}
-      options={registerAccounts(accounts).map((account) => ({ value: account.name, label: accountTitle(account.name) }))}
+      options={registerAccounts(accounts).map((account) => ({ value: account.name, label: accountTitle(account.name, names), keywords: searchWords(account.name) }))}
       placeholder="Choose an account"
       allowCustomValue={false}
       size="sm"
@@ -131,7 +133,7 @@ function Lines({ amounts }: { amounts: readonly { number: string; currency: stri
   );
 }
 
-function RowView({ row, accountName, onOpen }: { row: RegisterRow; accountName: string; onOpen: () => void }) {
+function RowView({ row, accountName, names, onOpen }: { row: RegisterRow; accountName: string; names: AccountNames; onOpen: () => void }) {
   const date = formatShortDate(row.date);
   const cell = amountCell(row.amount);
   return (
@@ -163,8 +165,8 @@ function RowView({ row, accountName, onOpen }: { row: RegisterRow; accountName: 
       </td>
       <td className={`${CELL} text-[var(--color-text-primary)]`}>
         <span className="block min-h-[21px] truncate text-[var(--color-text-global)]">{row.payee}</span>
-        <span className="block truncate" title={row.otherAccounts.map(accountTitle).join(", ")}>
-          {otherAccountCell(row.otherAccounts)}
+        <span className="block truncate" title={row.otherAccounts.map((other) => accountTitle(other, names)).join(", ")}>
+          {otherAccountCell(row.otherAccounts, names)}
         </span>
       </td>
       <td className={`${CELL} text-[var(--color-text-primary)]`}>{row.narration}</td>
@@ -267,6 +269,7 @@ function AccountRegister({ accountName }: { accountName: string }) {
   const title = registerTitle(shownAccount);
   const [outLabel, inLabel] = amountColumns(shownAccount);
   const rows = answer.data?.registerPage.rows ?? [];
+  const names = accountNames(answer.data?.accounts ?? []);
   const latest = answer.data?.latest[0] ?? null;
   const dated = datesQuery !== "";
 
@@ -378,13 +381,13 @@ function AccountRegister({ accountName }: { accountName: string }) {
             ) : rows.length === 0 ? (
               <BodyMessage>{dated ? "No transactions in these dates." : "No transactions in this register."}</BodyMessage>
             ) : (
-              rows.map((row) => <RowView key={row.id} row={row} accountName={accountName} onOpen={() => replaceReportQuery(PATH, joinParameters(query, `txid=${encodeURIComponent(row.txid)}`))} />)
+              rows.map((row) => <RowView key={row.id} row={row} accountName={accountName} names={names} onOpen={() => replaceReportQuery(PATH, joinParameters(query, `txid=${encodeURIComponent(row.txid)}`))} />)
             )}
           </tbody>
         </table>
       </div>
 
-      {openTxid !== null ? <TransactionDialog txid={openTxid} entry={null} rangeLoaded nodeUrl={active?.nodeUrl ?? ""} onClose={() => replaceReportQuery(PATH, query)} /> : null}
+      {openTxid !== null ? <TransactionDialog txid={openTxid} entry={null} rangeLoaded names={names} nodeUrl={active?.nodeUrl ?? ""} onClose={() => replaceReportQuery(PATH, query)} /> : null}
     </>
   );
 }
