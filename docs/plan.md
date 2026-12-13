@@ -429,11 +429,13 @@ On gl-node 0.9.0 (`docs/api-gaps.md`, *Shipped in 0.9.0*), out on
     balances and a filter by groups of types; a subaccount has its
     parent's type. Built 2026-12-08.
 30. **Editing and deleting transactions** (`docs/parity/editing.md`), on
-    gl-node 0.10.0, in four parts: the window's history and *Delete*, with
-    the move to 0.10.0; editing in the form; editing in the register;
-    *Undo*, deleting several and the deleted list. Checklist decided
-    2026-12-08, with 0.10.0's later parts (the bank's changes, *posted
-    again*, total prices) added 2026-12-11; waits for 0.10.0's tag.
+    gl-node 0.10.0, in five parts: the window's history and *Delete*,
+    deleting one from the bank, with the move to 0.10.0; part 1b, the
+    bank's changes to posted transactions; editing in the form; editing in
+    the register; *Undo*, deleting several and the deleted list. Checklist
+    decided 2026-12-08, with 0.10.0's later parts (the bank's changes,
+    *posted again*, total prices) added 2026-12-11. gl-node 0.10.0 tagged
+    2026-12-13 (72030a7); part 1 is next.
 31. **Quick-add** (`docs/parity/bank-transactions.md`, *Quick-add*): the
     old app's *+ Expense* ▾ on Bank Transactions and the registers. On
     0.9.0, while step 30 waits. Built 2026-12-08.

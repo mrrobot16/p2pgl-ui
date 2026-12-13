@@ -1,10 +1,24 @@
 # Parity: editing and deleting transactions
 
 Status: checklist decided with the maintainer, wording approved,
-2026-12-08. **Waiting:** gl-node 0.10.0's tag; nothing is built before it.
-gl-node took the UI's four asks into 0.10.0 (2026-12-11, `docs/api-gaps.md`
-item 23). Its other new parts (the bank's changes, *posted again*, total
-prices, `ENTRY_DELETED`) were added, wording approved, 2026-12-11.
+2026-12-08. gl-node took the UI's four asks into 0.10.0 (2026-12-11,
+`docs/api-gaps.md` item 23). Its other new parts (the bank's changes,
+*posted again*, total prices, `ENTRY_DELETED`) were added, wording
+approved, 2026-12-11. gl-node 0.10.0 was tagged 2026-12-13 (`v0.10.0`,
+72030a7): its schema has every name below, and the end-to-end tests pass
+on it unchanged.
+
+Built in five parts (`docs/plan.md`, step 30), the maintainer, 2026-12-13:
+
+1. *Who may*, *Part 1: the transaction's window* (but *Edit*), *Deleting
+   one from the bank*, and the refusals a delete can get, with the move to
+   0.10.0
+2. Part 1b: *When the bank changes a posted transaction*, after part 1:
+   its buttons delete
+3. *Part 2: editing in the form*, with *Edit* and *Editing one from the
+   bank*
+4. *Part 3: editing in the register*
+5. *Part 4: Undo, several at once, the deleted list*
 
 Old app: `src/components/bank-register/edit-transaction-form.tsx`,
 `register-table.tsx` (the edit row, *Batch*), `journal-form-page.tsx` and
@@ -63,7 +77,7 @@ and, for a read key, the register open.
 - [ ] With its bank disconnected (`BANK_NOT_CONNECTED`): *This bank isn't
       connected, so it can't go back to Pending.* Only *Exclude it* works
 
-## When the bank changes a posted transaction
+## When the bank changes a posted transaction (part 1b)
 
 The bank may later send a posted transaction with another date or amount,
 or withdraw it. The books don't change by themselves; gl-node marks the
@@ -146,7 +160,9 @@ entry (`bankChange`), and following the bank means deleting it.
 - [ ] `TOTAL_PRICE`: *A line with a total price can't change. To change
       it, delete the transaction and enter it again.*
 - [ ] `ENTRY_DELETED`: *This transaction was deleted while it was being
-      saved, so it wasn't saved.* What was typed stays
+      saved, so it wasn't saved.* What was typed stays. gl-node gives it
+      to `appendTransaction` only: a late retry of a save whose entry was
+      deleted since
 - [ ] Anything else in gl-node's words, what was typed kept. A save with no
       answer can be sent again: gl-node writes it once
 
