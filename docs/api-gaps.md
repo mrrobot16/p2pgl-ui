@@ -287,6 +287,19 @@ answers, and Node status reads the node's health through GraphQL.
   - The latest save: a count kept with the value, one higher at each save.
     The higher count wins, and any fixed rule settles a tie. Clocks don't
     matter, and the worst case is a screen choice made again.
+- **26. When a transaction was entered** (the maintainer, 2026-12-13). The
+  transaction's window lists its history (`docs/parity/editing.md`, part
+  1): each edit, delete and posting again has its time (`EntryChange.at`),
+  but the first line, *Entered by Ana*, has none, since `Transaction` has
+  who entered it (`enteredBy`, `enteredByName`) and not when. Wanted:
+  `Transaction.enteredAt: String`, RFC 3339 in UTC by the clock of the
+  server that first wrote the entry, as `EntryChange.at` is; the same on
+  every server once synced, so carried with the signed record; and not
+  part of the txid. Set by every write that makes an entry's first
+  version: `appendTransaction`, and `classifyBankTransactions` (a split
+  too). Null for an entry written before it, or typed into the `.bean`.
+  The UI then shows the time on the *Entered by* line as on the others,
+  and nothing for a null.
 
 Later units, already in gl-node's plan:
 
