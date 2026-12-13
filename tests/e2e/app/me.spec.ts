@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { SANDBOX_INSTITUTION_NAME, askBank, bankCompany } from "@tests/e2e/bank-companies";
 import { createCompanyOnNode, grantKey, readStoredCompanies, seedCompanies, type TestCompany } from "@tests/e2e/companies";
+import { seededCompany } from "@tests/e2e/seeded-books";
 import { runningGlNode } from "@tests/e2e/settings";
 
 // Who the key is (`me`, docs/parity/me.md): kept from sign-in, asked again
@@ -101,7 +102,8 @@ test("switching companies asks me again, and a key refused since says so with Si
 });
 
 test("a read key sees what it may: no Manage users, and Settings opens Company", async ({ page }) => {
-  const company = await createCompanyOnNode({ role: "READ" });
+  // A read key on the seeded books: no company of its own (the node serves at most 100).
+  const company = await grantKey(seededCompany("small"), "READ", "E2E Me reader");
   await seedCompanies(page, [company]);
   await page.goto("/settings");
   await expect(page).toHaveURL(/\/settings\/company$/);

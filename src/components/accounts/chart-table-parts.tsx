@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { RememberedLink } from "@/components/layout/remembered-link";
 import { Badge } from "@/components/ui/badge";
+import { InputField } from "@/components/ui/input-field";
 import { DropdownMenu, type DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { ACCOUNT_TYPE_LABELS } from "@/lib/accounts/account-type-labels";
 import { onBalanceSheet, type ChartRow } from "@/lib/accounts/chart-rows";
@@ -85,6 +86,9 @@ function AccountTypeCell({ row, onSetType }: { row: ChartRow; onSetType: (() => 
   );
 }
 
+/** *Batch edit*'s box for an account's name: what's typed, what's wrong with it, and its keys (Enter saves, Escape cancels). */
+export type NameBox = { value: string; problem: string | null; onChange: (value: string) => void; onSave: () => void; onCancel: () => void };
+
 type ChartRowViewProperties = {
   row: ChartRow;
   collapsed: boolean;
@@ -94,17 +98,42 @@ type ChartRowViewProperties = {
   actions: DropdownMenuItem[];
   /** Lit for a moment after *Jump to Last* (the old app's 2 seconds). */
   lit: boolean;
+  /** While *Batch edit* is on: the account's name box (null for a heading); its links and menu are hidden. Null when it's off. */
+  batch: { box: NameBox | null } | null;
 };
 
-export function ChartRowView({ row, collapsed, onToggle, onSetType, actions, lit }: ChartRowViewProperties) {
+function NameBoxField({ box, label }: { box: NameBox; label: string }) {
+  return (
+    <InputField
+      size="sm"
+      aria-label={`Name, ${label}`}
+      value={box.value}
+      error={box.problem ?? undefined}
+      onChange={(event) => box.onChange(event.target.value)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          box.onSave();
+        } else if (event.key === "Escape") {
+          event.preventDefault();
+          box.onCancel();
+        }
+      }}
+      className="w-full"
+    />
+  );
+}
+
+export function ChartRowView({ row, collapsed, onToggle, onSetType, actions, lit, batch }: ChartRowViewProperties) {
   const { account } = row;
   const remember = () => rememberLastAccount(row.name);
+  const box = batch?.box ?? null;
   return (
     // An account's row is found by its name and takes the focus after Jump to Last.
     <tr
       data-account={account ? row.name : undefined}
       tabIndex={account ? -1 : undefined}
-      className={`h-12 border-t border-[var(--color-table-divider)] outline-none transition-colors duration-300 hover:bg-[var(--color-table-row-hover)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-action-standard)] motion-reduce:transition-none ${lit ? "bg-[var(--color-action-passive-subtle-hover)]" : ""}`}
+      className={`${box?.problem ? "" : "h-12"} border-t border-[var(--color-table-divider)] outline-none transition-colors duration-300 hover:bg-[var(--color-table-row-hover)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-action-standard)] motion-reduce:transition-none ${lit ? "bg-[var(--color-action-passive-subtle-hover)]" : ""}`}
     >
       <td className={CELL}>
         <div className="flex items-center gap-1.5" style={{ paddingLeft: `${row.depth * 1.25}rem` }}>
@@ -114,13 +143,19 @@ export function ChartRowView({ row, collapsed, onToggle, onSetType, actions, lit
             </button>
           ) : null}
           {/* Hovering shows the Beancount name the books keep (docs/parity/chart-of-accounts.md, *Names shown*). */}
-          <span title={row.name} className="text-[var(--color-text-global)]">
-            {row.label}
-          </span>
+          {box ? (
+            <div className="min-w-0 flex-1 py-1.5">
+              <NameBoxField box={box} label={row.label} />
+            </div>
+          ) : (
+            <span title={row.name} className="text-[var(--color-text-global)]">
+              {row.label}
+            </span>
+          )}
         </div>
       </td>
       <td className={`${CELL} text-[var(--color-text-primary)]`}>
-        <AccountTypeCell row={row} onSetType={onSetType} />
+        <AccountTypeCell row={row} onSetType={batch ? null : onSetType} />
       </td>
       <td title={row.detailType ?? undefined} className={`${CELL} truncate text-[var(--color-text-primary)]`}>
         {row.detailType ?? ""}
@@ -139,7 +174,7 @@ export function ChartRowView({ row, collapsed, onToggle, onSetType, actions, lit
       <td className={`${CELL} text-right`}>
         <span className="flex items-center justify-end gap-2">
           {/* QuickBooks: View register for balance sheet accounts; Run report (P&L Detail, for the Profit and Loss's default period) for income and expenses. */}
-          {account === null ? null : onBalanceSheet(row.name) ? (
+          {account === null || batch ? null : onBalanceSheet(row.name) ? (
             <RememberedLink href={`/app/register?account=${encodeURIComponent(row.name)}`} aria-label={`View register, ${row.label}`} onClick={remember} className={LINK}>
               View register
             </RememberedLink>
@@ -148,7 +183,7 @@ export function ChartRowView({ row, collapsed, onToggle, onSetType, actions, lit
               Run report
             </Link>
           )}
-          {account && actions.length > 0 ? (
+          {account && !batch && actions.length > 0 ? (
             <DropdownMenu
               align="right"
               items={actions}

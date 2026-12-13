@@ -1,11 +1,11 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Maximize, Search, SquareArrowOutUpRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Maximize, Pencil, Search, SquareArrowOutUpRight } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { AccountPanelMode } from "@/components/accounts/account-panel";
-import { ChartRowView, HEADER_CELL, SortHeading } from "@/components/accounts/chart-table-parts";
+import { ChartRowView, HEADER_CELL, SortHeading, type NameBox } from "@/components/accounts/chart-table-parts";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { requestConfirmation } from "@/components/ui/confirm-dialog";
@@ -16,10 +16,12 @@ import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { RetryButton } from "@/components/ui/retry-button";
 import { CloseAccountDocument } from "@/graphql/generated/ledger/accounts";
+import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import { ChartOfAccountsDocument } from "@/graphql/generated/ledger/chart-of-accounts";
 import { inactiveRefusal, type LedgerAsk } from "@/lib/accounts/account-changes";
 import { accountNames, shownName } from "@/lib/accounts/account-display";
 import { savedMessage } from "@/lib/accounts/account-messages";
+import { batchChanges, batchProblems, batchSavedMessage, type BatchDrafts } from "@/lib/accounts/batch-names";
 import { ACCOUNT_TYPE_LABELS } from "@/lib/accounts/account-type-labels";
 import { CHART_FILTERS, CHART_FILTER_GROUPS, filterRows, type ChartFilter } from "@/lib/accounts/chart-filter";
 import { readLastAccount, rowsAbove } from "@/lib/accounts/last-account";
@@ -59,7 +61,7 @@ function BodyMessage({ children, tone = "plain" }: { children: ReactNode; tone?:
 }
 
 /** *Jump to Last*, then the page in a new tab, and full screen on and off (the old breadcrumb row's right side). */
-function HeaderTools({ onJump, loading }: { onJump: () => void; loading: boolean }) {
+function HeaderTools({ onJump, loading, editing }: { onJump: () => void; loading: boolean; editing: boolean }) {
   const { toast } = useToast();
   async function toggleFullScreen() {
     try {
@@ -71,14 +73,17 @@ function HeaderTools({ onJump, loading }: { onJump: () => void; loading: boolean
   }
   return (
     <div className="flex items-center gap-[15px] text-[var(--color-icon-secondary)]">
-      <button
-        type="button"
-        onClick={onJump}
-        disabled={loading}
-        className="inline-flex h-[35px] items-center rounded-full bg-[var(--color-action-standard)] px-[21px] text-[15px] font-bold text-white hover:opacity-90 disabled:opacity-60"
-      >
-        Jump to Last
-      </button>
+      {/* Hidden while *Batch edit* is on (docs/parity/chart-of-accounts.md, *Batch edit*). */}
+      {editing ? null : (
+        <button
+          type="button"
+          onClick={onJump}
+          disabled={loading}
+          className="inline-flex h-[35px] items-center rounded-full bg-[var(--color-action-standard)] px-[21px] text-[15px] font-bold text-white hover:opacity-90 disabled:opacity-60"
+        >
+          Jump to Last
+        </button>
+      )}
       <button type="button" aria-label="Open in a new window" title="Open in a new window" onClick={() => window.open(window.location.href, "_blank")} className="hover:text-[var(--color-text-global)]">
         <SquareArrowOutUpRight className="h-4 w-4" aria-hidden="true" />
       </button>
@@ -125,6 +130,14 @@ export function ChartOfAccountsScreen() {
     setPanel(null);
     if (askedPanel) show({});
   }
+
+  // *Batch edit* (docs/parity/chart-of-accounts.md): what's typed in each name box, null while it's off.
+  const [batch, setBatch] = useState<BatchDrafts | null>(null);
+  const [batchRefusals, setBatchRefusals] = useState<Record<string, string>>({});
+  const [batchSaving, setBatchSaving] = useState(false);
+  const names = accountNames(answer.data?.accounts ?? []);
+  const typedChanges = batch ? batchChanges(batch, names) : [];
+  useLeaveGuard(typedChanges.length > 0, "The names you typed won't be kept.");
 
   const rows = answer.data ? chartRows(answer.data, sort) : [];
   const shown = visibleRows(filterRows(rows, search, typeFilter), collapsed.names);
@@ -176,7 +189,6 @@ export function ChartOfAccountsScreen() {
   async function makeInactive(name: string) {
     const openNames = (answer.data?.accounts ?? []).filter((account) => account.closedOn === null).map((account) => account.name);
     const balances = answer.data ? balancesByAccount(answer.data.balanceSheet) : null;
-    const names = accountNames(answer.data?.accounts ?? []);
     const refusal = inactiveRefusal(name, balances?.get(name) ?? [], openNames, names);
     if (refusal) {
       toast({ variant: "error", title: refusal });
@@ -192,6 +204,50 @@ export function ChartOfAccountsScreen() {
     } catch (error) {
       toast({ variant: "error", title: describe(error) });
     }
+  }
+
+  function closeBatch() {
+    setBatch(null);
+    setBatchRefusals({});
+  }
+
+  /** *Save*: every changed name checked first, nothing sent while one is refused; then one `updateAccount` each, in order. */
+  async function saveBatch() {
+    if (batch === null || batchSaving) return;
+    const changes = batchChanges(batch, names);
+    if (changes.length === 0) {
+      closeBatch();
+      return;
+    }
+    const refusals = batchProblems(changes, names, (answer.data?.accounts ?? []).map((account) => account.name));
+    setBatchRefusals(refusals);
+    if (Object.keys(refusals).length > 0) return;
+    setBatchSaving(true);
+    const { saveBatchNames } = await import("@/lib/accounts/batch-save");
+    const result = await saveBatchNames(changes, ask, describe);
+    setBatchSaving(false);
+    if (result.error === null) {
+      toast({ variant: "success", title: batchSavedMessage(result.saved.length) });
+      closeBatch();
+    } else {
+      // The names saved stop counting as changes once the chart reads them again; the rest stay typed.
+      toast({ variant: "error", title: batchSavedMessage(result.saved.length, changes.length), description: result.error });
+    }
+    if (result.saved.length > 0) answer.retry();
+  }
+
+  function nameBox(row: ChartRow): NameBox | null {
+    if (batch === null || row.account === null) return null;
+    return {
+      value: batch[row.name] ?? row.label,
+      problem: batchRefusals[row.name] ?? null,
+      onChange: (value) => {
+        setBatch({ ...batch, [row.name]: value });
+        if (batchRefusals[row.name]) setBatchRefusals(Object.fromEntries(Object.entries(batchRefusals).filter(([name]) => name !== row.name)));
+      },
+      onSave: () => void saveBatch(),
+      onCancel: closeBatch
+    };
   }
 
   function rowActions(row: ChartRow): DropdownMenuItem[] {
@@ -210,9 +266,9 @@ export function ChartOfAccountsScreen() {
       <PageHeader
         section="Accounting"
         title="Chart of accounts"
-        topRight={<HeaderTools onJump={jumpToLast} loading={answer.data === null} />}
+        topRight={<HeaderTools onJump={jumpToLast} loading={answer.data === null} editing={batch !== null} />}
         actions={
-          canOpen ? (
+          canOpen && batch === null ? (
             <Button variant="primary" onClick={() => setPanel({ kind: "new" })} disabled={answer.data === null}>
               New account
             </Button>
@@ -240,6 +296,17 @@ export function ChartOfAccountsScreen() {
             ))}
           </optgroup>
         </FilterSelect>
+        {canEdit && batch === null ? (
+          <button
+            type="button"
+            onClick={() => setBatch({})}
+            disabled={answer.data === null}
+            className="ml-auto flex items-center gap-1.5 text-sm font-medium text-[var(--color-text-primary)] hover:text-[var(--color-text-global)] disabled:opacity-60"
+          >
+            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+            Batch edit
+          </button>
+        ) : null}
       </div>
       {/* The whole chart is one page, as in the old app. */}
       <div className="mb-3 flex items-center justify-end gap-5 text-[15px] text-[var(--color-text-primary)]">
@@ -301,12 +368,24 @@ export function ChartOfAccountsScreen() {
                   onSetType={canEdit ? () => row.account && setPanel({ kind: "edit", account: row.account }) : null}
                   actions={rowActions(row)}
                   lit={row.account !== null && row.name === jump?.name}
+                  batch={batch === null ? null : { box: nameBox(row) }}
                 />
               ))
             )}
           </tbody>
         </table>
       </div>
+
+      {batch !== null ? (
+        <div className="sticky bottom-0 mt-3 flex justify-end gap-2 border-t border-[var(--color-divider-tertiary)] bg-[var(--color-container-background-primary)] py-3">
+          <Button variant="secondary" onClick={closeBatch} disabled={batchSaving}>
+            Cancel
+          </Button>
+          <Button variant="primary" onClick={() => void saveBatch()} disabled={batchSaving}>
+            {batchSaving ? "Saving…" : "Save"}
+          </Button>
+        </div>
+      ) : null}
 
       {shownPanel && answer.data ? (
         <AccountPanel

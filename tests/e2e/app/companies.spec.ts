@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { createCompanyOnNode, readStoredCompanies, seedCompanies, uniqueLedgerName, type TestCompany } from "@tests/e2e/companies";
+import { seededCompany } from "@tests/e2e/seeded-books";
 import { APP_ORIGIN, runningGlNode } from "@tests/e2e/settings";
 
 // Companies and sign-in (docs/parity/companies.md), against the real node.
@@ -38,7 +39,8 @@ test.describe("sign-in", () => {
   });
 
   test("a wrong key, or a company the node doesn't serve, is refused alike", async ({ page }) => {
-    const company = await createCompanyOnNode();
+    // The seeded books: no company of its own (the node serves at most 100).
+    const company = seededCompany("small");
     await page.goto("/sign-in");
     await fillSignIn(page, { ...company, key: "not-the-key-0123456789" });
     await expect(page.getByText("That key isn't accepted for this company.")).toBeVisible();
