@@ -1,12 +1,12 @@
 "use client";
 
 import { ChevronDown, Search } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { PeriodFilters, replaceReportQuery } from "@/components/reports/report-filters";
-import { TransactionDialog } from "@/components/transactions/transaction-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
@@ -27,6 +27,9 @@ import { entryReference } from "@/lib/transactions/entry-metadata";
 import { NO_NAMES, type AccountNames } from "@/lib/accounts/account-display";
 import { loadAccountNames, loadJournalRange, loadListPage, type JournalListPage, type JournalRange, type ListPageAsked } from "@/lib/transactions/journal-range";
 import { ROWS_PER_PAGE, accountTitle, entryAmount, filterEntries, listPage, needsReview, pageOf, type TransactionEntry } from "@/lib/transactions/transaction-rows";
+
+// The window opens on a click or from the address, so its code (the history, Delete) waits for one (the performance skill).
+const TransactionDialog = dynamic(() => import("@/components/transactions/transaction-dialog").then((loaded) => loaded.TransactionDialog), { ssr: false });
 
 const PATH = "/app/transactions";
 const ACCOUNT_LINES = 3;
@@ -278,7 +281,7 @@ function TransactionsContent() {
       {listed && shown.length > 0 ? <Pager label={page.label} pageIndex={page.pageIndex} pageCount={page.pageCount} onPage={showPage} /> : null}
 
       {openTxid !== null ? (
-        <TransactionDialog txid={openTxid} entry={openEntry} rangeLoaded={listed} names={names} nodeUrl={active?.nodeUrl ?? ""} onClose={() => replaceReportQuery(PATH, query)} />
+        <TransactionDialog txid={openTxid} entry={openEntry} names={names} nodeUrl={active?.nodeUrl ?? ""} onClose={() => replaceReportQuery(PATH, query)} />
       ) : null}
     </>
   );

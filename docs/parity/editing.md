@@ -42,40 +42,52 @@ Marks: `[ ]` to build, `[x]` built and checked, **left out:** not shown,
 
 - [ ] *Edit* shows for a key `me` allows `editTransaction`, *Delete* and
       *Undo* for `deleteTransactions`: write and admin keys. A read key
-      sees the history and the deleted list, and changes nothing
+      sees the history and the deleted list, and changes nothing. *Built
+      for Delete and the history (part 1, 2026-12-13)*
 
 ## Part 1: the transaction's window
 
 The window the Transactions list, P&L Detail, the Statement of Cash Flows
-and, for a read key, the register open.
+and, for a read key, the register open. (The Statement of Cash Flows opens
+none: its drill-down lists the lines. Until part 3 the register opens it
+for every key.) It loads with its first click or address, from
+`entryHistory`: the list's own copy shows while it does.
 
-- [ ] *Edit* (opens the form, part 2, and comes with it) and *Delete*
-- [ ] *Delete* asks: *Delete this transaction?* / *It leaves your books and
+- [ ] *Edit* (opens the form, part 2, and comes with it) and *Delete*.
+      *Delete built (part 1, 2026-12-13)*, left of *Reverse*, for an entry
+      in the books
+- [x] *Delete* asks: *Delete this transaction?* / *It leaves your books and
       reports. Its history is kept.* [*Cancel*] [*Delete*]. Toast
       *Transaction deleted*; the list or report behind it reloads
-- [ ] *History*, newest first: *Deleted by Ben, 12/09/2026, 9:15 AM*,
+- [x] *History*, newest first: *Deleted by Ben, 12/09/2026, 9:15 AM*,
       *Edited by Ben, 12/08/2026, 3:04 PM*, *Entered by Ana* (gl-node has
       no time for that one). Each opens that version, read-only. A change
       that lost to another server's says *Not used: another change came
-      later*. gl-node gives the latest 100
-- [ ] A bank transaction deleted and posted again from Pending
+      later*. gl-node gives the latest 100. A change by the node's
+      operator key, which names nobody: *Edited, 12/08/2026, 3:04 PM*,
+      *Entered*. A version opened shows its line above it and *Back to the
+      transaction*
+- [x] A bank transaction deleted and posted again from Pending
       (`POSTED_AGAIN`): *Posted again from Bank transactions by Ben,
       12/10/2026, 10:02 AM*, which opens that version, read-only
-- [ ] An old link (`?txid=` of an earlier version) opens the transaction
+- [x] An old link (`?txid=` of an earlier version) opens the transaction
       as it is now; a deleted one's shows it as it was, with who deleted
-      it and when, and no *Edit* or *Delete*
+      it and when, and no *Edit* or *Delete* (nor *Reverse*). The delete's
+      line (*Deleted by Ben, 12/09/2026, 9:15 AM*) sits above the details
 
 ## Deleting one from the bank
 
-- [ ] The question gets *In Bank Transactions:* *Back to Pending* (chosen
+- [x] The question gets *In Bank Transactions:* *Back to Pending* (chosen
       at first) or *Exclude it*
-- [ ] The toast says where it went (`bankOutcome`): *Transaction deleted.
+- [x] The toast says where it went (`bankOutcome`): *Transaction deleted.
       It's back in Pending.* / *Transaction deleted and excluded.* /
       *Transaction deleted. Your bank has removed it, so it isn't in
       Pending.* / *Transaction deleted. It will be back in Pending once
       your bank's server syncs.*
-- [ ] With its bank disconnected (`BANK_NOT_CONNECTED`): *This bank isn't
-      connected, so it can't go back to Pending.* Only *Exclude it* works
+- [x] With its bank disconnected (`BANK_NOT_CONNECTED`): *This bank isn't
+      connected, so it can't go back to Pending.* Only *Exclude it* works:
+      said in the window, and the next question offers only *Exclude it*,
+      with the same words under it
 
 ## When the bank changes a posted transaction (part 1b)
 
@@ -152,11 +164,14 @@ entry (`bankChange`), and following the bank means deleting it.
 - [ ] Changed by someone else meanwhile (`NOT_CURRENT`): *Someone changed
       this transaction while you were editing it.* [*Show the latest*],
       which replaces what was typed; until then it stays. Deleted: *Someone
-      deleted this transaction.*
+      deleted this transaction.* *Built for Delete (part 1, 2026-12-13)*:
+      the same words in the window, whose *Show the latest* shows the
+      entry as it is now; deleted, the window shows it deleted at once
 - [ ] `BREAKS_BALANCE_ASSERTION`: *This would break a balance check on
       Assets:Bank dated 06/30/2026.* The account and date come as
       `assertionAccount` and `assertionDate` in 0.10.0 (`docs/api-gaps.md`
-      item 23); without them, gl-node's own words
+      item 23); without them, gl-node's own words. The account as shown
+      (*Assets › Bank*). *Built for Delete (part 1, 2026-12-13)*
 - [ ] `TOTAL_PRICE`: *A line with a total price can't change. To change
       it, delete the transaction and enter it again.*
 - [ ] `ENTRY_DELETED`: *This transaction was deleted while it was being
@@ -164,7 +179,8 @@ entry (`bankChange`), and following the bank means deleting it.
       to `appendTransaction` only: a late retry of a save whose entry was
       deleted since
 - [ ] Anything else in gl-node's words, what was typed kept. A save with no
-      answer can be sent again: gl-node writes it once
+      answer can be sent again: gl-node writes it once. *Built for Delete
+      (part 1, 2026-12-13)*: said in the window
 
 ## Part 4: Undo, several at once, the deleted list
 
@@ -199,3 +215,13 @@ entry (`bankChange`), and following the bank means deleting it.
       of a batch refused
 - [ ] Plaid's sandbox: edit, delete both ways, *Undo*, and posting again
 - [ ] Screenshots in light and dark; one request a screen; within 250 KB
+
+Part 1 (2026-12-13): `src/lib/transactions/entry-history.test.ts` and
+`delete-entry.test.ts` (the history's lines, the toasts, each refusal's
+words); `tests/e2e/app/delete-entry.spec.ts` on gl-node 0.10.0 (a delete
+from the Transactions list, the register and P&L Detail with the figures
+after, an edit's history and its old link, a deleted one's link, two
+people on one transaction, a balance check on `seeded-checks`, a read key,
+and in Plaid's sandbox both ways, posting again and an account no longer
+mapped). The window loads with its first click or address, so the
+Transactions page went from 248.4 to 245.3 KB.

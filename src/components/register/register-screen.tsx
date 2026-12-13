@@ -387,7 +387,7 @@ function AccountRegister({ accountName }: { accountName: string }) {
         </table>
       </div>
 
-      {openTxid !== null ? <TransactionDialog txid={openTxid} entry={null} rangeLoaded names={names} nodeUrl={active?.nodeUrl ?? ""} onClose={() => replaceReportQuery(PATH, query)} /> : null}
+      {openTxid !== null ? <TransactionDialog txid={openTxid} entry={null} names={names} nodeUrl={active?.nodeUrl ?? ""} onClose={() => replaceReportQuery(PATH, query)} /> : null}
     </>
   );
 }

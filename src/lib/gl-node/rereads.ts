@@ -1,7 +1,9 @@
 /**
  * Asks every screen to read its data again (docs/parity/app-shell.md): after
  * a write that timed out, which may still have landed, the screens show
- * what's in the books instead of sending the write again. The data hooks
+ * what's in the books instead of sending the write again; and after a
+ * delete in the transaction's window (docs/parity/editing.md), the list or
+ * report behind it shows the books without the entry. The data hooks
  * (`useLedgerQueries`, `useLedgerLoad`) and the node's companies screen
  * follow the count.
  */

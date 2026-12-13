@@ -125,7 +125,7 @@ function PlDetailContent() {
           <PlDetailTable rows={rows} names={names} onToggle={collapsed.toggle} onOpen={(txid) => replaceReportQuery(PATH, joinParameters(query, `txid=${encodeURIComponent(txid)}`))} />
         )}
       </ReportBody>
-      {openTxid !== null ? <TransactionDialog txid={openTxid} entry={null} rangeLoaded names={names} nodeUrl={active?.nodeUrl ?? ""} onClose={() => replaceReportQuery(PATH, query)} /> : null}
+      {openTxid !== null ? <TransactionDialog txid={openTxid} entry={null} names={names} nodeUrl={active?.nodeUrl ?? ""} onClose={() => replaceReportQuery(PATH, query)} /> : null}
     </ReportFrame>
   );
 }

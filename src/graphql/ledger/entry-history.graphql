@@ -1,0 +1,83 @@
+# The transaction's window on gl-node 0.10.0 (docs/parity/editing.md, part
+# 1): what became of an entry, by the txid of any of its versions or of a
+# reversal (so an old link finds it), with its versions and who changed it;
+# one version by its txid; and deleting it. Loaded with the window, which
+# opens on a click or from its address.
+fragment EntryVersion on Transaction {
+  txid
+  entryId
+  current
+  date
+  flag
+  payee
+  narration
+  tags
+  links
+  enteredBy
+  enteredByName
+  metadata {
+    key
+    value
+  }
+  postings {
+    account
+    amount {
+      number
+      currency
+    }
+    cost {
+      number
+      currency
+    }
+    price {
+      number
+      currency
+    }
+    totalPrice
+    bankLine
+    metadata {
+      key
+      value
+    }
+  }
+}
+
+query EntryHistory($txid: TxId!) {
+  entryHistory(txid: $txid) {
+    entryId
+    currentTxid
+    versionCount
+    versions {
+      ...EntryVersion
+    }
+    changes {
+      kind
+      from
+      to
+      by
+      byName
+      at
+      applied
+    }
+  }
+}
+
+# A version the history names that isn't among the latest 100 it gives.
+query TransactionVersion($txid: TxId!) {
+  transaction(txid: $txid) {
+    ...EntryVersion
+  }
+}
+
+mutation DeleteTransactions($items: [DeleteInput!]!) {
+  deleteTransactions(items: $items) {
+    txid
+    ok
+    code
+    message
+    currentTxid
+    bankOutcome
+    assertionAccount
+    assertionDate
+  }
+}

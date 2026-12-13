@@ -1,13 +1,16 @@
 import { expect, test } from "@playwright/test";
 
-import { createCompanyOnNode, seedCompanies, type TestCompany } from "@tests/e2e/companies";
+import { grantKey, seedCompanies, type TestCompany } from "@tests/e2e/companies";
+import { seededCompany } from "@tests/e2e/seeded-books";
 
-// The app shell as it ships (docs/parity/app-shell.md), signed in to a company.
+// The app shell as it ships (docs/parity/app-shell.md), signed in to a
+// company with a read key: the seeded small one, since the test node serves
+// at most 100 companies (gl-node's `maxLedgers`).
 
 let company: TestCompany;
 
 test.beforeAll(async () => {
-  company = await createCompanyOnNode({ role: "READ" });
+  company = await grantKey(seededCompany("small"), "READ", "E2E Shell reader");
 });
 
 test.beforeEach(async ({ page }) => {
