@@ -1,7 +1,7 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import { askBank } from "@tests/e2e/bank-companies";
-import { createCompanyOnNode, grantKey, seedCompanies, type TestCompany } from "@tests/e2e/companies";
+import { createCompanyOnNode, grantKey, seedCompanies, test, type TestCompany } from "@tests/e2e/companies";
 
 // Account names shown as typed (docs/parity/chart-of-accounts.md, *Names
 // shown*): one company for the file. Accounts made outside the app have no

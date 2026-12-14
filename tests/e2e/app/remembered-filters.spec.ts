@@ -1,7 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 import { bankCompany, connectSandboxBank, fillInbox, mapSandboxAccount } from "@tests/e2e/bank-companies";
-import { grantKey, seedCompanies } from "@tests/e2e/companies";
+import { grantKey, seedCompanies, test } from "@tests/e2e/companies";
 import { seededCompany } from "@tests/e2e/seeded-books";
 
 // Coming back to a page as it was left (docs/parity/app-shell.md): a page's

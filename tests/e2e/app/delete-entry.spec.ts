@@ -1,7 +1,7 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import { askBank, bankCompany, connectSandboxBank, fillInbox, mapSandboxAccount, type BankTestCompany, type SandboxBank } from "@tests/e2e/bank-companies";
-import { createCompanyOnNode, grantKey, seedCompanies, type TestCompany } from "@tests/e2e/companies";
+import { createCompanyOnNode, grantKey, seedCompanies, test, type TestCompany } from "@tests/e2e/companies";
 import { seededCompany } from "@tests/e2e/seeded-books";
 
 // Editing part 1 on gl-node 0.10.0 (docs/parity/editing.md): the

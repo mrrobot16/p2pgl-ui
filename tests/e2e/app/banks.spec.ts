@@ -1,7 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 import { SANDBOX_INSTITUTION_NAME, askBank, bankCompany, type BankCompanyName, type BankTestCompany } from "@tests/e2e/bank-companies";
-import { seedCompanies, type TestCompany } from "@tests/e2e/companies";
+import { seedCompanies, test, type TestCompany } from "@tests/e2e/companies";
 import { seededCompany } from "@tests/e2e/seeded-books";
 
 // Connecting banks and choosing their accounts (docs/parity/banks.md),

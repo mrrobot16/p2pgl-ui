@@ -1,6 +1,7 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
-import { createCompanyOnNode, grantKey, seedCompanies, type TestCompany } from "@tests/e2e/companies";
+import { createCompanyOnNode, grantKey, seedCompanies, test, type TestCompany } from "@tests/e2e/companies";
+
 
 // The chart of accounts' changes (docs/parity/chart-of-accounts.md, step
 // 14), each test on a company of its own: New account with its type,

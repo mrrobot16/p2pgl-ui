@@ -1,7 +1,7 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import { askBank, bankCompany, connectSandboxBank, fillInbox, type BankCompanyName, type BankTestCompany } from "@tests/e2e/bank-companies";
-import { seedCompanies, type TestCompany } from "@tests/e2e/companies";
+import { seedCompanies, test, type TestCompany } from "@tests/e2e/companies";
 
 // Splitting a bank transaction (docs/parity/bank-transactions.md, *Split*;
 // gl-node 0.9.0) against Plaid's sandbox, each test with a company of its

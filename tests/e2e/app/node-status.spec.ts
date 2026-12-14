@@ -1,6 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
-import { seedCompanies, type TestCompany } from "@tests/e2e/companies";
+import { seedCompanies, test, type TestCompany } from "@tests/e2e/companies";
 import { seededCompany } from "@tests/e2e/seeded-books";
 
 // Settings › Books › Node status (docs/parity/node-status.md) against the

@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
-import { createCompanyOnNode, grantKey, readStoredCompanies, seedCompanies } from "@tests/e2e/companies";
+import { createCompanyOnNode, grantKey, readStoredCompanies, seedCompanies, test } from "@tests/e2e/companies";
 import { runningGlNode } from "@tests/e2e/settings";
 
 // The company's name, its label (docs/parity/company-label.md): asked for

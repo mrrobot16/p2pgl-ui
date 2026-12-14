@@ -1,7 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 import { SANDBOX_INSTITUTION_NAME, askBank, bankCompany } from "@tests/e2e/bank-companies";
-import { createCompanyOnNode, grantKey, readStoredCompanies, seedCompanies, type TestCompany } from "@tests/e2e/companies";
+import { createCompanyOnNode, grantKey, readStoredCompanies, seedCompanies, test, type TestCompany } from "@tests/e2e/companies";
 import { seededCompany } from "@tests/e2e/seeded-books";
 import { runningGlNode } from "@tests/e2e/settings";
 

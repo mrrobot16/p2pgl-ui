@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
-import { createCompanyOnNode, seedCompanies, type TestCompany } from "@tests/e2e/companies";
+import { createCompanyOnNode, seedCompanies, test, type TestCompany } from "@tests/e2e/companies";
+
 
 // Entry metadata (docs/parity/entry-metadata.md): an entry's number shows
 // in the Transactions list, its dialog and filter, the register and the

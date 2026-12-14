@@ -1,6 +1,6 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 
-import { createCompanyOnNode, readStoredCompanies, seedCompanies, uniqueLedgerName, type TestCompany } from "@tests/e2e/companies";
+import { createCompanyOnNode, readStoredCompanies, seedCompanies, uniqueLedgerName, test, type TestCompany } from "@tests/e2e/companies";
 import { startGlNode } from "@tests/e2e/gl-node-harness";
 import { APP_ORIGIN, runningGlNode } from "@tests/e2e/settings";
 

@@ -470,17 +470,16 @@ On gl-node 0.9.0 (`docs/api-gaps.md`, *Shipped in 0.9.0*), out on
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in
 `docs/api-gaps.md` as **blocked: needs endpoint X**, or as **needs a
-decision** when it changes existing rows (register editing, void, delete,
-batch edits, cleared and reconciled flags, overwriting the `.bean`,
-restoring old versions): on an append-only ledger those need a product
+decision** when it changes existing rows (void, cleared and reconciled
+flags, overwriting the `.bean`, restoring old versions): on an append-only ledger those need a product
 decision before anyone designs an endpoint. Before building a new unit,
 the node side writes down its exact GraphQL addition for us to comment on;
 the screen is built once that unit ships.
 
-Not in gl-node 0.6.0, so not built or faked: live updates
+Not in gl-node 0.10.0, so not built or faked: live updates
 (`transactionAppended` is in the schema, but no WebSocket serves it:
-refresh after an action, or poll slowly), editing,
-voiding or deleting transactions, and the store areas (vendors,
+refresh after an action, or poll slowly), voiding a transaction or
+restoring a deleted one, and the store areas (vendors,
 customers, invoices, bills, reconciliation, recurring, receipts, `.bean`
 upload). When a step is blocked by one of these, it goes in
 `docs/api-gaps.md`; that list sets the order of the next node releases.
@@ -515,8 +514,12 @@ The frontend rules are the `performance` skill. Two of them are built in
   `target/release/gl-node`; this repo never builds it) on loopback with a
   temporary data folder, `cors.allowedOrigins: ["http://localhost:3000"]`
   and a generated operator key. Each flow creates its own company through
-  the UI or the node endpoint. Totals on screen are checked against what
-  gl-node returns for the same query. For report totals the UI adds up, a
+  the UI or the node endpoint. gl-node serves at most 100 companies (its
+  `maxLedgers`, which can't go higher), so every spec takes `test` from
+  `tests/e2e/companies.ts`, which removes the companies a test made once
+  it's done with them (2026-12-14; before, a full run used all 100).
+  Totals on screen are checked against what gl-node returns for the same
+  query. For report totals the UI adds up, a
   seeded single-currency ledger checks that Total Income − Total Expenses
   (display signs) equals `net`, that assets + liabilities + equity (stored
   signs) is 0, and that the trial balance's sums match `totalDebit` and

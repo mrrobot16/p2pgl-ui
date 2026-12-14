@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
-import { grantKey, seedCompanies, type TestCompany } from "@tests/e2e/companies";
+import { grantKey, seedCompanies, test, type TestCompany } from "@tests/e2e/companies";
 import { seededCompany } from "@tests/e2e/seeded-books";
 
 // Settings › Company's Export data (docs/parity/export-data.md): the books

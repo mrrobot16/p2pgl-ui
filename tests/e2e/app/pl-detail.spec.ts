@@ -1,6 +1,6 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
-import { grantKey, seedCompanies, type TestCompany } from "@tests/e2e/companies";
+import { grantKey, seedCompanies, test, type TestCompany } from "@tests/e2e/companies";
 import { LARGE_ENTRY_COUNT, seededCompany } from "@tests/e2e/seeded-books";
 
 // P&L Detail (docs/parity/pl-detail.md) against the small seeded company

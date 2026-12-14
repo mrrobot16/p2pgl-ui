@@ -1,6 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
-import { createCompanyOnNode, seedCompanies, type TestCompany } from "@tests/e2e/companies";
+import { createCompanyOnNode, seedCompanies, test, type TestCompany } from "@tests/e2e/companies";
+
 
 // Settings › Manage users (docs/parity/people.md), on a company of its own
 // with an admin key. A key gl-node hands out is checked by asking gl-node

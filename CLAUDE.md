@@ -162,7 +162,11 @@ decisions behind it are in openledger-v2's
   to http://localhost:3000, and `http.maxConnectionsPerIp` raised (every
   test's browser comes from 127.0.0.1; gl-node's 64 made requests wait). It also seeds two companies through their
   `.bean` before the tests start (`tests/e2e/seeded-books.ts`):
-  `seeded-small` with known figures and `seeded-large` for the budgets. `kit`: the development-only UI kit page
+  `seeded-small` with known figures and `seeded-large` for the budgets.
+  gl-node serves at most 100 companies, so every spec takes `test` from
+  `@tests/e2e/companies`, never from `@playwright/test`: it removes the
+  companies a test made once it's done with them
+  (`scripts/e2e-test-import.test.ts` checks it). `kit`: the development-only UI kit page
   (`/dev/ui-kit`, every component in every theme) under `next dev` on port
   3101, for shell parts no built screen shows yet. `large-books`: the `app`
   tests tagged `@large-books` (any that open `seeded-large`), after `app`

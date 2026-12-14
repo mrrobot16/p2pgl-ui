@@ -1,6 +1,6 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
-import { seedCompanies } from "@tests/e2e/companies";
+import { seedCompanies, test } from "@tests/e2e/companies";
 import { LARGE_ENTRY_COUNT, seededCompany } from "@tests/e2e/seeded-books";
 
 // The Transactions list against the seeded companies (tests/e2e/seeded-books.ts).

@@ -1,6 +1,6 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
-import { seedCompanies } from "@tests/e2e/companies";
+import { seedCompanies, test } from "@tests/e2e/companies";
 import { seededCompany } from "@tests/e2e/seeded-books";
 
 // Columns resized with the mouse (the maintainer, 2026-12-03), on every

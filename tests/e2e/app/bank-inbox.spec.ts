@@ -1,7 +1,7 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import { SANDBOX_INSTITUTION_NAME, askBank, bankCompany, connectSandboxBank, fillInbox, mapSandboxAccount, type BankCompanyName, type BankTestCompany } from "@tests/e2e/bank-companies";
-import { seedCompanies, type TestCompany } from "@tests/e2e/companies";
+import { seedCompanies, test, type TestCompany } from "@tests/e2e/companies";
 
 // The bank inbox (docs/parity/bank-transactions.md) against Plaid's sandbox:
 // each test has a company of its own with Plaid on, connects the sandbox

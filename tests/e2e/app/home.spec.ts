@@ -1,7 +1,7 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import { bankCompany, connectSandboxBank, fillInbox, mapSandboxAccount } from "@tests/e2e/bank-companies";
-import { createCompanyOnNode, grantKey, seedCompanies, type TestCompany } from "@tests/e2e/companies";
+import { createCompanyOnNode, grantKey, seedCompanies, test, type TestCompany } from "@tests/e2e/companies";
 
 // Home (docs/parity/home.md), on a company whose figures are worked by hand. The browser's day is fixed, so "this year" is always 2026.
 

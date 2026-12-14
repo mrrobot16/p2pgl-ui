@@ -1,7 +1,7 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import { askBank } from "@tests/e2e/bank-companies";
-import { createCompanyOnNode, grantKey, seedCompanies, type TestCompany } from "@tests/e2e/companies";
+import { createCompanyOnNode, grantKey, seedCompanies, test, type TestCompany } from "@tests/e2e/companies";
 
 // The chart of accounts by type (docs/parity/chart-of-accounts.md, step
 // 29): the order, the tags and Set type, sorting, the type filter, the

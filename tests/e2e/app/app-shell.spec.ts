@@ -1,6 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 
-import { grantKey, seedCompanies, type TestCompany } from "@tests/e2e/companies";
+import { grantKey, seedCompanies, test, type TestCompany } from "@tests/e2e/companies";
 import { seededCompany } from "@tests/e2e/seeded-books";
 
 // The app shell as it ships (docs/parity/app-shell.md), signed in to a

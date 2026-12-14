@@ -1,7 +1,7 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import { askBank, bankCompany, connectSandboxBank, mapSandboxAccount, type BankTestCompany } from "@tests/e2e/bank-companies";
-import { createCompanyOnNode, seedCompanies, type TestCompany } from "@tests/e2e/companies";
+import { createCompanyOnNode, seedCompanies, test, type TestCompany } from "@tests/e2e/companies";
 
 // Entering transactions in the register's own row (docs/parity/register.md,
 // *Entering transactions*), each test with books of its own.

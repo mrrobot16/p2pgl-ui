@@ -1,6 +1,7 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
-import { createCompanyOnNode, seedCompanies, type TestCompany } from "@tests/e2e/companies";
+import { createCompanyOnNode, seedCompanies, test, type TestCompany } from "@tests/e2e/companies";
+
 
 // QuickBooks' sections in the reports (docs/parity/report-sections.md), on
 // a company with every account type, its figures worked by hand.

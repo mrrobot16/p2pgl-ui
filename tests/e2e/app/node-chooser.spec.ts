@@ -1,7 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 import { LEDGER_LOCAL_NODE, LEDGER_ROGUEONE_NODE, LEDGER_TWO_NODE } from "@/lib/environment/default-nodes";
 import { ENVIRONMENT_SETTINGS } from "@/lib/environment/environment-settings";
+import { test } from "@tests/e2e/companies";
 
 // The node chooser on sign-in and create company (docs/parity/companies.md).
 // The exported app is built with APP_ENV=development (.env), so it offers

@@ -1,6 +1,6 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
-import { grantKey, seedCompanies } from "@tests/e2e/companies";
+import { grantKey, seedCompanies, test } from "@tests/e2e/companies";
 import { seededCompany } from "@tests/e2e/seeded-books";
 
 // Reports of several columns (docs/parity/reports.md, Wide reports).

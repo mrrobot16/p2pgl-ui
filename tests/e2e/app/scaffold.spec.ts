@@ -1,5 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 
+import { test } from "@tests/e2e/companies";
 import { runningGlNode } from "@tests/e2e/settings";
 
 // The scaffold's proof: the export is served, and a page on the app's

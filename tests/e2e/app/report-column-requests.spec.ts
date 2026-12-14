@@ -1,6 +1,6 @@
-import { expect, test, type Locator } from "@playwright/test";
+import { expect, type Locator } from "@playwright/test";
 
-import { grantKey, seedCompanies } from "@tests/e2e/companies";
+import { grantKey, seedCompanies, test } from "@tests/e2e/companies";
 import { seededCompany } from "@tests/e2e/seeded-books";
 
 // Every column of a statement from one request (docs/parity/reports.md,

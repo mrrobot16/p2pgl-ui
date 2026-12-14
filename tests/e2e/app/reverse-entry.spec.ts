@@ -1,7 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 import { askBank } from "@tests/e2e/bank-companies";
-import { createCompanyOnNode, grantKey, seedCompanies, type TestCompany } from "@tests/e2e/companies";
+import { createCompanyOnNode, grantKey, seedCompanies, test, type TestCompany } from "@tests/e2e/companies";
 
 // *Reverse* in an entry's window (docs/parity/transactions.md, *One
 // transaction*): one company for the file, its entries written first.

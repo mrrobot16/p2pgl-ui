@@ -1,6 +1,6 @@
 # What the UI needs and gl-node lacks
 
-Status: 2026-12-07, after gl-node 0.9.0 (first written 2026-11-24). For the
+Status: 2026-12-14, after gl-node 0.10.0 (first written 2026-11-24). For the
 session that builds gl-node's API (openledger-v2 entry 011 and after). Each
 line names the screen that waits for it; the screen shows nothing in its
 place until it exists.
@@ -9,7 +9,8 @@ Each entry is labelled for the node side, which picks its next unit from
 this list and writes down the exact GraphQL addition for us to comment on
 before building it:
 
-- **blocked: needs endpoint X**: a screen or action 0.6.0 can't do.
+- **blocked: needs endpoint X**: a screen or action the latest release
+  can't do.
 - **needs a decision**: it changes existing rows, which an append-only,
   signed ledger doesn't allow as such; it needs a product decision before
   anyone designs an endpoint.
@@ -21,7 +22,8 @@ rows. Listed so they aren't built as workarounds; each waits for a product
 decision on how it works on an append-only ledger.
 
 - Editing and deleting a transaction, and *Undo* on a posted bank
-  transaction: *decided (2026-12-08), item 23.* Voiding still waits
+  transaction: *decided (2026-12-08), item 23; shipped in 0.10.0.*
+  Voiding still waits
 - Batch edits (batch actions on several rows at once)
 - The cleared and reconciled flags, and reconciliation itself
 - Overwriting the `.bean`, and restoring an old version
@@ -57,10 +59,10 @@ decision on how it works on an append-only ledger.
 In the order the UI would like them (2026-12-06). Each item keeps its
 number, so earlier notes still point at it; one that has shipped says so.
 
-**The node's next units** (gl-node session, 2026-12-07), for 0.10.0: 15,
-grouping reports by metadata, adding entries from a file, and importing a
-QuickBooks Online chart of accounts. The UI builds on none of it until
-0.10.0's tag. 0.9.0 shipped 12 and 7, 22, 4 and the `.bean` download
+0.10.0 shipped 23, 15 and 24, and the Profit and Loss by project or payee
+(*Shipped in 0.10.0*). Adding entries from a file and importing a
+QuickBooks Online chart of accounts, once planned for it, aren't in it.
+0.9.0 shipped 12 and 7, 22, 4 and the `.bean` download
 (*Shipped in 0.9.0*). 0.8.0 shipped 21 and 20 (*Shipped in 0.8.0*), and changed `/health`: without a key it
 answers `{"status":"ok","version":"…"}` on every node, loopback
 included (a node can leave the version out, `http.healthShowsVersion:
@@ -183,7 +185,12 @@ answers, and Node status reads the node's health through GraphQL.
   the web address of its API when it serves one (a node could advertise
   its own public URL to the mesh), the name an operator gave it, and when
   it was last heard from. *Planned (gl-node session, 2026-12-06):* for
-  0.10.0.
+  0.10.0. *Shipped in 0.10.0:* `meshPeers` on a company's endpoint, any
+  key, each `MeshPeer` with `id`, `name` and `webAddress` (what this
+  server's operator set; null until then), `addresses` (an admin's key or
+  the operator's only), `connected` (within three sync intervals) and
+  `lastHeardFrom`; `setPeerDetails(name, nodeId, peerName, webAddress)` on
+  the node endpoint sets the two, no restart. `peers` is unchanged.
 - **22. The statement of cash flows.** A new report, QuickBooks' (the old
   app had none). *Shipped in 0.9.0*, as built (gl-node session,
   2026-12-06; unit 12b):
@@ -261,15 +268,20 @@ answers, and Node status reads the node's health through GraphQL.
   null or 0 without banks. The schema's text will match the README: a
   bank-feed entry can be edited if it keeps the bank line
   (`BANK_LINE_CHANGED` otherwise), and only a reversal is `NOT_EDITABLE`.
-  On openledger-v2's main, not tagged.
+  *Shipped in 0.10.0*, as planned, with `Transaction.bankChange` (what the
+  bank did to a booked transaction: `CHANGED` or `REMOVED`) and
+  `bankOutcome`'s `REMOVED_BY_BANK`. Not in it: voiding, restoring a
+  deleted entry, and several changes with one undo. *Used:* part 1 of
+  `docs/parity/editing.md` (2026-12-13); the other parts are next.
 - **24. The `.bean` download names no operating currency** (the
   maintainer, 2026-12-08, opening it in Fava: *No operating currency
   specified*). gl-node keeps no Beancount `option` lines, so the file has
   none. Wanted at its top: `option "operating_currency"`, one for each
   currency the income and expense accounts use, the most used first; and
   `option "title"`, the Company name, or its ID. The UI saves the file as
-  it's sent, so it isn't added there. *In 0.10.0* (gl-node session,
-  2026-12-11): on openledger-v2's main, not tagged.
+  it's sent, so it isn't added there. *Shipped in 0.10.0*, as asked;
+  books with no income or expenses yet take their open accounts'
+  currencies. Nothing changes in the UI.
 - **25. A person's screen settings, outside the ledger** (the maintainer,
   2026-12-08, for Home: saved in the browser and on the server, with no
   record in the ledger file). `writeRecord` is the only place 0.9.0 has,
@@ -305,9 +317,31 @@ Later units, already in gl-node's plan:
 
 | Need | Screens waiting | Unit |
 |---|---|---|
-| Corrections | Editing and deleting transactions; Bank transactions' Undo on posted rows; chart of accounts' Edit, Make inactive by correction | 014 (item 23) |
+| Corrections | Editing and deleting transactions; Bank transactions' Undo on posted rows; chart of accounts' Edit, Make inactive by correction | 014 (item 23; editing and deleting shipped in 0.10.0, voiding and restoring later) |
 | Store: vendors, customers, products, attachments | Bank transactions' From/To picker, Product/Service, attachments; the More apps flyout | 015 |
 | Bank rules and suggestions | Bank transactions' Create rule and category suggestions | 011 bank feed |
+
+## Shipped in 0.10.0
+
+Tagged `v0.10.0` on `72030a7` and published with its binaries (gl-node
+session, 2026-12-13). It carries 23 (editing and deleting, with the bank's
+changes), 15 (`meshPeers`, `setPeerDetails`) and 24 (the download's
+`option` lines), each described at its item above, and
+`groupedIncomeStatement`: the Profit and Loss by a metadata key
+(`ui-dim-project`) or by payee, each group's income, expenses and net,
+the lines with no value last, and the `total` (`TOO_MANY_GROUPS` past
+1,000 values), weighed like `incomeStatements`.
+
+- **Breaking, not for the UI:** `__typename` under an alias, a name over
+  128 bytes, and query text over 256 KiB are refused. The UI's queries
+  send none of these.
+- **Every server of a company runs 0.10.0** before anyone edits or deletes
+  an entry: 0.9.0 shows a correction as entries of their own.
+
+The client is generated from the schema at the tag, with no change to
+what was used; editing part 1 is built on it (`docs/plan.md`, step 30).
+Not used yet: the rest of editing, `meshPeers` and `setPeerDetails`, and
+`groupedIncomeStatement`, each waiting for its checklist.
 
 ## Shipped in 0.9.0
 

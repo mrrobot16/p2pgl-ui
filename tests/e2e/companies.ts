@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import type { Page } from "@playwright/test";
+import { test as base, type Page } from "@playwright/test";
 
 import { runningGlNode } from "@tests/e2e/settings";
 
@@ -23,6 +23,19 @@ async function graphql(url: string, apiKey: string, query: string, variables: Re
 }
 
 /**
+ * The companies made while a test runs, removed from the node when it
+ * ends; null between tests.
+ */
+let madeDuringTest: string[] | null = null;
+
+/**
+ * The companies this worker made between tests (a file's `beforeAll`),
+ * shared by that file's tests: removed once the worker moves on to another
+ * file, or ends.
+ */
+const madeBetweenTests: string[] = [];
+
+/**
  * Creates a company on the test node the way the app does (addLedger in a
  * mesh of its own, then grantAccess with the operator key), straight from
  * the test, and returns a person's key for it.
@@ -41,6 +54,7 @@ export async function createCompanyOnNode(options: { ledgerName?: string; person
     { name: options.personName ?? "E2E Person", role: options.role ?? "ADMIN" }
   );
   const key = (granted.grantAccess as { key: string }).key;
+  (madeDuringTest ?? madeBetweenTests).push(ledgerName);
   return { nodeUrl: node.url, ledgerName, key };
 }
 
@@ -119,3 +133,60 @@ export async function readStoredCompanies(page: Page): Promise<{ companies: Arra
     return raw ? JSON.parse(raw) : null;
   });
 }
+
+/** Takes a company off the test node; one already gone (a test removed it) is fine. */
+async function removeCompanyFromNode(ledgerName: string): Promise<void> {
+  const node = runningGlNode();
+  const response = await fetch(`${node.url}/node/graphql`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Api-Key": node.operatorKey },
+    body: JSON.stringify({ query: "mutation($name: String!) { removeLedger(name: $name) { name } }", variables: { name: ledgerName } })
+  });
+  const body = (await response.json()) as { errors?: { extensions?: { code?: string } }[] };
+  const refusals = (body.errors ?? []).filter((error) => error.extensions?.code !== "NO_SUCH_LEDGER");
+  if (!response.ok || refusals.length > 0) throw new Error(`gl-node didn't remove ${ledgerName} (${response.status}): ${JSON.stringify(body.errors ?? body)}`);
+}
+
+/** Removes these companies from the node, and from the ones made between tests. */
+async function removeCompanies(ledgerNames: string[]): Promise<void> {
+  for (const ledgerName of ledgerNames) {
+    await removeCompanyFromNode(ledgerName);
+    const index = madeBetweenTests.indexOf(ledgerName);
+    if (index >= 0) madeBetweenTests.splice(index, 1);
+  }
+}
+
+/** The file of the last test this worker ran, and the shared companies there were when it ended. */
+let lastTest: { file: string; shared: string[] } | null = null;
+
+/**
+ * Playwright's `test`, removing the companies the tests made from the node
+ * once they're done with them: gl-node serves at most 100 (its
+ * `maxLedgers`, which can't go higher), and the suite makes more than
+ * that. A company made in a test goes when the test ends; one made in
+ * `beforeAll` (Playwright runs it before a test's fixtures) when the
+ * worker moves on to another file, since a worker that comes back to a
+ * file runs its `beforeAll` again, or when the worker ends. Every spec
+ * takes `test` from here (`scripts/e2e-test-import.test.ts` checks it).
+ */
+export const test = base.extend<{ removeCompaniesMade: void }, { removeSharedCompanies: void }>({
+  removeCompaniesMade: [
+    async ({}, use, testInfo) => {
+      if (lastTest && lastTest.file !== testInfo.file) await removeCompanies(lastTest.shared);
+      const made: string[] = [];
+      madeDuringTest = made;
+      await use();
+      madeDuringTest = null;
+      await removeCompanies(made);
+      lastTest = { file: testInfo.file, shared: [...madeBetweenTests] };
+    },
+    { auto: true }
+  ],
+  removeSharedCompanies: [
+    async ({}, use) => {
+      await use();
+      await removeCompanies([...madeBetweenTests]);
+    },
+    { auto: true, scope: "worker" }
+  ]
+});
