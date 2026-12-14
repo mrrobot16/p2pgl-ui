@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { createCompanyOnNode, type TestCompany } from "@tests/e2e/companies";
 import type { PlaidSandboxCredentials } from "@tests/e2e/gl-node-harness";
-import { runningGlNode } from "@tests/e2e/settings";
+import { runningGlNode, testNodeDataDirectory } from "@tests/e2e/settings";
 
 /**
  * Companies with Plaid turned on, for the bank tests: one per test that
@@ -42,7 +42,8 @@ export const BANK_COMPANY_NAMES = [
   "inbox-split-late",
   "register-entry",
   "home-banks",
-  "entry-delete"
+  "entry-delete",
+  "entry-bank-change"
 ] as const;
 export type BankCompanyName = (typeof BANK_COMPANY_NAMES)[number];
 export type BankTestCompany = { admin: TestCompany; writer: TestCompany; reader: TestCompany };
@@ -161,4 +162,56 @@ export async function fillInbox(company: BankTestCompany, bank: SandboxBank): Pr
     await new Promise((resolveDelay) => setTimeout(resolveDelay, 2000));
   }
   throw new Error("Plaid's sandbox brought no transactions in 30 seconds.");
+}
+
+/** A waiting transaction as gl-node's inbox lists it, before it's posted. */
+export type InboxTransaction = { transactionId: string; itemId: string; accountId: string; date: string; amount: { number: string; currency: string }; payee: string | null; description: string | null };
+
+/** What the bank did to a posted transaction: sent it again with this date and amount, or withdrew it. */
+export type BankSays = { transaction: InboxTransaction; now: { date: string; amount: string } | "withdrawn" };
+
+/**
+ * Has the bank change or withdraw posted transactions, as gl-node 0.10.0
+ * hears it from Plaid (docs/parity/editing.md, part 1b). Plaid's sandbox
+ * can't be told to change one transaction, so what gl-node would note is
+ * written into the company's bank inbox file (`bankChanges`, in the form
+ * its `bank_inbox.rs` keeps at the tag), and the company alone is
+ * restarted to read it: the other companies, and the tests on them, carry
+ * on. As the seeded books go through the `.bean`, this goes through the
+ * file gl-node keeps; everything after is gl-node's own.
+ */
+export async function bankSays(company: TestCompany, changes: BankSays[]): Promise<void> {
+  const path = join(testNodeDataDirectory(), "ledgers", company.ledgerName, "bank-inbox.json");
+  const inbox = JSON.parse(await readFile(path, "utf8")) as Record<string, unknown>;
+  const heardAt = new Date().toISOString().replace(/\.\d+Z$/, "Z");
+  const noted = (inbox.bankChanges ?? {}) as Record<string, unknown>;
+  for (const { transaction, now } of changes) {
+    noted[transaction.transactionId] =
+      now === "withdrawn"
+        ? { heardAt }
+        : {
+            heardAt,
+            transaction: {
+              transactionId: transaction.transactionId,
+              itemId: transaction.itemId,
+              accountId: transaction.accountId,
+              date: now.date,
+              amount: now.amount,
+              currency: transaction.amount.currency,
+              payee: transaction.payee,
+              description: transaction.description,
+              category: null,
+              fetchedAt: heardAt
+            }
+          };
+  }
+  await writeFile(path, JSON.stringify({ ...inbox, bankChanges: noted }), { mode: 0o600 });
+  const node = runningGlNode();
+  const response = await fetch(`${node.url}/node/graphql`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Api-Key": node.operatorKey },
+    body: JSON.stringify({ query: "mutation($name: String!) { restartLedger(name: $name) { served reason } }", variables: { name: company.ledgerName } })
+  });
+  const body = (await response.json()) as { data?: { restartLedger: { served: boolean; reason: string | null } }; errors?: unknown };
+  if (!body.data?.restartLedger.served) throw new Error(`gl-node didn't serve ${company.ledgerName} again: ${JSON.stringify(body.errors ?? body.data)}`);
 }

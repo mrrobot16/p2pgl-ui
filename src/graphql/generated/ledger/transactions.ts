@@ -15,6 +15,7 @@ export type TransactionQuery = { transaction: { txid: string, date: string, flag
 export type TransactionsPageQueryVariables = Exact<{
   from?: string | null | undefined;
   to?: string | null | undefined;
+  bankChanged: boolean;
   limit: number;
   offset: number;
 }>;
@@ -120,10 +121,11 @@ export const TransactionDocument = new TypedDocumentString(`
   }
 }`) as unknown as TypedDocumentString<TransactionQuery, TransactionQueryVariables>;
 export const TransactionsPageDocument = new TypedDocumentString(`
-    query TransactionsPage($from: Date, $to: Date, $limit: Int!, $offset: Int!) {
+    query TransactionsPage($from: Date, $to: Date, $bankChanged: Boolean!, $limit: Int!, $offset: Int!) {
   journalPage(
     from: $from
     to: $to
+    bankChanged: $bankChanged
     newestFirst: true
     limit: $limit
     offset: $offset

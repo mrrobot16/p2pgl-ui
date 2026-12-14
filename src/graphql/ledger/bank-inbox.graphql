@@ -13,6 +13,14 @@ query BankFeedEntries($account: String!, $limit: Int!, $offset: Int!) {
       date
       payee
       narration
+      bankChange {
+        kind
+        date
+        amount {
+          number
+          currency
+        }
+      }
       postings {
         account
         amount {

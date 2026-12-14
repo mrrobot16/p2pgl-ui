@@ -23,6 +23,14 @@ query Register($account: String!, $from: Date, $to: Date, $limit: Int!, $offset:
       }
       exact
       otherAccounts
+      bankChange {
+        kind
+        date
+        amount {
+          number
+          currency
+        }
+      }
       entryMetadata {
         key
         value

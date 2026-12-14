@@ -88,6 +88,8 @@ query BankingWithInbox($at: Date!) {
   ...BankingFigures
   bankInbox(first: 1000) {
     ...InboxPageFigures
+    # How many posted entries the bank changed or withdrew since, of every bank (gl-node 0.10.0).
+    bankChanged
     waitingByAccount {
       itemId
       accountId

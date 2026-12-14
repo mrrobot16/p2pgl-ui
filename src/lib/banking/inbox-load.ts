@@ -12,10 +12,11 @@ export type WaitingCount = { itemId: string; accountId: string; waiting: number 
 
 /**
  * The inbox as the screen's request brought it: its first page, every
- * account's (`complete` when that's all of it), and how many wait in each
- * bank account, exact whatever the page holds.
+ * account's (`complete` when that's all of it), how many wait in each
+ * bank account, exact whatever the page holds, and how many posted entries
+ * the bank changed or withdrew since, of every bank (gl-node 0.10.0).
  */
-export type BankingInbox = { entries: InboxEntry[]; complete: boolean; waiting: WaitingCount[] };
+export type BankingInbox = { entries: InboxEntry[]; complete: boolean; waiting: WaitingCount[]; bankChanged: number };
 
 /** What the Bank transactions screen shows: its banks and accounts, and the inbox; null when the key may not see the inbox. */
 export type BankingData = { figures: BankingFiguresFragment; inbox: BankingInbox | null };
@@ -42,5 +43,5 @@ export async function loadBanking(send: LedgerSend, at: IsoDate, withInbox = tru
     return withoutInbox();
   }
   const { bankInbox, ...figures } = answer;
-  return { figures, inbox: { entries: bankInbox.transactions, complete: bankInbox.total <= bankInbox.transactions.length, waiting: bankInbox.waitingByAccount } };
+  return { figures, inbox: { entries: bankInbox.transactions, complete: bankInbox.total <= bankInbox.transactions.length, waiting: bankInbox.waitingByAccount, bankChanged: bankInbox.bankChanged } };
 }

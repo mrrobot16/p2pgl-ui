@@ -15,6 +15,15 @@ fragment EntryVersion on Transaction {
   links
   enteredBy
   enteredByName
+  # What the bank did to it since it was booked (part 1b): on the server with the banks only.
+  bankChange {
+    kind
+    date
+    amount {
+      number
+      currency
+    }
+  }
   metadata {
     key
     value

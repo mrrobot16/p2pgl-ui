@@ -14,7 +14,7 @@ export type BankingWithInboxQueryVariables = Exact<{
 }>;
 
 
-export type BankingWithInboxQuery = { bankInbox: { total: number, waitingByAccount: Array<{ itemId: string, accountId: string, waiting: number }>, transactions: Array<{ transactionId: string, itemId: string, accountId: string, accountName: string | null, accountMask: string | null, ledgerAccount: string | null, date: string, payee: string | null, description: string | null, category: string | null, amount: { number: string, currency: string } }> }, connectedBanks: Array<{ itemId: string, institutionName: string | null, connectedOn: string | null, lastSyncedAt: string | null, lastErrorCode: string | null, lastNotice: string | null, accounts: Array<{ accountId: string, name: string, mask: string | null, type: string, subtype: string | null, ledgerAccount: string | null, importFrom: string | null, balanceReadAt: string | null, currentBalance: { number: string, currency: string } | null }> }>, accounts: Array<{ name: string, openedOn: string, closedOn: string | null, currencies: Array<string>, metadata: Array<{ key: string, value: string }> }>, balanceSheet: { exact: boolean, assets: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, liabilities: Array<{ account: string, balances: Array<{ number: string, currency: string }> }> } };
+export type BankingWithInboxQuery = { bankInbox: { bankChanged: number, total: number, waitingByAccount: Array<{ itemId: string, accountId: string, waiting: number }>, transactions: Array<{ transactionId: string, itemId: string, accountId: string, accountName: string | null, accountMask: string | null, ledgerAccount: string | null, date: string, payee: string | null, description: string | null, category: string | null, amount: { number: string, currency: string } }> }, connectedBanks: Array<{ itemId: string, institutionName: string | null, connectedOn: string | null, lastSyncedAt: string | null, lastErrorCode: string | null, lastNotice: string | null, accounts: Array<{ accountId: string, name: string, mask: string | null, type: string, subtype: string | null, ledgerAccount: string | null, importFrom: string | null, balanceReadAt: string | null, currentBalance: { number: string, currency: string } | null }> }>, accounts: Array<{ name: string, openedOn: string, closedOn: string | null, currencies: Array<string>, metadata: Array<{ key: string, value: string }> }>, balanceSheet: { exact: boolean, assets: Array<{ account: string, balances: Array<{ number: string, currency: string }> }>, liabilities: Array<{ account: string, balances: Array<{ number: string, currency: string }> }> } };
 
 export type IgnoredPageFiguresFragment = { total: number, transactions: Array<{ transactionId: string, itemId: string, transaction: { transactionId: string, itemId: string, accountId: string, accountName: string | null, accountMask: string | null, ledgerAccount: string | null, date: string, payee: string | null, description: string | null, category: string | null, amount: { number: string, currency: string } } | null }> };
 
@@ -169,6 +169,7 @@ export const BankingWithInboxDocument = new TypedDocumentString(`
   ...BankingFigures
   bankInbox(first: 1000) {
     ...InboxPageFigures
+    bankChanged
     waitingByAccount {
       itemId
       accountId

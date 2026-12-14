@@ -15,6 +15,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   const node = await startGlNode({ allowedOrigins: [APP_ORIGIN], plaid });
   process.env.E2E_GL_NODE_URL = node.url;
   process.env.E2E_GL_NODE_OPERATOR_KEY = node.operatorKey;
+  process.env.E2E_GL_NODE_DATA_DIRECTORY = node.dataDirectory;
 
   const small = await createCompanyOnNode({ ledgerName: "seeded-small", role: "READ" });
   const large = await createCompanyOnNode({ ledgerName: "seeded-large", role: "READ" });

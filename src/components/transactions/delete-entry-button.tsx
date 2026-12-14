@@ -48,9 +48,8 @@ function BankDeleteQuestion({ bankNotConnected, onAnswer }: { bankNotConnected: 
   );
 }
 
-type DeleteEntryButtonProperties = {
+type EntryDeleteOptions = {
   txid: string;
-  fromBank: boolean;
   names: AccountNames;
   /** Once it's deleted: the window closes; the screens behind it have been asked to read again. */
   onDeleted: () => void;
@@ -58,13 +57,16 @@ type DeleteEntryButtonProperties = {
   onRefused: (refusal: DeleteRefusal | null) => void;
 };
 
-/** *Delete* (docs/parity/editing.md, part 1): asks, deletes, says where it went or why it couldn't. */
-export function DeleteEntryButton({ txid, fromBank, names, onDeleted, onRefused }: DeleteEntryButtonProperties) {
+/**
+ * Deleting an entry (docs/parity/editing.md, part 1), for *Delete* and the
+ * buttons of a bank's change (part 1b): sends it, says where it went or
+ * why it couldn't. `bankNotConnected` once a refusal says only *Exclude
+ * it* can work.
+ */
+export function useEntryDelete({ txid, names, onDeleted, onRefused }: EntryDeleteOptions) {
   const { active } = useCompanies();
   const { toast } = useToast();
-  const [asking, setAsking] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  // Learnt from a refusal: only *Exclude it* can work for this entry.
   const [bankNotConnected, setBankNotConnected] = useState(false);
 
   async function send(excludeFromInbox: boolean) {
@@ -92,17 +94,27 @@ export function DeleteEntryButton({ txid, fromBank, names, onDeleted, onRefused 
     }
   }
 
-  async function start() {
-    if (fromBank) {
-      setAsking(true);
-      return;
-    }
+  /** The usual question first, then the delete. */
+  async function askAndSend() {
     if (await requestConfirmation({ ...DELETE_QUESTION, confirmLabel: "Delete" })) await send(false);
   }
 
+  return { deleting, bankNotConnected, send, askAndSend };
+}
+
+type DeleteEntryButtonProperties = EntryDeleteOptions & {
+  /** From the bank feed, and still at the bank: the question asks where its bank transaction goes. */
+  fromBank: boolean;
+};
+
+/** *Delete* (docs/parity/editing.md, part 1): asks, deletes, says where it went or why it couldn't. */
+export function DeleteEntryButton({ fromBank, ...options }: DeleteEntryButtonProperties) {
+  const { deleting, bankNotConnected, send, askAndSend } = useEntryDelete(options);
+  const [asking, setAsking] = useState(false);
+
   return (
     <>
-      <Button variant="secondary" onClick={() => void start()} disabled={deleting}>
+      <Button variant="secondary" onClick={() => (fromBank ? setAsking(true) : void askAndSend())} disabled={deleting}>
         {deleting ? "Deleting…" : "Delete"}
       </Button>
       {asking ? (

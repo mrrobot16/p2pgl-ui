@@ -3,6 +3,13 @@ import type { DocumentTypeDecoration } from '@graphql-typed-document-node/core';
 type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 /** Internal type. DO NOT USE DIRECTLY. */
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
+/** What the bank did to a booked transaction (014 unit 4b). */
+export type BankChangeKind =
+  /** Sent again with another date or amount. */
+  | 'CHANGED'
+  /** Withdrawn: the bank no longer has it. */
+  | 'REMOVED';
+
 /**
  * What became of the bank transaction of a deleted entry from the bank feed
  * (unit 4a).
@@ -49,21 +56,21 @@ export type DeleteInput = {
   txid: string;
 };
 
-export type EntryVersionFragment = { txid: string, entryId: string, current: boolean, date: string, flag: string, payee: string | null, narration: string | null, tags: Array<string>, links: Array<string>, enteredBy: string | null, enteredByName: string | null, metadata: Array<{ key: string, value: string }>, postings: Array<{ account: string, totalPrice: boolean, bankLine: boolean, amount: { number: string, currency: string }, cost: { number: string, currency: string } | null, price: { number: string, currency: string } | null, metadata: Array<{ key: string, value: string }> }> };
+export type EntryVersionFragment = { txid: string, entryId: string, current: boolean, date: string, flag: string, payee: string | null, narration: string | null, tags: Array<string>, links: Array<string>, enteredBy: string | null, enteredByName: string | null, bankChange: { kind: BankChangeKind, date: string | null, amount: { number: string, currency: string } | null } | null, metadata: Array<{ key: string, value: string }>, postings: Array<{ account: string, totalPrice: boolean, bankLine: boolean, amount: { number: string, currency: string }, cost: { number: string, currency: string } | null, price: { number: string, currency: string } | null, metadata: Array<{ key: string, value: string }> }> };
 
 export type EntryHistoryQueryVariables = Exact<{
   txid: string;
 }>;
 
 
-export type EntryHistoryQuery = { entryHistory: { entryId: string, currentTxid: string | null, versionCount: number, versions: Array<{ txid: string, entryId: string, current: boolean, date: string, flag: string, payee: string | null, narration: string | null, tags: Array<string>, links: Array<string>, enteredBy: string | null, enteredByName: string | null, metadata: Array<{ key: string, value: string }>, postings: Array<{ account: string, totalPrice: boolean, bankLine: boolean, amount: { number: string, currency: string }, cost: { number: string, currency: string } | null, price: { number: string, currency: string } | null, metadata: Array<{ key: string, value: string }> }> }>, changes: Array<{ kind: ChangeKind, from: string, to: string | null, by: string | null, byName: string | null, at: string, applied: boolean }> } | null };
+export type EntryHistoryQuery = { entryHistory: { entryId: string, currentTxid: string | null, versionCount: number, versions: Array<{ txid: string, entryId: string, current: boolean, date: string, flag: string, payee: string | null, narration: string | null, tags: Array<string>, links: Array<string>, enteredBy: string | null, enteredByName: string | null, bankChange: { kind: BankChangeKind, date: string | null, amount: { number: string, currency: string } | null } | null, metadata: Array<{ key: string, value: string }>, postings: Array<{ account: string, totalPrice: boolean, bankLine: boolean, amount: { number: string, currency: string }, cost: { number: string, currency: string } | null, price: { number: string, currency: string } | null, metadata: Array<{ key: string, value: string }> }> }>, changes: Array<{ kind: ChangeKind, from: string, to: string | null, by: string | null, byName: string | null, at: string, applied: boolean }> } | null };
 
 export type TransactionVersionQueryVariables = Exact<{
   txid: string;
 }>;
 
 
-export type TransactionVersionQuery = { transaction: { txid: string, entryId: string, current: boolean, date: string, flag: string, payee: string | null, narration: string | null, tags: Array<string>, links: Array<string>, enteredBy: string | null, enteredByName: string | null, metadata: Array<{ key: string, value: string }>, postings: Array<{ account: string, totalPrice: boolean, bankLine: boolean, amount: { number: string, currency: string }, cost: { number: string, currency: string } | null, price: { number: string, currency: string } | null, metadata: Array<{ key: string, value: string }> }> } | null };
+export type TransactionVersionQuery = { transaction: { txid: string, entryId: string, current: boolean, date: string, flag: string, payee: string | null, narration: string | null, tags: Array<string>, links: Array<string>, enteredBy: string | null, enteredByName: string | null, bankChange: { kind: BankChangeKind, date: string | null, amount: { number: string, currency: string } | null } | null, metadata: Array<{ key: string, value: string }>, postings: Array<{ account: string, totalPrice: boolean, bankLine: boolean, amount: { number: string, currency: string }, cost: { number: string, currency: string } | null, price: { number: string, currency: string } | null, metadata: Array<{ key: string, value: string }> }> } | null };
 
 export type DeleteTransactionsMutationVariables = Exact<{
   items: Array<DeleteInput> | DeleteInput;
@@ -103,6 +110,14 @@ export const EntryVersionFragmentDoc = new TypedDocumentString(`
   links
   enteredBy
   enteredByName
+  bankChange {
+    kind
+    date
+    amount {
+      number
+      currency
+    }
+  }
   metadata {
     key
     value
@@ -162,6 +177,14 @@ export const EntryHistoryDocument = new TypedDocumentString(`
   links
   enteredBy
   enteredByName
+  bankChange {
+    kind
+    date
+    amount {
+      number
+      currency
+    }
+  }
   metadata {
     key
     value
@@ -206,6 +229,14 @@ export const TransactionVersionDocument = new TypedDocumentString(`
   links
   enteredBy
   enteredByName
+  bankChange {
+    kind
+    date
+    amount {
+      number
+      currency
+    }
+  }
   metadata {
     key
     value

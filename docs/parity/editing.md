@@ -14,7 +14,7 @@ Built in five parts (`docs/plan.md`, step 30), the maintainer, 2026-12-13:
    one from the bank*, and the refusals a delete can get, with the move to
    0.10.0
 2. Part 1b: *When the bank changes a posted transaction*, after part 1:
-   its buttons delete
+   its buttons delete (built 2026-12-14)
 3. *Part 2: editing in the form*, with *Edit* and *Editing one from the
    bank*
 4. *Part 3: editing in the register*
@@ -95,25 +95,38 @@ The bank may later send a posted transaction with another date or amount,
 or withdraw it. The books don't change by themselves; gl-node marks the
 entry (`bankChange`), and following the bank means deleting it.
 
-- [ ] The window, changed (`CHANGED`): *Your bank changed this
+- [x] The window, changed (`CHANGED`): *Your bank changed this
       transaction: now 12/03/2026, -$45.10. It was posted as 12/02/2026,
       -$45.00.* [*Use the bank's version*] deletes it back to Pending, with
       no question; the toast as `bankOutcome` says (*Transaction deleted.
       It's back in Pending.*, and the others above)
-- [ ] The window, withdrawn (`REMOVED`): *Your bank withdrew this
+- [x] The window, withdrawn (`REMOVED`): *Your bank withdrew this
       transaction. It's still in your books.* [*Delete it*] asks the usual
       question; toast *Transaction deleted. Your bank has removed it, so it
-      isn't in Pending.*
-- [ ] The buttons are for a key that may delete; a read key sees the note
-- [ ] A badge on the register's row and the *Posted* tab's: *Changed by
+      isn't in Pending.* Its *Delete* asks the usual question too, with no
+      *In Bank Transactions:* choice: it can't go back to Pending
+- [x] The buttons are for a key that may delete; a read key sees the note
+- [x] A badge on the register's row and the *Posted* tab's: *Changed by
       bank* or *Removed by bank*, in the old app's badge style; its tooltip
       *Your bank now has 12/03/2026, -$45.10.* or *Your bank withdrew it.*
-- [ ] Bank Transactions' header: *3 changed by your bank* (every bank's,
+      In *Memo* on the register, as the Transactions list's *Needs review*
+      sits in *Description*; in *Bank description* on *Posted*. Changed is
+      the warning badge, withdrawn the danger one
+- [x] Bank Transactions' header: *3 changed by your bank* (every bank's,
       `bankInbox { bankChanged }`), hidden at 0. It opens *Posted* with only
-      the chosen account's (`bankChanged: true`); *Show all* clears it
-- [ ] The Transactions list: *All transactions* ▾ *Changed by bank*; empty,
-      *No transactions changed by your bank.*
-- [ ] Only the server with the banks knows: on any other, gl-node gives
+      the chosen account's (`bankChanged: true`); *Show all* clears it.
+      A link beside the header's buttons; *Posted* says *Only the
+      transactions your bank changed.* beside *Show all*, and with none,
+      *No posted transactions changed by your bank.* It picks them from the
+      tab's own answer (each entry's `bankChange`), the rows
+      `bankChanged: true` gives, with no second request; kept in the
+      address (`posted=changed`), and another tab clears it
+- [x] The Transactions list: *All transactions* ▾ *Changed by bank*; empty,
+      *No transactions changed by your bank.* A *Show* select beside the
+      dates, as the report filters' (its label above, the same height),
+      kept in the address (`show=changed`); gl-node filters
+      (`journalPage(bankChanged: true)`), the search too
+- [x] Only the server with the banks knows: on any other, gl-node gives
       null and none of this shows
 
 ## Part 2: editing in the form
@@ -225,3 +238,21 @@ people on one transaction, a balance check on `seeded-checks`, a read key,
 and in Plaid's sandbox both ways, posting again and an account no longer
 mapped). The window loads with its first click or address, so the
 Transactions page went from 248.4 to 245.3 KB.
+
+Part 1b (2026-12-14): `src/lib/transactions/bank-change.test.ts` (the
+note's, badges' and header's words), `inbox.test.ts` and
+`journal-range.test.ts` (the Posted rows' `bankChange`, the header's
+count, *Changed by bank* sent to gl-node); `tests/e2e/app/bank-change.spec.ts`
+on gl-node 0.10.0 in Plaid's sandbox: two transactions posted, one then
+changed by the bank and one withdrawn; the register's and *Posted*'s
+badges and tooltips, the header's count opening *Posted* with only those
+and *Show all*, the Transactions list's *Changed by bank* (and a company
+with none), a read key's note with no button, *Use the bank's version*
+back in Pending as the bank has it now, and *Delete it* with nothing back
+in Pending. Plaid's sandbox can't change one transaction on demand, so the
+test writes what gl-node would have heard into the company's bank inbox
+file (`bankChanges`, as gl-node's `bank_inbox.rs` keeps it at the tag)
+and restarts that company alone (`restartLedger`); everything after is
+gl-node's own. Screenshots in light and dark. The register went from
+248.2 to 249.3 KB (the badge and its tooltip): parts 2 and 3 need room
+made there first.

@@ -45,9 +45,10 @@ query Transaction($txid: TxId!) {
 
 # A page of the list, newest first in the order every node shares, with how
 # many entries the range holds (gl-node 0.7.0, docs/api-gaps.md item 13),
-# and the accounts' names as typed.
-query TransactionsPage($from: Date, $to: Date, $limit: Int!, $offset: Int!) {
-  journalPage(from: $from, to: $to, newestFirst: true, limit: $limit, offset: $offset) {
+# and the accounts' names as typed. `bankChanged`: only the entries the bank
+# changed or withdrew since they were booked (gl-node 0.10.0).
+query TransactionsPage($from: Date, $to: Date, $bankChanged: Boolean!, $limit: Int!, $offset: Int!) {
+  journalPage(from: $from, to: $to, bankChanged: $bankChanged, newestFirst: true, limit: $limit, offset: $offset) {
     total
     entries {
       ...TransactionEntry

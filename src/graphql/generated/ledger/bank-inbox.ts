@@ -3,6 +3,13 @@ import type { DocumentTypeDecoration } from '@graphql-typed-document-node/core';
 type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 /** Internal type. DO NOT USE DIRECTLY. */
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
+/** What the bank did to a booked transaction (014 unit 4b). */
+export type BankChangeKind =
+  /** Sent again with another date or amount. */
+  | 'CHANGED'
+  /** Withdrawn: the bank no longer has it. */
+  | 'REMOVED';
+
 /**
  * One transaction to book: the account it goes to (the other side of the
  * bank's), or its split into `lines` (011 unit 4b), exactly one of the two;
@@ -51,7 +58,7 @@ export type BankFeedEntriesQueryVariables = Exact<{
 }>;
 
 
-export type BankFeedEntriesQuery = { journalPage: { total: number, entries: Array<{ txid: string, date: string, payee: string | null, narration: string | null, postings: Array<{ account: string, amount: { number: string, currency: string } }> }> } };
+export type BankFeedEntriesQuery = { journalPage: { total: number, entries: Array<{ txid: string, date: string, payee: string | null, narration: string | null, bankChange: { kind: BankChangeKind, date: string | null, amount: { number: string, currency: string } | null } | null, postings: Array<{ account: string, amount: { number: string, currency: string } }> }> } };
 
 export type ClassifyBankTransactionsMutationVariables = Exact<{
   items: Array<ClassifyInput> | ClassifyInput;
@@ -108,6 +115,14 @@ export const BankFeedEntriesDocument = new TypedDocumentString(`
       date
       payee
       narration
+      bankChange {
+        kind
+        date
+        amount {
+          number
+          currency
+        }
+      }
       postings {
         account
         amount {

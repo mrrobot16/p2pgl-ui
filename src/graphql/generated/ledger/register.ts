@@ -3,6 +3,13 @@ import type { DocumentTypeDecoration } from '@graphql-typed-document-node/core';
 type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 /** Internal type. DO NOT USE DIRECTLY. */
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
+/** What the bank did to a booked transaction (014 unit 4b). */
+export type BankChangeKind =
+  /** Sent again with another date or amount. */
+  | 'CHANGED'
+  /** Withdrawn: the bank no longer has it. */
+  | 'REMOVED';
+
 export type RegisterQueryVariables = Exact<{
   account: string;
   from?: string | null | undefined;
@@ -12,7 +19,7 @@ export type RegisterQueryVariables = Exact<{
 }>;
 
 
-export type RegisterQuery = { registerPage: { total: number, rows: Array<{ id: string, txid: string, date: string, flag: string, payee: string | null, narration: string | null, exact: boolean, otherAccounts: Array<string>, amount: { number: string, currency: string }, balance: Array<{ number: string, currency: string }>, entryMetadata: Array<{ key: string, value: string }> }> }, latest: Array<{ exact: boolean, balance: Array<{ number: string, currency: string }> }>, accounts: Array<{ name: string, closedOn: string | null, metadata: Array<{ key: string, value: string }> }> };
+export type RegisterQuery = { registerPage: { total: number, rows: Array<{ id: string, txid: string, date: string, flag: string, payee: string | null, narration: string | null, exact: boolean, otherAccounts: Array<string>, amount: { number: string, currency: string }, balance: Array<{ number: string, currency: string }>, bankChange: { kind: BankChangeKind, date: string | null, amount: { number: string, currency: string } | null } | null, entryMetadata: Array<{ key: string, value: string }> }> }, latest: Array<{ exact: boolean, balance: Array<{ number: string, currency: string }> }>, accounts: Array<{ name: string, closedOn: string | null, metadata: Array<{ key: string, value: string }> }> };
 
 export type RegisterAccountsQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -65,6 +72,14 @@ export const RegisterDocument = new TypedDocumentString(`
       }
       exact
       otherAccounts
+      bankChange {
+        kind
+        date
+        amount {
+          number
+          currency
+        }
+      }
       entryMetadata {
         key
         value

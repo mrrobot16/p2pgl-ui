@@ -15,6 +15,7 @@ function version(txid: string, extra: Partial<EntryVersion> = {}): EntryVersion 
     links: [],
     enteredBy: "user-ana",
     enteredByName: "Ana",
+    bankChange: null,
     metadata: [],
     postings: [
       { account: "Expenses:Office", amount: { number: "10.00", currency: "USD" }, cost: null, price: null, totalPrice: false, bankLine: false, metadata: [] },

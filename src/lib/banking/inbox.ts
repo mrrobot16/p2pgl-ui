@@ -3,6 +3,7 @@ import Big from "big.js";
 import type { InboxEntryFiguresFragment } from "@/graphql/generated/ledger/banking";
 import { addAmounts, type Amount, type Amounts } from "@/lib/money/amounts";
 import { isoDateOf, type IsoDate } from "@/lib/reports/dates";
+import type { BankChange } from "@/lib/transactions/bank-change";
 
 export type InboxEntry = InboxEntryFiguresFragment;
 
@@ -96,15 +97,16 @@ export function restoreMessage(restored: number, refusals: readonly string[]): {
 }
 
 /** A Posted row: an entry booked from the bank feed (its `plaid-` link), as seen from the selected ledger account. */
-export type PostedRow = { txid: string; date: string; texts: (string | null)[]; payee: string | null; description: string | null; amount: Amounts; other: string | null };
+export type PostedRow = { txid: string; date: string; texts: (string | null)[]; payee: string | null; description: string | null; amount: Amounts; other: string | null; bankChange: BankChange | null };
 
-type FeedEntry = { txid: string; date: string; payee: string | null; narration: string | null; postings: { account: string; amount: Amount }[] };
+type FeedEntry = { txid: string; date: string; payee: string | null; narration: string | null; bankChange: BankChange | null; postings: { account: string; amount: Amount }[] };
 
 /**
  * The selected account's entries booked from the feed, in gl-node's order
  * (newest first, `journalPage(linkPrefix: "plaid-", newestFirst: true)`):
- * its own postings (the bank side) and the account on the other side (null
- * when there are several, *Split*).
+ * its own postings (the bank side), the account on the other side (null
+ * when there are several, *Split*), and what the bank did to it since
+ * (gl-node 0.10.0, docs/parity/editing.md part 1b).
  */
 export function postedRows(entries: readonly FeedEntry[], ledgerAccount: string): PostedRow[] {
   return entries.map((entry) => {
@@ -117,7 +119,8 @@ export function postedRows(entries: readonly FeedEntry[], ledgerAccount: string)
       payee: entry.payee,
       description: entry.narration,
       amount: addAmounts(own.map((posting) => posting.amount)),
-      other: others.length === 1 ? others[0] : null
+      other: others.length === 1 ? others[0] : null,
+      bankChange: entry.bankChange
     };
   });
 }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { BankChangeNote } from "@/components/transactions/bank-change-note";
 import { DeleteEntryButton } from "@/components/transactions/delete-entry-button";
 import { EntryDetails, ReverseButton } from "@/components/transactions/entry-details";
 import { HistoryList, VersionView } from "@/components/transactions/entry-history-list";
@@ -14,6 +15,7 @@ import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useAllows } from "@/lib/companies/use-key-holder";
 import { rereadEverything } from "@/lib/gl-node/rereads";
 import { useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
+import { bankLineAmount } from "@/lib/transactions/bank-change";
 import type { DeleteRefusal } from "@/lib/transactions/delete-entry";
 import { changeText, entryState, historyLines, isFromBank, type HistoryLine } from "@/lib/transactions/entry-history";
 import { isTxid, NOT_IN_BOOKS, type TransactionEntry } from "@/lib/transactions/transaction-rows";
@@ -43,8 +45,8 @@ type EntryWindowProperties = {
 /**
  * The entry an address names, from gl-node 0.10.0's history of it (docs/parity/editing.md,
  * part 1): as it is now (an old version's txid opens it), or as it was when
- * deleted; *Delete* for a key that may; and its history, each line opening
- * that version. The list's own copy shows while the history loads.
+ * deleted; *Delete* for a key that may; what the bank did to it since it
+ * was posted (part 1b); and its history, each line opening that version. The list's own copy shows while the history loads.
  */
 function EntryWindow({ txid, preview, names, nodeUrl, onClose }: EntryWindowProperties) {
   const allows = useAllows();
@@ -72,7 +74,8 @@ function EntryWindow({ txid, preview, names, nodeUrl, onClose }: EntryWindowProp
   const footer =
     canDelete || inBooks ? (
       <div className="mt-5 flex items-center gap-3">
-        {canDelete ? <DeleteEntryButton key={entry.txid} txid={entry.txid} fromBank={isFromBank(entry)} names={names} onDeleted={onClose} onRefused={setRefusal} /> : null}
+        {/* A withdrawn one can't go back to Pending: the usual question, with no choice. */}
+        {canDelete ? <DeleteEntryButton key={entry.txid} txid={entry.txid} fromBank={isFromBank(entry) && entry.bankChange?.kind !== "REMOVED"} names={names} onDeleted={onClose} onRefused={setRefusal} /> : null}
         <span className="ml-auto">
           <ReverseButton entry={entry} />
         </span>
@@ -82,6 +85,18 @@ function EntryWindow({ txid, preview, names, nodeUrl, onClose }: EntryWindowProp
     <>
       {deletion !== null ? (
         <p className="mb-4 rounded-md bg-[var(--color-container-background-accent)] px-3 py-2 text-sm text-[var(--color-text-global)]">{changeText(deletion)}</p>
+      ) : null}
+      {inBooks && entry.bankChange ? (
+        <BankChangeNote
+          key={entry.txid}
+          change={entry.bankChange}
+          txid={entry.txid}
+          posted={{ date: entry.date, amount: bankLineAmount(entry.postings) }}
+          canDelete={canDelete}
+          names={names}
+          onDeleted={onClose}
+          onRefused={setRefusal}
+        />
       ) : null}
       <EntryDetails entry={entry} names={names} footer={footer} />
       {refusal !== null ? (

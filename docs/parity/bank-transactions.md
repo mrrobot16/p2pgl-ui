@@ -331,7 +331,10 @@ transaction* window, whose layout is QuickBooks'.
 - [ ] Row expands: *Description* (*<account> shows this as <b>x</b>*) and
       *Memo*: **later**: the entry's payee and narration are the row's own
       text; *Undo* (**waiting**) is what the expanded row would carry
-- [ ] *Undo*: `docs/parity/editing.md`, **waiting:** gl-node 0.10.0
+- [ ] *Undo*: `docs/parity/editing.md`, part 4
+- [x] *Changed by bank* or *Removed by bank* on a row the bank changed or
+      withdrew since it was posted, and only those from the header's count
+      (`docs/parity/editing.md`, part 1b, built 2026-12-14)
 - [x] Empty: *No posted transactions.*
 
 ## Excluded tab

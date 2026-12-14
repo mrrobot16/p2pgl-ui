@@ -31,6 +31,7 @@ import { useLedgerLoad, type LedgerLoad } from "@/lib/gl-node/use-ledger-load";
 import { sendLedgerRequests } from "@/lib/gl-node/use-ledger-query";
 import { quickAddTypes } from "@/lib/register/entry-types";
 import { todayIsoDate, type IsoDate } from "@/lib/reports/dates";
+import { bankChangedText } from "@/lib/transactions/bank-change";
 
 const PATH = "/app/banking";
 
@@ -142,6 +143,7 @@ function BankingContent() {
   const cards = keptOrder === null ? byWaiting(unordered, counts) : inKeptOrder(unordered, keptOrder);
   const requested = searchParameters.get("account");
   const selected = cards.find((card) => card.ledgerAccount === requested) ?? cards[0] ?? null;
+  const changedText = bankChangedText(inbox?.bankChanged ?? 0);
   // What a waiting transaction can be booked to: every open account but the selected card's own.
   const categories = inboxCategories(answer.data?.accounts ?? [], selected?.ledgerAccount ?? null);
   const panelBank = banks.find((bank) => bank.itemId === panelItemId) ?? null;
@@ -290,6 +292,16 @@ function BankingContent() {
         actions={
           plaidOff ? null : (
             <div className="flex items-center gap-3">
+              {/* Every bank's posted entries the bank changed or withdrew since; it opens the chosen account's (part 1b). */}
+              {changedText !== null && selected !== null ? (
+                <button
+                  type="button"
+                  onClick={() => replaceReportQuery(PATH, `account=${encodeURIComponent(selected.ledgerAccount)}&tab=posted&posted=changed`)}
+                  className="mr-2 text-sm font-medium text-[var(--color-link-text)] hover:underline"
+                >
+                  {changedText}
+                </button>
+              ) : null}
               {/* The register takes open accounts only. */}
               {bankAccount?.closedOn === null && allows("appendTransaction") ? (
                 <QuickAdd

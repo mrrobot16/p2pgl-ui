@@ -10,8 +10,9 @@ import type { LedgerSend } from "@/lib/gl-node/use-ledger-load";
 
 /**
  * Feed entries asked for per page: gl-node's most (`MAXIMUM_JOURNAL_LIMIT`).
- * With the Posted tab's fields a page weighs `rows / 100 × (1 + 11)` = 1,200
- * of a request's 4,096 (`journal_complexity`), one page a request.
+ * With the Posted tab's fields (the bank's change's six since 0.10.0) a page
+ * weighs `rows / 100 × (1 + 17)` = 1,800 of a request's 4,096
+ * (`journal_complexity`), one page a request.
  */
 export const FEED_PAGE_SIZE = 10_000;
 

@@ -6,6 +6,7 @@ import type { LedgerRequest } from "@/lib/gl-node/use-ledger-query";
 import { bankPage, countText, dateFilterStart, excludedRows, matching, pendingRows, postedRows, restoreMessage, selectionSummary, spentAndReceived, type InboxEntry } from "@/lib/banking/inbox";
 import { INBOX_PAGE_SIZE, loadBanking } from "@/lib/banking/inbox-load";
 import { FEED_PAGE_SIZE, loadAccountInbox, loadExcluded, loadFeedEntries } from "@/lib/banking/inbox-pages";
+import type { BankChange } from "@/lib/transactions/bank-change";
 
 const usd = (number: string) => ({ number, currency: "USD" });
 
@@ -53,12 +54,13 @@ describe("the inbox's rows", () => {
 });
 
 describe("postedRows", () => {
-  test("the feed's entries in gl-node's order (newest first), with the account on the other side, or Split", () => {
-    const booked = (txid: string, date: string, others: [string, string][]) => ({
+  test("the feed's entries in gl-node's order (newest first), with the account on the other side, or Split, and what the bank did since", () => {
+    const booked = (txid: string, date: string, others: [string, string][], bankChange: BankChange | null = null) => ({
       txid,
       date,
       payee: "FUN",
       narration: "SparkFun",
+      bankChange,
       postings: [{ account: "Assets:Bank:Checking", amount: usd("-89.4") }, ...others.map(([account, number]) => ({ account, amount: usd(number) }))]
     });
     const rows = postedRows(
@@ -67,13 +69,13 @@ describe("postedRows", () => {
           ["Expenses:Office", "50"],
           ["Expenses:Meals", "39.4"]
         ]),
-        booked("first", "2026-09-07", [["Expenses:Office", "89.4"]])
+        booked("first", "2026-09-07", [["Expenses:Office", "89.4"]], { kind: "REMOVED", date: null, amount: null })
       ],
       "Assets:Bank:Checking"
     );
-    expect(rows.map((row) => [row.txid, row.other, row.amount])).toEqual([
-      ["split", null, [usd("-89.4")]],
-      ["first", "Expenses:Office", [usd("-89.4")]]
+    expect(rows.map((row) => [row.txid, row.other, row.amount, row.bankChange?.kind ?? null])).toEqual([
+      ["split", null, [usd("-89.4")], null],
+      ["first", "Expenses:Office", [usd("-89.4")], "REMOVED"]
     ]);
   });
 });
@@ -166,12 +168,13 @@ describe("loadBanking", () => {
       const length = Math.min(total, INBOX_PAGE_SIZE);
       const send = async (requests: LedgerRequest[]) => {
         sent.push(...requests);
-        return [{ ...figures, bankInbox: { total, waitingByAccount: waiting, transactions: Array.from({ length }, (unused, index) => entry(String(index), "-1")) } }];
+        return [{ ...figures, bankInbox: { total, waitingByAccount: waiting, bankChanged: 3, transactions: Array.from({ length }, (unused, index) => entry(String(index), "-1")) } }];
       };
       const loaded = await loadBanking(send, "2026-11-29");
       expect(sent).toHaveLength(1);
       expect(sent[0].operation).toContain("waitingByAccount");
-      expect([loaded.inbox?.entries.length, loaded.inbox?.complete, loaded.inbox?.waiting]).toEqual([length, total === length, waiting]);
+      expect(sent[0].operation).toContain("bankChanged");
+      expect([loaded.inbox?.entries.length, loaded.inbox?.complete, loaded.inbox?.waiting, loaded.inbox?.bankChanged]).toEqual([length, total === length, waiting, 3]);
     }
   });
 

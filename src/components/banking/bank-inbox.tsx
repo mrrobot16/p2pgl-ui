@@ -30,6 +30,7 @@ import { replaceAddressQuery, useAddressQuery } from "@/lib/browser/address-quer
 import { useLedgerLoad, type LedgerLoad } from "@/lib/gl-node/use-ledger-load";
 import { choiceParameter, joinParameters, pageParameter, readChoice, readPageIndex, textParameter } from "@/lib/navigation/list-address";
 import type { IsoDate } from "@/lib/reports/dates";
+import { NO_POSTED_BANK_CHANGES } from "@/lib/transactions/bank-change";
 
 // Loaded when *Split* is clicked.
 const SplitWindow = dynamic(() => import("@/components/banking/split-window").then((loaded) => loaded.SplitWindow), { ssr: false });
@@ -40,9 +41,12 @@ const PATH = "/app/banking";
 const TABS: readonly Tab[] = ["pending", "posted", "excluded"];
 const DATE_CHOICES: readonly DateFilter[] = DATE_FILTERS.map((choice) => choice.value);
 const CATEGORY_CHOICES: readonly CategoryFilter[] = ["all", "categorized", "uncategorized"];
+/** *Posted*: every entry, or only those the bank changed or withdrew since (the header's count opens it so). */
+type PostedFilter = "all" | "changed";
+const POSTED_CHOICES: readonly PostedFilter[] = ["all", "changed"];
 
 /** The inbox's filters, kept in the address beside the account (docs/parity/app-shell.md, *coming back to a page as it was left*). */
-type InboxFilters = { tab: Tab; search: string; dateFilter: DateFilter; categoryFilter: CategoryFilter; page: number };
+type InboxFilters = { tab: Tab; search: string; dateFilter: DateFilter; categoryFilter: CategoryFilter; posted: PostedFilter; page: number };
 
 function inboxQuery(account: string, filters: InboxFilters): string {
   return joinParameters(
@@ -51,6 +55,7 @@ function inboxQuery(account: string, filters: InboxFilters): string {
     textParameter("search", filters.search),
     choiceParameter("dates", filters.dateFilter, "all"),
     choiceParameter("category", filters.categoryFilter, "all"),
+    choiceParameter("posted", filters.posted, "all"),
     pageParameter(filters.page - 1)
   );
 }
@@ -68,16 +73,37 @@ function LoadFailed({ error, onRetry }: { error: unknown; onRetry: () => void })
   );
 }
 
-function PostedTab({ card, names, search, dateFilter, page, onPage }: { card: BankCard; names: AccountNames; search: string; dateFilter: DateFilter; page: number; onPage: (page: number) => void }) {
+type PostedTabProperties = {
+  card: BankCard;
+  names: AccountNames;
+  search: string;
+  dateFilter: DateFilter;
+  /** Only the entries the bank changed or withdrew since, as gl-node marks them (`bankChange`). */
+  onlyChanged: boolean;
+  onShowAll: () => void;
+  page: number;
+  onPage: (page: number) => void;
+};
+
+function PostedTab({ card, names, search, dateFilter, onlyChanged, onShowAll, page, onPage }: PostedTabProperties) {
   const loaded = useLedgerLoad(loadPosted, card.ledgerAccount);
   if (loaded.error !== null) return <LoadFailed error={loaded.error} onRetry={loaded.retry} />;
   if (loaded.data === null) return <Skeleton className="h-40 w-full rounded" />;
-  const rows = matching(postedRows(loaded.data, card.ledgerAccount), search, dateFilter);
+  const posted = postedRows(loaded.data, card.ledgerAccount);
+  const rows = matching(onlyChanged ? posted.filter((row) => row.bankChange !== null) : posted, search, dateFilter);
   const shown = bankPage(rows, page);
   return (
     <>
+      {onlyChanged ? (
+        <p className="mb-3 flex items-center gap-3 text-sm text-[var(--color-text-primary)]">
+          Only the transactions your bank changed.
+          <button type="button" onClick={onShowAll} className="font-medium text-[var(--color-link-text)] hover:underline">
+            Show all
+          </button>
+        </p>
+      ) : null}
       {rows.length === 0 ? (
-        <p className="py-6 text-sm text-[var(--color-text-primary)]">No posted transactions.</p>
+        <p className="py-6 text-sm text-[var(--color-text-primary)]">{onlyChanged ? NO_POSTED_BANK_CHANGES : "No posted transactions."}</p>
       ) : (
         <>
           <div className="mb-3 flex">
@@ -127,12 +153,14 @@ export function BankInbox({ inbox, card, categories, names, bankSide, onChanged,
     search: address.get("search") ?? "",
     dateFilter: readChoice(address, "dates", DATE_CHOICES, "all"),
     categoryFilter: readChoice(address, "category", CATEGORY_CHOICES, "all"),
+    posted: readChoice(address, "posted", POSTED_CHOICES, "all"),
     page: readPageIndex(address) + 1
   };
-  const { tab, search, dateFilter, categoryFilter, page } = filters;
+  const { tab, search, dateFilter, categoryFilter, posted, page } = filters;
   // A changed tab or filter goes back to the first page; another account starts fresh (the screen's card choice).
   const show = (changed: Partial<InboxFilters>) => replaceAddressQuery(PATH, inboxQuery(card.ledgerAccount, { ...filters, page: 1, ...changed }));
-  const setTab = (next: Tab) => show({ tab: next });
+  // Another tab shows every posted entry again when it comes back to *Posted*.
+  const setTab = (next: Tab) => show({ tab: next, posted: "all" });
   const setSearch = (next: string) => show({ search: next });
   const setDateFilter = (next: DateFilter) => show({ dateFilter: next });
   const setCategoryFilter = (next: CategoryFilter) => show({ categoryFilter: next });
@@ -229,7 +257,7 @@ export function BankInbox({ inbox, card, categories, names, bankSide, onChanged,
 
   let content: ReactNode;
   if (tab === "posted") {
-    content = <PostedTab card={card} names={names} search={search} dateFilter={dateFilter} page={page} onPage={onPage} />;
+    content = <PostedTab card={card} names={names} search={search} dateFilter={dateFilter} onlyChanged={posted === "changed"} onShowAll={() => show({ posted: "all" })} page={page} onPage={onPage} />;
   } else if (tab === "excluded") {
     content = <ExcludedTab card={card} search={search} page={page} onPage={onPage} canUndo={allows("restoreBankTransactions")} onChanged={reload} />;
   } else if (inbox === null) {

@@ -19,14 +19,20 @@ const JOURNAL_RANGE: AliasedField<TransactionEntryFragment> = {
   arguments: [
     { name: "from", type: "Date" },
     { name: "to", type: "Date" },
+    { name: "bankChanged", type: "Boolean!" },
     { name: "newestFirst", type: "Boolean!" },
     { name: "limit", type: "Int!" },
     { name: "offset", type: "Int!" }
   ]
 };
 
-/** The days the list covers, both ends included; gl-node takes `0001-01-01` and `9999-12-31` for open ends. */
-export type JournalRange = { from: IsoDate; to: IsoDate };
+/**
+ * The days the list covers, both ends included; gl-node takes `0001-01-01`
+ * and `9999-12-31` for open ends. `bankChanged`: only the entries the bank
+ * changed or withdrew since they were booked (gl-node 0.10.0, *Changed by
+ * bank*).
+ */
+export type JournalRange = { from: IsoDate; to: IsoDate; bankChanged: boolean };
 
 /**
  * Every entry in the range, newest first in the order every node shares
@@ -37,7 +43,7 @@ export type JournalRange = { from: IsoDate; to: IsoDate };
 export async function loadJournalRange(send: LedgerSend, range: JournalRange): Promise<TransactionEntryFragment[]> {
   const entries: TransactionEntryFragment[] = [];
   for (let offset = 0; ; offset += LIST_PAGE_SIZE) {
-    const [page] = aliasedAnswers<TransactionEntryFragment[]>(await send(aliasedRequests(JOURNAL_RANGE, [{ from: range.from, to: range.to, newestFirst: true, limit: LIST_PAGE_SIZE, offset }])));
+    const [page] = aliasedAnswers<TransactionEntryFragment[]>(await send(aliasedRequests(JOURNAL_RANGE, [{ from: range.from, to: range.to, bankChanged: range.bankChanged, newestFirst: true, limit: LIST_PAGE_SIZE, offset }])));
     entries.push(...page);
     if (page.length < LIST_PAGE_SIZE) return entries;
   }
@@ -54,7 +60,7 @@ export type JournalListPage = TransactionsPageQuery["journalPage"] & { names: Ac
  * the pager (gl-node 0.7.0, `journalPage`): the list's one request.
  */
 export async function loadListPage(send: LedgerSend, asked: ListPageAsked, limit: number): Promise<JournalListPage> {
-  const [answer] = (await send([{ operation: TransactionsPageDocument.toString(), variables: { from: asked.range.from, to: asked.range.to, limit, offset: asked.offset } }])) as [TransactionsPageQuery];
+  const [answer] = (await send([{ operation: TransactionsPageDocument.toString(), variables: { from: asked.range.from, to: asked.range.to, bankChanged: asked.range.bankChanged, limit, offset: asked.offset } }])) as [TransactionsPageQuery];
   return { ...answer.journalPage, names: accountNames(answer.accounts) };
 }
 

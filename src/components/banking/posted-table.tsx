@@ -1,5 +1,6 @@
 "use client";
 
+import { BankChangeBadge } from "@/components/transactions/bank-change-badge";
 import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { formatAmount } from "@/lib/money/format-amount";
 import { formatShortDate } from "@/lib/reports/dates";
@@ -13,9 +14,10 @@ const CELL = "px-3 py-2.5 align-middle text-sm text-[var(--color-text-primary)]"
 
 /**
  * The Posted tab's table (docs/parity/bank-transactions.md): the selected
- * account's entries booked from the bank feed, newest first. *Undo* waits
- * for corrections; *Transaction Posted* shows the date until the register
- * can be linked to.
+ * account's entries booked from the bank feed, newest first, each marked
+ * when the bank changed or withdrew it since (docs/parity/editing.md, part
+ * 1b). *Undo* waits for editing's part 4; *Transaction Posted* shows the
+ * date until the register can be linked to.
  */
 export function PostedTable({ rows, names }: { rows: readonly PostedRow[]; names: AccountNames }) {
   // Each heading's right edge resizes its column; Bank description takes what's left.
@@ -73,7 +75,12 @@ export function PostedTable({ rows, names }: { rows: readonly PostedRow[]; names
           return (
             <tr key={row.txid} className="border-t border-[var(--color-table-divider)] hover:bg-[var(--color-table-row-hover)]">
               <td className={`${CELL} whitespace-nowrap`}>{formatShortDate(row.date)}</td>
-              <td className={`${CELL} truncate text-[var(--color-text-global)]`}>{row.description ?? row.payee}</td>
+              <td className={`${CELL} text-[var(--color-text-global)]`}>
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className="truncate">{row.description ?? row.payee}</span>
+                  {row.bankChange ? <BankChangeBadge change={row.bankChange} className="inline-flex shrink-0" /> : null}
+                </span>
+              </td>
               <td className={`${CELL} text-right tabular-nums`}>
                 {amounts.map(({ spent }, index) => (spent ? <span key={index} className="block">{formatAmount(spent)}</span> : null))}
               </td>

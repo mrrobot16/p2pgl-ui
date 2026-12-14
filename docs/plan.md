@@ -435,7 +435,8 @@ On gl-node 0.9.0 (`docs/api-gaps.md`, *Shipped in 0.9.0*), out on
     the register; *Undo*, deleting several and the deleted list. Checklist
     decided 2026-12-08, with 0.10.0's later parts (the bank's changes,
     *posted again*, total prices) added 2026-12-11. gl-node 0.10.0 tagged
-    2026-12-13 (72030a7). Part 1 built 2026-12-13; part 1b is next.
+    2026-12-13 (72030a7). Part 1 built 2026-12-13; part 1b 2026-12-14;
+    part 2 is next.
 31. **Quick-add** (`docs/parity/bank-transactions.md`, *Quick-add*): the
     old app's *+ Expense* ▾ on Bank Transactions and the registers. On
     0.9.0, while step 30 waits. Built 2026-12-08.

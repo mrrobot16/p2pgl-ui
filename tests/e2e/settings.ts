@@ -15,3 +15,10 @@ export function runningGlNode(): { url: string; operatorKey: string } {
   }
   return { url, operatorKey };
 }
+
+/** The test node's data folder, as the test workers see it: for a company's files a test writes while it is restarted. */
+export function testNodeDataDirectory(): string {
+  const directory = process.env.E2E_GL_NODE_DATA_DIRECTORY;
+  if (!directory) throw new Error("No gl-node is running: the end-to-end tests start one in their global setup.");
+  return directory;
+}

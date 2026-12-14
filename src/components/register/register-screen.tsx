@@ -11,6 +11,7 @@ import type { EntryRowHandle } from "@/components/register/entry-row";
 import { QuickAdd } from "@/components/register/quick-add";
 import { RegisterPager } from "@/components/register/register-pager";
 import { PeriodFilters, replaceReportQuery } from "@/components/reports/report-filters";
+import { BankChangeBadge } from "@/components/transactions/bank-change-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
@@ -169,7 +170,10 @@ function RowView({ row, accountName, names, onOpen }: { row: RegisterRow; accoun
           {otherAccountCell(row.otherAccounts, names)}
         </span>
       </td>
-      <td className={`${CELL} text-[var(--color-text-primary)]`}>{row.narration}</td>
+      <td className={`${CELL} text-[var(--color-text-primary)]`}>
+        {row.narration}
+        {row.bankChange ? <BankChangeBadge change={row.bankChange} className="ml-2 inline-flex align-middle" /> : null}
+      </td>
       <td className={`${CELL} text-right tabular-nums text-[var(--color-text-global)]`}>{cell.column === 0 ? formatAmount(cell.shown) : ""}</td>
       <td className={`${CELL} text-right tabular-nums text-[var(--color-text-global)]`}>{cell.column === 1 ? formatAmount(cell.shown) : ""}</td>
       <td className={`${CELL} text-right tabular-nums text-[var(--color-text-global)]`}>
