@@ -322,7 +322,9 @@ answers, and Node status reads the node's health through GraphQL.
   0.11.0, typed into the `.bean` or imported by `syncBank`. With
   `enteredAt` set and no `enteredBy`, it's the operator's: the UI will show
   *Entered by Operator* with the time (the maintainer, 2026-12-15); with
-  neither, *Entered* as now. To build once it's in a tagged release.
+  neither, *Entered* as now; with `enteredBy` and no time (an admin ran
+  `syncBank`, or an entry from before 0.11.0), the name alone. gl-node
+  confirmed all three (2026-12-15). To build once it's in a tagged release.
 
 - **27. One payee's entries** (2026-12-15, for By Payee). Clicking a
   payee's amount lists its transactions, but `journal` and `register` can't
