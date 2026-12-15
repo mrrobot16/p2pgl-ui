@@ -364,8 +364,8 @@ The client is generated from the schema at the tag, with no change to
 what was used; editing part 1 is built on it (`docs/plan.md`, step 30).
 Used since: the rest of editing, and `groupedIncomeStatement` by payee
 (`docs/plan.md`, steps 30 and 38), and `meshPeers` with `setPeerDetails`
-(step 39). Not used yet: `groupedIncomeStatement` by project, waiting for
-its checklist.
+(step 39). Not used yet: `groupedIncomeStatement` by project, in step 40,
+part 3. Projects themselves are `ui-dimension-value` records (part 1).
 
 ## Shipped in 0.9.0
 

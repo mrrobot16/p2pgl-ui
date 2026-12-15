@@ -145,7 +145,7 @@ test("a payee's amount opens its transactions by account; an account's, that acc
 
   // Neither AMAZON's tape nor last year's paper is Amazon's of this year.
   const supplies = page.getByRole("region", { name: "Expenses › Office › Supplies" });
-  expect(await rows(supplies.getByRole("table"))).toEqual([
+  await expect.poll(() => rows(supplies.getByRole("table"))).toEqual([
     ["Date", "Description", "Ref #", "Amount"],
     ["02/03/2026", "Ink", "—", "$80.00"],
     ["02/01/2026", "Paper", "—", "$100.00"],

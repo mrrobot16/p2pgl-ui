@@ -10,6 +10,7 @@ export const REMEMBERED_PATHS: readonly string[] = [
   "/app/register",
   "/app/banking",
   "/app/chart-of-accounts",
+  "/app/projects",
   "/app/reports/profit-loss",
   "/app/reports/balance-sheet",
   "/app/reports/cash-flows",

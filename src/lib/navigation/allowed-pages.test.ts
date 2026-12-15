@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { pageAllowed, pageRefusal, shownNavigation } from "@/lib/navigation/allowed-pages";
 
-const READ = ["accounts", "balanceSheet", "connectedBanks", "health", "incomeStatement", "journal", "trialBalance"];
+const READ = ["accounts", "balanceSheet", "connectedBanks", "health", "incomeStatement", "journal", "records", "trialBalance"];
 const WRITE = [...READ, "appendTransaction", "bankInbox", "classifyBankTransactions"];
 const ADMIN = [...WRITE, "accessList", "grantAccess", "verify"];
 
@@ -33,7 +33,7 @@ describe("pageRefusal", () => {
 describe("shownNavigation", () => {
   test("a read key: no Manage users; Settings opens Company", () => {
     const shown = shownNavigation(READ);
-    expect(shown.categories.flatMap((category) => category.items.map((item) => item.label))).toEqual(["Bank Transactions", "Chart of Accounts", "Transactions"]);
+    expect(shown.categories.flatMap((category) => category.items.map((item) => item.label))).toEqual(["Bank Transactions", "Chart of Accounts", "Transactions", "Projects"]);
     expect(shown.settingsGroups.flatMap((group) => group.items.map((item) => item.label))).toEqual(["Company", "Node status", "Companies"]);
     expect(shown.settingsLink?.href).toBe("/settings/company");
     expect(shown.firstPage).toEqual({ label: "Bank Transactions", href: "/app/banking" });

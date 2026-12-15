@@ -1,0 +1,22 @@
+# The projects (docs/parity/projects.md): the UI's own records, in the order
+# every server folds them. 10,000 is gl-node's most in one page.
+query Projects($limit: Int!, $offset: Int!) {
+  records(type: "ui-dimension-value", limit: $limit, offset: $offset) {
+    description
+    metadata {
+      key
+      value
+    }
+  }
+}
+
+# A new project or a change to one; with the company's first, what the
+# dimension is.
+mutation WriteProject($identifier: String!, $date: Date!, $metadata: [MetadataInput!]!, $first: Boolean!, $definition: [MetadataInput!]!) {
+  definition: writeRecord(type: "ui-dimension", description: "project", date: $date, metadata: $definition) @include(if: $first) {
+    id
+  }
+  project: writeRecord(type: "ui-dimension-value", description: $identifier, date: $date, metadata: $metadata) {
+    id
+  }
+}

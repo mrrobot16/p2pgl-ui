@@ -165,6 +165,15 @@ const SCREENS: Screen[] = [
     maximumGlNodeRequests: 1
   },
   {
+    // Its names and statuses; the large company has none.
+    name: "projects",
+    path: "/app/projects",
+    signedIn: true,
+    largeBooks: true,
+    ready: (page) => page.getByText("No projects yet."),
+    maximumGlNodeRequests: 1
+  },
+  {
     name: "manage users",
     path: "/settings/users",
     signedIn: true,
