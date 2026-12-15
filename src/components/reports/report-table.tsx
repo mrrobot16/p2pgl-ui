@@ -5,11 +5,11 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { Figures, ToggleLabel, type DisplaySign } from "@/components/reports/report-figures";
+import { AMOUNT_CLASSES, CELL_CLASSES, DrillButton, INDENT_BASE_REM, INDENT_STEP_REM, ROW_CLASSES, spokenFigures } from "@/components/reports/statement-cells";
 import { WideTableFrame } from "@/components/reports/wide-table-frame";
 import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { figuresWithChange, nodesWithChange } from "@/lib/reports/change-columns";
-import { negateAmounts, type Amounts } from "@/lib/money/amounts";
-import { formatAmount } from "@/lib/money/format-amount";
+import type { Amounts } from "@/lib/money/amounts";
 import { parentKeys, reportRows, type AccountTreeNode, type ReportRow } from "@/lib/reports/account-tree";
 
 /** A row inside a section after its accounts, such as the Balance Sheet's *Net Income*. `links`: where each column's figure leads. */
@@ -73,12 +73,6 @@ export function findSectionBlock(blocks: readonly ReportBlock[], key: string): S
   return { ...found, nodes: [...withGroups(found).slice(1), found].flatMap((section) => section.nodes) };
 }
 
-const ROW_CLASSES = "border-b border-[var(--color-container-background-secondary)]";
-const CELL_CLASSES = "px-3 py-1 text-[var(--color-text-primary)]";
-const AMOUNT_CLASSES = `${CELL_CLASSES} text-right tabular-nums`;
-// Accounts start 1.5rem in and go 1.5rem further per level (the old app's).
-const INDENT_BASE_REM = 1.5;
-const INDENT_STEP_REM = 1.5;
 // A group inside a section starts where the section's accounts do; a group inside it, and its accounts, 1rem further.
 const GROUP_STEP_REM = 1;
 
@@ -114,20 +108,6 @@ type AccountRowProperties = {
   /** The columns, from the first, that can be drilled into. */
   drillableColumns: number;
 };
-
-/** A cell's figures in one line, as a button's or link's name starts. */
-function spokenFigures(amounts: Amounts, sign: DisplaySign): string {
-  return (sign === -1 ? negateAmounts(amounts) : amounts).map((amount) => formatAmount(amount)).join(", ");
-}
-
-/** A figure that opens the entries behind it; its name starts with what it shows. */
-function DrillButton({ amounts, sign, label, onDrill }: { amounts: Amounts; sign: DisplaySign; label: string; onDrill: () => void }) {
-  return (
-    <button type="button" onClick={onDrill} aria-label={`${spokenFigures(amounts, sign)}: entries for ${label}`} className="tabular-nums hover:text-[var(--color-link-text)] hover:underline">
-      <Figures amounts={amounts} sign={sign} />
-    </button>
-  );
-}
 
 function AccountRow({ row, level, columnLabels, sign, showTotals, onToggle, onDrill, drillableColumns }: AccountRowProperties) {
   const columnCount = columnLabels.length;

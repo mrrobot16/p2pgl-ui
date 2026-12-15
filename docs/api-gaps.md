@@ -271,8 +271,8 @@ answers, and Node status reads the node's health through GraphQL.
   *Shipped in 0.10.0*, as planned, with `Transaction.bankChange` (what the
   bank did to a booked transaction: `CHANGED` or `REMOVED`) and
   `bankOutcome`'s `REMOVED_BY_BANK`. Not in it: voiding, restoring a
-  deleted entry, and several changes with one undo. *Used:* part 1 of
-  `docs/parity/editing.md` (2026-12-13); the other parts are next.
+  deleted entry, and several changes with one undo. *Used:* all of
+  `docs/parity/editing.md` (built 2026-12-13 to 2026-12-15).
 - **24. The `.bean` download names no operating currency** (the
   maintainer, 2026-12-08, opening it in Fava: *No operating currency
   specified*). gl-node keeps no Beancount `option` lines, so the file has
@@ -313,6 +313,15 @@ answers, and Node status reads the node's health through GraphQL.
   The UI then shows the time on the *Entered by* line as on the others,
   and nothing for a null.
 
+- **27. One payee's entries** (2026-12-15, for By Payee). Clicking a
+  payee's amount lists its transactions, but `journal` and `register` can't
+  be filtered by payee, so the screen reads every entry of the accounts
+  behind the figure and keeps the payee's: right, but slow for a payee
+  with a few entries on a busy account. Not blocked. Wanted: a `payee`
+  argument on `journalPage` and `registerPage`, as written, with a way to
+  ask for the entries that have none (`groupedIncomeStatement`'s null
+  group), and its `total`.
+
 Later units, already in gl-node's plan:
 
 | Need | Screens waiting | Unit |
@@ -340,8 +349,10 @@ the lines with no value last, and the `total` (`TOO_MANY_GROUPS` past
 
 The client is generated from the schema at the tag, with no change to
 what was used; editing part 1 is built on it (`docs/plan.md`, step 30).
-Not used yet: the rest of editing, `meshPeers` and `setPeerDetails`, and
-`groupedIncomeStatement`, each waiting for its checklist.
+Used since: the rest of editing, and `groupedIncomeStatement` by payee
+(`docs/plan.md`, steps 30 and 38). Not used yet: `meshPeers` and
+`setPeerDetails`, and `groupedIncomeStatement` by project, each waiting for
+its checklist.
 
 ## Shipped in 0.9.0
 

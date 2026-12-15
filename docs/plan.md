@@ -470,6 +470,10 @@ On gl-node 0.9.0 (`docs/api-gaps.md`, *Shipped in 0.9.0*), out on
     shown gets its name in a text box, checked together and saved with
     `updateAccount` (`ui-name`), one call per name changed. On 0.9.0.
     Built 2026-12-13.
+38. **By Payee** (`docs/parity/by-payee.md`): the old app's *Income &
+    Expenses by Payee*, on gl-node 0.10.0's `groupedIncomeStatement`, each
+    payee opening to its accounts and its amount to its transactions.
+    Built 2026-12-15.
 
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in

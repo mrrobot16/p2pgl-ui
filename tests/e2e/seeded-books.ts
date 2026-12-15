@@ -156,9 +156,24 @@ export const CHECKS_BOOKS = `
 2026-03-01 balance Assets:Bank  999.00 USD
 `;
 
-/** A company the global setup seeded: `small` (known figures), `large` (for the budgets) or `checks` (a failing balance assertion). Each has a READ key. */
-export function seededCompany(which: "small" | "large" | "checks"): TestCompany {
+/**
+ * One payee more than gl-node lists in a report by payee (1,000), for By
+ * Payee: *Vendor 1* in January 2026, the other thousand in February, $1.00
+ * each.
+ */
+export function manyPayeesBooks(): string {
+  const lines = ["2026-01-01 open Assets:Bank USD", "2026-01-01 open Expenses:Supplies USD"];
+  for (let vendor = 1; vendor <= 1001; vendor += 1) {
+    lines.push("", `${vendor === 1 ? "2026-01-15" : "2026-02-15"} * "Vendor ${vendor}" "Purchase"`, "  Expenses:Supplies  1.00 USD", "  Assets:Bank  -1.00 USD");
+  }
+  return `\n${lines.join("\n")}\n`;
+}
+
+type SeededName = "small" | "large" | "checks" | "payees";
+
+/** A company the global setup seeded: `small` (known figures), `large` (for the budgets), `checks` (a failing balance assertion) or `payees` (1,001 of them). Each has a READ key. */
+export function seededCompany(which: SeededName): TestCompany {
   const raw = process.env[SEEDED_COMPANIES_VARIABLE];
   if (!raw) throw new Error("No seeded companies: the end-to-end tests seed them in their global setup.");
-  return (JSON.parse(raw) as Record<"small" | "large" | "checks", TestCompany>)[which];
+  return (JSON.parse(raw) as Record<SeededName, TestCompany>)[which];
 }

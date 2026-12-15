@@ -198,7 +198,7 @@ test("From after To says so and asks nothing; a good date brings the report back
   await page.getByLabel("From", { exact: true }).fill("2026-01-01");
 
   const tabs = page.getByRole("navigation", { name: "Reports" });
-  await expect(tabs.getByRole("link")).toHaveText(["Profit and Loss", "Balance Sheet", "Statement of Cash Flows", "Trial Balance", "P&L Detail"]);
+  await expect(tabs.getByRole("link")).toHaveText(["Profit and Loss", "Balance Sheet", "Statement of Cash Flows", "Trial Balance", "P&L Detail", "By Payee"]);
   await expect(tabs.getByRole("link", { name: "Balance Sheet" })).toHaveAttribute("href", "/app/reports/balance-sheet?reportPeriod=custom&from=2026-01-01&to=2026-01-31");
 });
 

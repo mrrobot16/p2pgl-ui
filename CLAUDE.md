@@ -62,8 +62,11 @@ decisions behind it are in openledger-v2's
 - **Money is exact:** amounts stay decimal strings; sums use the decimal
   library, never JavaScript numbers.
 - **It looks like QuickBooks but is a Beancount ledger underneath:**
-  append-only and signed, so a transaction is never edited, voided or
-  deleted (a correction is a new, reversing entry). A transaction is known
+  append-only and signed, so nothing written ever changes. To the person a
+  transaction is edited or deleted, as in QuickBooks; in the books gl-node
+  adds a reversing entry, and for an edit its replacement too
+  (`editTransaction`, `deleteTransactions`, `docs/parity/editing.md`), seen
+  only in the history. Nothing is voided yet. A transaction is known
   by its `txid` (a hash of its content; writing it again returns the same
   one with `alreadyExisted: true`) and has a date, a flag (`*` complete,
   `!` needs review), payee, narration, tags, links, postings and who
@@ -160,9 +163,11 @@ decisions behind it are in openledger-v2's
   `../openledger-v2/target/release/gl-node`; this repo never builds it) with
   a temporary data folder, a generated operator key, P2P off, CORS open
   to http://localhost:3000, and `http.maxConnectionsPerIp` raised (every
-  test's browser comes from 127.0.0.1; gl-node's 64 made requests wait). It also seeds two companies through their
+  test's browser comes from 127.0.0.1; gl-node's 64 made requests wait). It also seeds four companies through their
   `.bean` before the tests start (`tests/e2e/seeded-books.ts`):
-  `seeded-small` with known figures and `seeded-large` for the budgets.
+  `seeded-small` with known figures, `seeded-large` for the budgets,
+  `seeded-checks` (a failing balance assertion) and `seeded-payees` (1,001
+  payees).
   gl-node serves at most 100 companies, so every spec takes `test` from
   `@tests/e2e/companies`, never from `@playwright/test`: it removes the
   companies a test made once it's done with them

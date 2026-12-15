@@ -14,7 +14,8 @@ export const REMEMBERED_PATHS: readonly string[] = [
   "/app/reports/balance-sheet",
   "/app/reports/cash-flows",
   "/app/reports/trial-balance",
-  "/app/reports/pl-detail"
+  "/app/reports/pl-detail",
+  "/app/reports/by-payee"
 ];
 
 /** Where the tab keeps them: per company, then per page, the query it was left with. */

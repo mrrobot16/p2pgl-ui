@@ -213,31 +213,33 @@ entry (`bankChange`), and following the bank means deleting it.
 
 ## When a change is refused
 
-- [ ] Changed by someone else meanwhile (`NOT_CURRENT`): *Someone changed
+- [x] Changed by someone else meanwhile (`NOT_CURRENT`): *Someone changed
       this transaction while you were editing it.* [*Show the latest*],
       which replaces what was typed; until then it stays. Deleted: *Someone
       deleted this transaction.* *Built for Delete (part 1, 2026-12-13)*:
       the same words in the window, whose *Show the latest* shows the
       entry as it is now; deleted, the window shows it deleted at once.
       *Built in the form (part 2, 2026-12-14) and the register's row (part
-      3, 2026-12-14), whose* Show the latest *fills it in again*
-- [ ] `BREAKS_BALANCE_ASSERTION`: *This would break a balance check on
+      3, 2026-12-14), whose* Show the latest *fills it in again; for one of
+      several (part 4, 2026-12-15)*: *Someone changed this transaction.*
+- [x] `BREAKS_BALANCE_ASSERTION`: *This would break a balance check on
       Assets:Bank dated 06/30/2026.* The account and date come as
       `assertionAccount` and `assertionDate` in 0.10.0 (`docs/api-gaps.md`
       item 23); without them, gl-node's own words. The account as shown
       (*Assets › Bank*). *Built for Delete (part 1, 2026-12-13), the
-      form (part 2, 2026-12-14) and the register's row (part 3)*
+      form (part 2, 2026-12-14), the register's row (part 3) and several
+      at once (part 4)*
 - [x] `TOTAL_PRICE`: *A line with a total price can't change. To change
       it, delete the transaction and enter it again.*
 - [x] `ENTRY_DELETED`: *This transaction was deleted while it was being
       saved, so it wasn't saved.* What was typed stays. gl-node gives it
       to `appendTransaction` only: a late retry of a save whose entry was
       deleted since
-- [ ] Anything else in gl-node's words, what was typed kept. A save with no
+- [x] Anything else in gl-node's words, what was typed kept. A save with no
       answer can be sent again: gl-node writes it once. *Built for Delete
       (part 1, 2026-12-13)*: said in the window; *the form (part 2,
       2026-12-14)*, under the memo; *the register's row (part 3)*, left of
-      its buttons
+      its buttons; *several at once (part 4)*, in the window that names each
 
 ## Part 4: Undo, several at once, the deleted list
 

@@ -11,7 +11,7 @@ import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { negateAmounts, type Amount, type Amounts } from "@/lib/money/amounts";
 import { formatAmount } from "@/lib/money/format-amount";
 import { formatShortDate } from "@/lib/reports/dates";
-import { drillAccounts, drillEntries, type DrillAccount } from "@/lib/reports/drill-down";
+import { drillAccounts, drillEntries, entriesOfPayee, type DrillAccount } from "@/lib/reports/drill-down";
 import { useDrillEntries, type DrillRange } from "@/lib/reports/use-drill-entries";
 
 const CELL_CLASSES = "px-3 py-1 text-[var(--color-text-primary)]";
@@ -120,6 +120,8 @@ type ReportDrillDownProperties = {
   range: DrillRange;
   /** False when gl-node marked the report inexact: the section total, added up from its rows, is left out. */
   showTotals: boolean;
+  /** Only this payee's entries (null: those without one), for a report by payee; left out, every entry. */
+  payee?: string | null;
   nodeUrl: string;
   onBack: () => void;
 };
@@ -131,12 +133,16 @@ type ReportDrillDownProperties = {
  * Every total is the report's own figure: the entries listed are never
  * added up (they come in pages, from other requests).
  */
-export function ReportDrillDown({ reportTitle, section, columnIndex, columnLabel, range, showTotals, nodeUrl, onBack }: ReportDrillDownProperties) {
+export function ReportDrillDown({ reportTitle, section, columnIndex, columnLabel, range, showTotals, payee, nodeUrl, onBack }: ReportDrillDownProperties) {
   const accounts = drillAccounts(section.nodes, columnIndex);
   const loaded = useDrillEntries(
     accounts.map((account) => account.name),
     range
   );
+  const entriesOf = (account: string) => {
+    const entries = loaded.entries?.get(account) ?? [];
+    return drillEntries(account, payee === undefined ? entries : entriesOfPayee(entries, payee));
+  };
   const backButton = useRef<HTMLButtonElement>(null);
   // The figure clicked is gone: keyboard focus goes to the way back.
   useEffect(() => backButton.current?.focus(), []);
@@ -172,7 +178,7 @@ export function ReportDrillDown({ reportTitle, section, columnIndex, columnLabel
       ) : (
         <>
           {accounts.map((account) => (
-            <AccountBlock key={account.name} account={account} entries={drillEntries(account.name, loaded.entries?.get(account.name) ?? [])} sign={section.sign} entrySign={section.entrySign ?? section.sign} />
+            <AccountBlock key={account.name} account={account} entries={entriesOf(account.name)} sign={section.sign} entrySign={section.entrySign ?? section.sign} />
           ))}
           {(section.extraRows ?? []).map((extra) => (
             <div key={extra.key} className="mb-7 flex items-baseline justify-between border-b-2 border-[var(--color-divider-tertiary)] pb-1 font-semibold text-[var(--color-text-primary)]">

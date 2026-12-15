@@ -51,3 +51,11 @@ export function drillEntries(account: string, entries: readonly JournalEntryFrag
     )
   );
 }
+
+/**
+ * The entries of one payee as gl-node's by-payee report groups them: the
+ * payee as written, or null for the entries with none or an empty one.
+ */
+export function entriesOfPayee(entries: readonly JournalEntryFragment[], payee: string | null): JournalEntryFragment[] {
+  return entries.filter((entry) => (entry.payee || null) === payee);
+}

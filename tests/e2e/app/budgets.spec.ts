@@ -94,6 +94,15 @@ const SCREENS: Screen[] = [
     maximumGlNodeRequests: 1
   },
   {
+    // Over a hundred payees on the 10,000-entry company, every one closed.
+    name: "by payee",
+    path: "/app/reports/by-payee",
+    signedIn: true,
+    largeBooks: true,
+    ready: (page) => page.getByRole("cell", { name: "Net Income" }),
+    maximumGlNodeRequests: 1
+  },
+  {
     name: "the chart of accounts",
     path: "/app/chart-of-accounts",
     signedIn: true,

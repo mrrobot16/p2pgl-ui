@@ -1,0 +1,55 @@
+# The By Payee screen: each payee's income and expenses by account, the
+# entries without a payee last, and the period's own income statement, all
+# from one read of the books (docs/parity/by-payee.md). gl-node refuses a
+# period with more than 1,000 payees (`TOO_MANY_GROUPS`).
+query ByPayee($from: Date!, $to: Date!) {
+  groupedIncomeStatement(from: $from, to: $to, groupBy: { payee: true }) {
+    groups {
+      value
+      exact
+      income {
+        account
+        balances {
+          number
+          currency
+        }
+      }
+      expenses {
+        account
+        balances {
+          number
+          currency
+        }
+      }
+    }
+    total {
+      exact
+      income {
+        account
+        balances {
+          number
+          currency
+        }
+      }
+      expenses {
+        account
+        balances {
+          number
+          currency
+        }
+      }
+      net {
+        number
+        currency
+      }
+    }
+  }
+  # The names the accounts show (`ui-name`).
+  accounts {
+    name
+    metadata {
+      key
+      value
+    }
+  }
+}

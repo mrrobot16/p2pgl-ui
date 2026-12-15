@@ -21,7 +21,7 @@ Transactions list's step; the old app's pager words approved).
 
 Step 15 was **read-only**. Entering a transaction in the register's own
 row (the old app's inline *Add check*, *Deposit*, …) is *Entering
-transactions*, below; correcting one waits for corrections (014).
+transactions*, below; editing and deleting one came with gl-node 0.10.0.
 
 Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 **left out:** not backed, **later:** a later step.
@@ -172,8 +172,8 @@ entry row (`add-transaction-form.tsx`, `action-toolbar.tsx`,
       *What you typed won't be kept.*, with *Keep editing* and *Discard*;
       so does *Journal entry* in the menu, which leaves the register
       (**fixed** 2026-12-08)
-- [ ] Editing and deleting: `docs/parity/editing.md`, **waiting:** gl-node
-      0.10.0. The row is built so that editing can use it
+- [x] Editing and deleting: `docs/parity/editing.md`, parts 3 and 4
+      (built 2026-12-14 and 2026-12-15)
 
 **The table**
 

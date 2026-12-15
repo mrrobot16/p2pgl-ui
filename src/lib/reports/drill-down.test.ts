@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { buildReportSections } from "@/lib/reports/account-tree";
-import { drillAccounts, drillEntries } from "@/lib/reports/drill-down";
+import { drillAccounts, drillEntries, entriesOfPayee } from "@/lib/reports/drill-down";
 import { NO_NAMES } from "@/lib/accounts/account-display";
 
 const usd = (number: string) => ({ number, currency: "USD" });
@@ -40,5 +40,18 @@ describe("drillEntries", () => {
 
   test("no entries, no lines", () => {
     expect(drillEntries("Expenses:Rent", entries)).toEqual([]);
+  });
+});
+
+describe("entriesOfPayee", () => {
+  const entry = (txid: string, payee: string | null) => ({ txid, date: "2026-02-03", payee, narration: null, metadata: [], postings: [] });
+  const entries = [entry("first", "Amazon"), entry("second", "AMAZON"), entry("third", null), entry("fourth", ""), entry("fifth", "Amazon")];
+
+  test("the payee as written", () => {
+    expect(entriesOfPayee(entries, "Amazon").map(({ txid }) => txid)).toEqual(["first", "fifth"]);
+  });
+
+  test("none, or an empty one, is no payee", () => {
+    expect(entriesOfPayee(entries, null).map(({ txid }) => txid)).toEqual(["third", "fourth"]);
   });
 });
