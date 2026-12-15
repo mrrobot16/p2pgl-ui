@@ -147,9 +147,10 @@ export function BankInbox({ inbox, card, categories, names, bankSide, onChanged,
   const allows = useAllows();
   const drafts = useInboxDrafts(active?.identifier ?? "");
   const address = useAddressQuery();
+  // gl-node keeps what isn't booked yet for a key that can book it: a read key has *Posted* alone.
+  const allowedTabs = TABS.filter((each) => each === "posted" || allows(each === "pending" ? "bankInbox" : "ignoredBankTransactions"));
   const filters: InboxFilters = {
-    // *Excluded* only for a key that may see it.
-    tab: readChoice(address, "tab", allows("ignoredBankTransactions") ? TABS : TABS.slice(0, 2), "pending"),
+    tab: readChoice(address, "tab", allowedTabs, allowedTabs[0]),
     search: address.get("search") ?? "",
     dateFilter: readChoice(address, "dates", DATE_CHOICES, "all"),
     categoryFilter: readChoice(address, "category", CATEGORY_CHOICES, "all"),
@@ -248,12 +249,7 @@ export function BankInbox({ inbox, card, categories, names, bankSide, onChanged,
 
   const tabClass = (current: boolean) =>
     `h-10 px-6 text-base font-semibold ${current ? "bg-[var(--color-text-primary)] text-[var(--color-container-background-primary)]" : "text-[var(--color-text-global)] hover:bg-[var(--color-action-passive-subtle-hover)]"}`;
-  const tabs: { value: Tab; label: string }[] = [
-    { value: "pending", label: `Pending (${pendingCount})` },
-    { value: "posted", label: "Posted" },
-    // QuickBooks' third tab, for a key `me` lets read what was excluded.
-    ...(allows("ignoredBankTransactions") ? [{ value: "excluded" as const, label: "Excluded" }] : [])
-  ];
+  const tabLabels: Record<Tab, string> = { pending: `Pending (${pendingCount})`, posted: "Posted", excluded: "Excluded" };
 
   let content: ReactNode;
   if (tab === "posted") {
@@ -261,6 +257,7 @@ export function BankInbox({ inbox, card, categories, names, bankSide, onChanged,
   } else if (tab === "excluded") {
     content = <ExcludedTab card={card} search={search} page={page} onPage={onPage} canUndo={allows("restoreBankTransactions")} onChanged={reload} />;
   } else if (inbox === null) {
+    // The key's role was lowered since it signed in.
     content = (
       <p role="alert" className="py-6 text-sm text-[var(--color-negative)]">
         {FORBIDDEN_MESSAGE}
@@ -298,7 +295,7 @@ export function BankInbox({ inbox, card, categories, names, bankSide, onChanged,
     <section aria-label="Bank inbox" className="pb-24">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div role="tablist" aria-label="Bank transactions" className="inline-flex overflow-hidden rounded border border-[var(--color-text-primary)]">
-          {tabs.map(({ value, label }, index) => (
+          {allowedTabs.map((value, index) => (
             <button
               key={value}
               type="button"
@@ -307,7 +304,7 @@ export function BankInbox({ inbox, card, categories, names, bankSide, onChanged,
               onClick={() => setTab(value)}
               className={`${index > 0 ? "border-l border-[var(--color-text-primary)] " : ""}${tabClass(tab === value)}`}
             >
-              {label}
+              {tabLabels[value]}
             </button>
           ))}
         </div>

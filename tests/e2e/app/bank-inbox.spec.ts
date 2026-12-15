@@ -465,7 +465,7 @@ test("Save that maps an account brings its transactions in, without Update", asy
   await expect(page.getByRole("tab", { name: /^Pending \([1-9]\d*\)$/ })).toBeVisible();
 });
 
-test("a write key posts but has no Update; a read key sees the cards but not the inbox", async ({ page }) => {
+test("a write key posts but has no Update; a read key sees the cards and what was posted, not what waits", async ({ page }) => {
   const { company } = await filledCompany("inbox-roles");
   const writerInbox = await openInbox(page, company.writer);
   await expect(writerInbox.getByRole("button", { name: /^Post/ }).first()).toBeVisible();
@@ -475,10 +475,19 @@ test("a write key posts but has no Update; a read key sees the cards but not the
   await expect(page.getByRole("button", { name: "Link account" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Edit / })).toHaveCount(0);
 
+  // One booked, for the read key to see.
+  const { transactionId } = ((await askBank(company.writer, "{ bankInbox(first: 1) { transactions { transactionId } } }")).bankInbox as { transactions: { transactionId: string }[] }).transactions[0];
+  await askBank(company.writer, 'mutation($id: String!) { classifyBankTransactions(items: [{ transactionId: $id, account: "Expenses:Office" }]) { ok } }', { id: transactionId });
+
   const reader = await page.context().newPage();
   const inbox = await openInbox(reader, company.reader);
   await expect(reader.getByRole("listitem", { name: "Assets › Bank › Checking" })).toBeVisible();
-  await expect(inbox.getByRole("alert")).toHaveText("Your key can't do this.");
-  // What was excluded is a write key's to see (`me`).
-  await expect(inbox.getByRole("tab", { name: "Excluded" })).toHaveCount(0);
+  // What waits and what was excluded are a write key's to see (`me`): *Posted* is the one tab, open.
+  await expect(inbox.getByRole("tab")).toHaveText(["Posted"]);
+  await expect(inbox.getByRole("tab", { name: "Posted" })).toHaveAttribute("aria-selected", "true");
+  await expect(inbox.getByRole("table").getByText("Office").first()).toBeVisible();
+  await expect(inbox.getByRole("alert")).toHaveCount(0);
+  // An address kept from a key that could: *Posted* too.
+  await reader.goto("/app/banking?tab=pending");
+  await expect(inbox.getByRole("tab", { name: "Posted" })).toHaveAttribute("aria-selected", "true");
 });

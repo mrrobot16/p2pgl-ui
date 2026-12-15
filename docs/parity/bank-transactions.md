@@ -385,9 +385,11 @@ columns).
 ## States and roles
 
 - [x] No connected bank: as `docs/parity/banks.md` (approved wording)
-- [x] A read key: the inbox is refused (`FORBIDDEN`): the cards show, and
-      the inbox says *Your key can't do this.*; **waiting:** `me` to say it
-      before asking
+- [x] A read key: gl-node keeps the inbox for keys that can book it
+      (`bankInbox` needs a write key; `me` says so before asking). The
+      cards show, with *Posted* as the one tab, open. **changed**
+      2026-12-15: it used to open on *Pending (0)* with *Your key can't do
+      this.*
 - [x] Plaid not enabled on this node: the page says so instead of *Link
       account*
 
