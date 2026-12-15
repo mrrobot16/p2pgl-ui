@@ -3,6 +3,7 @@
 import { MoreHorizontal } from "lucide-react";
 import { useEffect, useEffectEvent, useState, type FormEvent } from "react";
 
+import { NameServersPanel } from "@/components/companies/name-servers-panel";
 import { AcceptPanel, AddCompanyPanel, InvitePanel, JoinPanel } from "@/components/companies/node-company-panels";
 import { ServerSideCreationHint } from "@/components/companies/server-side-creation-hint";
 import { Button } from "@/components/ui/button";
@@ -21,7 +22,7 @@ import { subscribeToRereads } from "@/lib/gl-node/rereads";
 const HEADER_CELL = "relative h-12 overflow-hidden text-ellipsis whitespace-nowrap px-4 text-left text-sm font-semibold text-[var(--color-text-global)]";
 const CELL = "px-4 py-3 text-sm text-[var(--color-text-primary)]";
 
-type Panel = { kind: "add" } | { kind: "invite"; company: string; shown: string } | { kind: "join" } | { kind: "accept" };
+type Panel = { kind: "add" } | { kind: "invite" | "name-servers"; company: string; shown: string } | { kind: "join" } | { kind: "accept" };
 
 /** A company as people know it: its name, or its ID until one is set. */
 function shownName(ledger: NodeLedger): string {
@@ -188,7 +189,7 @@ export function NodeCompaniesScreen() {
                     <span className="block truncate">{ledger.label ?? ledger.name}</span>
                     {ledger.label ? <span className="block truncate text-xs text-[var(--color-icon-secondary)]">{ledger.name}</span> : null}
                   </td>
-                  <td className={`${CELL} ${ledger.served ? "" : "text-[var(--color-negative)]"}`}>{ledger.served ? "Served" : `Not served: ${ledger.reason ?? ""}`}</td>
+                  <td className={CELL}>{ledger.served ? "Served" : <span className="text-[var(--color-negative)]">{`Not served: ${ledger.reason ?? ""}`}</span>}</td>
                   <td className={`${CELL} truncate font-mono text-xs`} title={ledger.nodeId ?? undefined}>
                     {ledger.nodeId ?? "—"}
                   </td>
@@ -199,6 +200,8 @@ export function NodeCompaniesScreen() {
                       items={[
                         { label: "Restart", onSelect: () => void restart(current, ledger) },
                         { label: "Invite a server", onSelect: () => setPanel({ kind: "invite", company: ledger.name, shown: shownName(ledger) }) },
+                        // Its servers are read from the company itself, which answers only while it's served.
+                        ...(ledger.served ? [{ label: "Name its servers", onSelect: () => setPanel({ kind: "name-servers", company: ledger.name, shown: shownName(ledger) }) }] : []),
                         { label: "Remove", onSelect: () => void remove(current, ledger) }
                       ]}
                       trigger={(attributes) => (
@@ -226,6 +229,7 @@ export function NodeCompaniesScreen() {
           />
         ) : null}
         {panel?.kind === "invite" ? <InvitePanel session={current} company={panel.company} shownName={panel.shown} onClose={() => setPanel(null)} /> : null}
+        {panel?.kind === "name-servers" ? <NameServersPanel session={current} company={panel.company} shownName={panel.shown} onClose={() => setPanel(null)} /> : null}
         {panel?.kind === "join" ? <JoinPanel session={current} onClose={() => setPanel(null)} onJoined={() => void reload(current)} /> : null}
         {panel?.kind === "accept" ? (
           <AcceptPanel

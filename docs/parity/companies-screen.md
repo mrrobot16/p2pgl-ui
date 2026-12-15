@@ -63,6 +63,16 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
 - [x] *Accept a reply*: *Reply*; *Accept*, toast *<company>: <address>
       joined*
 - [x] gl-node's refusals in its words, in the panel
+- [x] *Name its servers* in a company's row menu (the maintainer,
+      2026-12-15; gl-node 0.10.0), while it's served: the side panel *Name
+      the servers of <company>*, with each of its other servers (its id,
+      *Connected* or *Not connected*, its network address), a *Name* and a
+      *Web address*. *Each server keeps its own names: the others don't see
+      these.* None: *This company has no other servers.*
+- [x] One *Save* sends the servers changed, one call each; an empty box
+      clears what was there; toast *Servers named*. One refused: gl-node's
+      words under that server, the panel stays open, and the ones saved
+      aren't sent again
 
 ## Proof
 
@@ -77,3 +87,8 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       closed node endpoint shows the server commands; invite, join and
       accept between the test node and a second node, both through the
       screen. Budget: one request; 228.3 KB first-load JavaScript
+- [x] *Name its servers* (`peers.spec.ts`, two real servers): an address
+      gl-node refuses shows its words and saves nothing; a name and address
+      saved, then cleared; a company with no other server says so. bun
+      test: what's sent, and what counts as changed. 236.9 KB first-load
+      JavaScript

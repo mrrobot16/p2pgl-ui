@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 
+import { PeersTable } from "@/components/node-status/peers-table";
 import { Button } from "@/components/ui/button";
 import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -13,6 +14,7 @@ import { useAllows } from "@/lib/companies/use-key-holder";
 import { useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
 import { formatAmount } from "@/lib/money/format-amount";
 import { formatShortDate } from "@/lib/reports/dates";
+import { peersConnected } from "@/lib/node-status/peers";
 import { assertionsLine, quarantineLine, statusWord, structureLine, truncatedLine, unreadableLine } from "@/lib/node-status/status";
 import { accountTitle } from "@/lib/transactions/transaction-rows";
 import { accountNames } from "@/lib/accounts/account-display";
@@ -139,7 +141,7 @@ function BooksCheck() {
 
 /**
  * Settings › Books › Node status (docs/parity/node-status.md): how this
- * gl-node is and who it's connected to, from one request; *Check the
+ * gl-node is and the servers the company syncs with, from one request; *Check the
  * books* runs `verify` on demand, as it re-hashes every record.
  */
 export function NodeStatusScreen() {
@@ -170,7 +172,7 @@ export function NodeStatusScreen() {
             </div>
             <Fact label="Status">{statusWord(status.health.status)}</Fact>
             <Fact label="Version">{status.health.version}</Fact>
-            <Fact label="Peers connected">{status.health.peers}</Fact>
+            <Fact label="Peers connected">{peersConnected(status.meshPeers)}</Fact>
             <Fact label="Heads">
               {status.health.heads}
               <span className="block text-xs text-[var(--color-icon-secondary)]">the books&apos; latest entries</span>
@@ -183,20 +185,7 @@ export function NodeStatusScreen() {
         <h2 id="peers" className={SECTION_HEADING}>
           Peers
         </h2>
-        {status === null ? null : status.peers.length === 0 ? (
-          <p className="text-sm text-[var(--color-text-primary)]">No peers are connected.</p>
-        ) : (
-          <>
-            <p className="mb-2 text-xs text-[var(--color-icon-secondary)]">gl-node names each peer by its id only; their addresses aren&apos;t shown yet.</p>
-            <ul className="flex flex-col gap-1">
-              {status.peers.map((peer) => (
-                <li key={peer.id} className="break-all font-mono text-sm text-[var(--color-text-primary)]">
-                  {peer.id}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
+        {status === null ? null : <PeersTable peers={status.meshPeers} canAskOperator={allows("grantAccess")} />}
       </section>
 
       {allows("verify") ? (

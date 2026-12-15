@@ -178,7 +178,7 @@ const SCREENS: Screen[] = [
     path: "/settings/node",
     signedIn: true,
     largeBooks: true,
-    ready: (page) => page.getByText("No peers are connected."),
+    ready: (page) => page.getByText("This company has no peers."),
     maximumGlNodeRequests: 1
   },
   {

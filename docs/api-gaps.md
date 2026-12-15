@@ -191,6 +191,10 @@ answers, and Node status reads the node's health through GraphQL.
   the operator's only), `connected` (within three sync intervals) and
   `lastHeardFrom`; `setPeerDetails(name, nodeId, peerName, webAddress)` on
   the node endpoint sets the two, no restart. `peers` is unchanged.
+  *Used* since 2026-12-15 (plan step 39). Naming from the web needs the
+  node endpoint reachable: where it's closed, as the installer leaves it,
+  the screen can't name a server, and gl-node has no command for it. The
+  `default` company's names are set in its config file only.
 - **22. The statement of cash flows.** A new report, QuickBooks' (the old
   app had none). *Shipped in 0.9.0*, as built (gl-node session,
   2026-12-06; unit 12b):
@@ -311,7 +315,14 @@ answers, and Node status reads the node's health through GraphQL.
   version: `appendTransaction`, and `classifyBankTransactions` (a split
   too). Null for an entry written before it, or typed into the `.bean`.
   The UI then shows the time on the *Entered by* line as on the others,
-  and nothing for a null.
+  and nothing for a null. *Designed and built for 0.11.0, not tagged yet*
+  (gl-node session, 2026-12-15; its unit 26), with two changes agreed: the
+  time is part of the txid, and an edited entry carries the edit's time
+  (the first version's is in `entryHistory`). Null for an entry from before
+  0.11.0, typed into the `.bean` or imported by `syncBank`. With
+  `enteredAt` set and no `enteredBy`, it's the operator's: the UI will show
+  *Entered by Operator* with the time (the maintainer, 2026-12-15); with
+  neither, *Entered* as now. To build once it's in a tagged release.
 
 - **27. One payee's entries** (2026-12-15, for By Payee). Clicking a
   payee's amount lists its transactions, but `journal` and `register` can't
@@ -350,8 +361,8 @@ the lines with no value last, and the `total` (`TOO_MANY_GROUPS` past
 The client is generated from the schema at the tag, with no change to
 what was used; editing part 1 is built on it (`docs/plan.md`, step 30).
 Used since: the rest of editing, and `groupedIncomeStatement` by payee
-(`docs/plan.md`, steps 30 and 38). Not used yet: `meshPeers` and
-`setPeerDetails`, and `groupedIncomeStatement` by project, each waiting for
+(`docs/plan.md`, steps 30 and 38), and `meshPeers` with `setPeerDetails`
+(step 39). Not used yet: `groupedIncomeStatement` by project, waiting for
 its checklist.
 
 ## Shipped in 0.9.0

@@ -1,15 +1,20 @@
 # Settings › Books › Node status (docs/parity/node-status.md).
 
-# The page's one request: how this node is, and who it's connected to.
+# The page's one request: how this node is, and the servers the company
+# syncs with, connected or not (their network addresses for an admin's key).
 query NodeStatus {
   health {
     status
     heads
-    peers
     version
   }
-  peers {
+  meshPeers {
     id
+    name
+    webAddress
+    addresses
+    connected
+    lastHeardFrom
   }
 }
 

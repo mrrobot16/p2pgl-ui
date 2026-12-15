@@ -1,0 +1,12 @@
+# *Name its servers* on Settings › Node › Companies
+# (docs/parity/companies-screen.md): a company's other servers, asked with
+# the operator key, as this server names them now.
+query CompanyPeers {
+  meshPeers {
+    id
+    name
+    webAddress
+    addresses
+    connected
+  }
+}

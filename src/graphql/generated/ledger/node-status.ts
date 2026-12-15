@@ -6,7 +6,7 @@ export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' |
 export type NodeStatusQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type NodeStatusQuery = { health: { status: string, heads: number, peers: number, version: string }, peers: Array<{ id: string }> };
+export type NodeStatusQuery = { health: { status: string, heads: number, version: string }, meshPeers: Array<{ id: string, name: string | null, webAddress: string | null, addresses: Array<string>, connected: boolean, lastHeardFrom: string | null }> };
 
 export type VerifyBooksQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -37,11 +37,15 @@ export const NodeStatusDocument = new TypedDocumentString(`
   health {
     status
     heads
-    peers
     version
   }
-  peers {
+  meshPeers {
     id
+    name
+    webAddress
+    addresses
+    connected
+    lastHeardFrom
   }
 }
     `) as unknown as TypedDocumentString<NodeStatusQuery, NodeStatusQueryVariables>;

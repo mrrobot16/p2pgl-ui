@@ -474,6 +474,12 @@ On gl-node 0.9.0 (`docs/api-gaps.md`, *Shipped in 0.9.0*), out on
     Expenses by Payee*, on gl-node 0.10.0's `groupedIncomeStatement`, each
     payee opening to its accounts and its amount to its transactions.
     Built 2026-12-15.
+39. **The peers** (`docs/parity/node-status.md`, *Peers*;
+    `docs/parity/companies-screen.md`, *Name its servers*): *Node status*
+    lists every server the company syncs with, by name, connected or not,
+    when it was last heard from and its address, on gl-node 0.10.0's
+    `meshPeers`; the operator names them in *Settings › Node › Companies*
+    (`setPeerDetails`). Built 2026-12-15.
 
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in

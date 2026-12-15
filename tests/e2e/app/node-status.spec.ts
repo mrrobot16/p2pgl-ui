@@ -26,7 +26,7 @@ test("this node: its status, version and peers, from one request", async ({ page
   await expect(facts.getByText(seededCompany("small").nodeUrl, { exact: true })).toBeVisible();
   await expect(facts.getByText("OK", { exact: true })).toBeVisible();
   await expect(facts.getByText(/^\d+\.\d+\.\d+$/)).toBeVisible();
-  await expect(page.getByText("No peers are connected.")).toBeVisible();
+  await expect(page.getByText("This company has no peers.")).toBeVisible();
   expect(requests.filter((body) => body.includes("NodeStatus"))).toHaveLength(1);
   expect(requests.some((body) => body.includes("verify"))).toBe(false);
 });

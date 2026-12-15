@@ -41,6 +41,16 @@ export type AcceptLedgerMutationVariables = Exact<{
 
 export type AcceptLedgerMutation = { acceptLedger: { address: string, ledger: { name: string } } };
 
+export type SetPeerDetailsMutationVariables = Exact<{
+  name: string;
+  nodeId: string;
+  peerName?: string | null | undefined;
+  webAddress?: string | null | undefined;
+}>;
+
+
+export type SetPeerDetailsMutation = { setPeerDetails: { nodeId: string, name: string | null, webAddress: string | null } };
+
 export class TypedDocumentString<TResult, TVariables>
   extends String
   implements DocumentTypeDecoration<TResult, TVariables>
@@ -109,3 +119,17 @@ export const AcceptLedgerDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<AcceptLedgerMutation, AcceptLedgerMutationVariables>;
+export const SetPeerDetailsDocument = new TypedDocumentString(`
+    mutation SetPeerDetails($name: String!, $nodeId: String!, $peerName: String, $webAddress: String) {
+  setPeerDetails(
+    name: $name
+    nodeId: $nodeId
+    peerName: $peerName
+    webAddress: $webAddress
+  ) {
+    nodeId
+    name
+    webAddress
+  }
+}
+    `) as unknown as TypedDocumentString<SetPeerDetailsMutation, SetPeerDetailsMutationVariables>;

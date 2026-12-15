@@ -43,3 +43,13 @@ mutation AcceptLedger($reply: String!) {
     address
   }
 }
+
+# What this server calls one of the company's other servers, and where its
+# API is; each replaces what was there, and one left out is cleared.
+mutation SetPeerDetails($name: String!, $nodeId: String!, $peerName: String, $webAddress: String) {
+  setPeerDetails(name: $name, nodeId: $nodeId, peerName: $peerName, webAddress: $webAddress) {
+    nodeId
+    name
+    webAddress
+  }
+}
