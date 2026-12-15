@@ -15,13 +15,13 @@ import { requestConfirmation } from "@/components/ui/confirm-dialog";
 import { DropdownMenu, type DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { RetryButton } from "@/components/ui/retry-button";
 import { useToast } from "@/components/ui/toast/toast-context";
-import { EditEntryDocument, EditTransactionDocument, type EditEntryQuery } from "@/graphql/generated/ledger/edit-entry";
+import { EditEntryDocument, EditTransactionDocument } from "@/graphql/generated/ledger/edit-entry";
 import { accountNames } from "@/lib/accounts/account-display";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { useAllows } from "@/lib/companies/use-key-holder";
 import { sendLedgerRequests, useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
-import { DISCARD_QUESTION, editForm, editInput, formSnapshot, FROM_BANK_NOTE, type EditableEntry } from "@/lib/transactions/edit-entry";
+import { currentEntry, DISCARD_QUESTION, editForm, editInput, formSnapshot, FROM_BANK_NOTE, type EditableEntry } from "@/lib/transactions/edit-entry";
 import { linesAsCsv, type FormAccount } from "@/lib/transactions/journal-entry";
 import { DELETED_MEANWHILE, saveRefusal } from "@/lib/transactions/save-refusal";
 import { NOT_IN_BOOKS } from "@/lib/transactions/transaction-rows";
@@ -172,12 +172,6 @@ function Waiting({ children }: { children: React.ReactNode }) {
       <div className="px-6 pt-5 text-sm">{children}</div>
     </FullScreenForm>
   );
-}
-
-/** The current version, once the first answer says `txid` is it; null while it doesn't. */
-function currentEntry(data: EditEntryQuery | null): EditableEntry | null {
-  const entry = data?.transaction ?? null;
-  return entry !== null && data?.entryHistory?.currentTxid === entry.txid ? entry : null;
 }
 
 /**

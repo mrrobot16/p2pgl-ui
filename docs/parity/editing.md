@@ -43,15 +43,17 @@ Marks: `[ ]` to build, `[x]` built and checked, **left out:** not shown,
 - [ ] *Edit* shows for a key `me` allows `editTransaction`, *Delete* and
       *Undo* for `deleteTransactions`: write and admin keys. A read key
       sees the history and the deleted list, and changes nothing. *Built
-      for Delete and the history (part 1, 2026-12-13), and Edit (part 2,
-      2026-12-14)*
+      for Delete and the history (part 1, 2026-12-13), Edit (part 2,
+      2026-12-14) and the register's row (part 3, 2026-12-14): a read
+      key's click opens the window*
 
 ## Part 1: the transaction's window
 
 The window the Transactions list, P&L Detail, the Statement of Cash Flows
 and, for a read key, the register open. (The Statement of Cash Flows opens
-none: its drill-down lists the lines. Until part 3 the register opens it
-for every key.) It loads with its first click or address, from
+none: its drill-down lists the lines. The register opens it for a read
+key, and for a row the bank changed; for a key that can edit, a row opens
+in place, part 3.) It loads with its first click or address, from
 `entryHistory`: the list's own copy shows while it does.
 
 - [x] *Edit* (opens the form, part 2, and comes with it) and *Delete*.
@@ -175,21 +177,38 @@ entry (`bankChange`), and following the bank means deleting it.
 
 ## Part 3: editing in the register
 
-- [ ] For a key that can edit, clicking a row opens it in place: the row
+- [x] For a key that can edit, clicking a row opens it in place: the row
       of *Add check*, filled in, its split lines too, with *Delete*,
-      *Edit* (the form), *Cancel* and *Save*
-- [ ] The type is greyed, as in the old app and QuickBooks
-- [ ] One that doesn't fit the row opens the form: several lines on this
-      account, several currencies, or a cost or price
-- [ ] An edited transaction keeps its place within its day (gl-node)
+      *Edit* (the form), *Cancel* and *Save*. *Built 2026-12-14. Toast
+      *Changes saved*; saved with nothing changed, it closes without
+      sending. Closing with changes, opening another row or *Add check*
+      asks* Discard your changes?*; Escape closes too. What the row
+      doesn't show goes back as it was: the flag, tags, links, the
+      entry's and lines' other `ui-` keys, and the other line's
+      description. A row the bank changed or withdrew opens the window
+      instead: its note and* Use the bank's version *are there (the
+      maintainer can say otherwise)*
+- [x] The type is greyed, as in the old app and QuickBooks. *An entry the
+      row can't hold as its type (a journal entry, a check paid into the
+      account, a transfer split, the bank feed's) shows its own type, or
+      none, with both amount columns open, and keeps its `ui-type`*
+- [x] One that doesn't fit the row opens the form: several lines on this
+      account, several currencies, or a cost or price. *Also a total
+      price, a nil amount, and a bank entry whose bank line is among
+      several on the other side. Closing the form comes back to the
+      register*
+- [x] An edited transaction keeps its place within its day (gl-node)
 
 ## Editing one from the bank
 
-- [ ] In the row and the form, its date and the bank's line (account and
+- [x] In the row and the form, its date and the bank's line (account and
       amount) are greyed, with *The date and amount come from your bank.*
       Payee, category, memo, No. and the split can change; it stays posted.
       *Built in the form (part 2, 2026-12-14): the note under the date; the
-      bank's line keeps its currency and can't be removed*
+      bank's line keeps its currency and can't be removed. In the row (part
+      3, 2026-12-14): the note left of the buttons; the bank's line is
+      the register's own (date and amount greyed) or the one other line
+      (its account greyed too, and no split)*
 
 ## When a change is refused
 
@@ -199,13 +218,14 @@ entry (`bankChange`), and following the bank means deleting it.
       deleted this transaction.* *Built for Delete (part 1, 2026-12-13)*:
       the same words in the window, whose *Show the latest* shows the
       entry as it is now; deleted, the window shows it deleted at once.
-      *Built in the form (part 2, 2026-12-14)*
+      *Built in the form (part 2, 2026-12-14) and the register's row (part
+      3, 2026-12-14), whose* Show the latest *fills it in again*
 - [ ] `BREAKS_BALANCE_ASSERTION`: *This would break a balance check on
       Assets:Bank dated 06/30/2026.* The account and date come as
       `assertionAccount` and `assertionDate` in 0.10.0 (`docs/api-gaps.md`
       item 23); without them, gl-node's own words. The account as shown
-      (*Assets › Bank*). *Built for Delete (part 1, 2026-12-13) and the
-      form (part 2, 2026-12-14)*
+      (*Assets › Bank*). *Built for Delete (part 1, 2026-12-13), the
+      form (part 2, 2026-12-14) and the register's row (part 3)*
 - [x] `TOTAL_PRICE`: *A line with a total price can't change. To change
       it, delete the transaction and enter it again.*
 - [x] `ENTRY_DELETED`: *This transaction was deleted while it was being
@@ -214,8 +234,9 @@ entry (`bankChange`), and following the bank means deleting it.
       deleted since
 - [ ] Anything else in gl-node's words, what was typed kept. A save with no
       answer can be sent again: gl-node writes it once. *Built for Delete
-      (part 1, 2026-12-13)*: said in the window; *and the form (part 2,
-      2026-12-14)*, under the memo
+      (part 1, 2026-12-13)*: said in the window; *the form (part 2,
+      2026-12-14)*, under the memo; *the register's row (part 3)*, left of
+      its buttons
 
 ## Part 4: Undo, several at once, the deleted list
 
@@ -295,3 +316,21 @@ and restarts that company alone (`restartLedger`); everything after is
 gl-node's own. Screenshots in light and dark. The register went from
 248.2 to 249.3 KB (the badge and its tooltip): parts 2 and 3 need room
 made there first.
+
+Part 3 (2026-12-14): `src/lib/register/edit-row.test.ts` (an entry to the
+register's row and back with nothing lost: flag, tags, links, keys, the
+other line's description, a split's descriptions and keys; the type kept
+when the row can't hold it as one; a bank entry's greyed fields; what
+doesn't fit; what counts as a change); `tests/e2e/app/edit-register.spec.ts`
+on gl-node 0.10.0 (a read key's window; a write key's row filled in,
+saved, its other fields kept and its place in its day; *Discard your
+changes?*, Escape, and another row; a split's description; one with
+several currencies opening the form, and *Edit*; *Delete* in the row; two
+people on one entry, with *Show the latest*; and in Plaid's sandbox, one
+from the bank). The register tests that opened the window with a write
+key now use the row, its *Delete* with the bank's question too. The
+two rows, to add and to edit, load as one chunk with the first click;
+`next/navigation` in it split the code every page shares, adding 1 KB to
+every page, so the screen hands the row its router. The register went
+from 249.3 to 248.6 KB; every other page grew 0.2 KB (the shared chunk's
+modules in another order).

@@ -9,7 +9,7 @@ import type { Amount } from "@/lib/money/amounts";
 import { formatAmount } from "@/lib/money/format-amount";
 import { shownEntryType, type RegisterEntryType } from "@/lib/register/entry-types";
 import { isIsoDate, type IsoDate } from "@/lib/reports/dates";
-import { entryMetadata, entryReference, nextReference } from "@/lib/transactions/entry-metadata";
+import { ENTRY_METADATA_KEYS, entryMetadata, entryReference, nextReference } from "@/lib/transactions/entry-metadata";
 import { currencyChoices } from "@/lib/transactions/journal-entry";
 
 /**
@@ -22,14 +22,17 @@ export type EntryAccount = JournalEntryAccountsQuery["accounts"][number];
 
 type ScreenRow = { payee: string | null; otherAccounts: readonly string[]; entryMetadata: readonly { key: string; value: string }[] };
 
+/** The row's type: one it enters, or null for an entry edited in it that it can't hold as one (a journal entry, the bank's). */
+export type RowType = RegisterEntryType | null;
+
 /** The amount column a type takes: 0, stored negative (*Payment*, *Charge*); 1, positive (*Deposit*, a card's *Payment*); null, either. */
-export function typeColumn(type: RegisterEntryType): 0 | 1 | null {
-  if (type === "transfer") return null;
+export function typeColumn(type: RowType): 0 | 1 | null {
+  if (type === null || type === "transfer") return null;
   return type === "deposit" || type === "cc-credit" ? 1 : 0;
 }
 
 /** Whether a type may post to an account: never the register's own; balance sheet accounts only for a transfer. */
-export function mayPostTo(type: RegisterEntryType, account: string, own: string): boolean {
+export function mayPostTo(type: RowType, account: string, own: string): boolean {
   return account !== own && (type !== "transfer" || BALANCE_SHEET_ROOTS.includes(account.split(":")[0]));
 }
 
@@ -59,7 +62,7 @@ export function rowCurrencies(accounts: readonly EntryAccount[], own: string): s
 }
 
 /** The row as filled in; `lines` null for one account. */
-export type EntryRowForm = { type: RegisterEntryType; date: string; reference: string; payee: string; account: string; memo: string; amount: string; column: 0 | 1; currency: string; lines: readonly SplitLine[] | null };
+export type EntryRowForm = { type: RowType; date: string; reference: string; payee: string; account: string; memo: string; amount: string; column: 0 | 1; currency: string; lines: readonly SplitLine[] | null };
 
 /** The register account's own line, in its stored sign; zero until an amount above zero is typed. */
 export function ownAmount(form: Pick<EntryRowForm, "amount" | "column" | "currency">): Amount {
@@ -82,6 +85,12 @@ function amountProblem(text: string, minusAllowed: boolean): string | null {
   return typed.eq(0) ? ENTER_AMOUNT : null;
 }
 
+/** The row's keys: its type and number; with no type (an entry edited in it), the number alone, the entry's own type kept. */
+function rowMetadata(form: EntryRowForm): TransactionInput["metadata"] {
+  const keys = entryMetadata(form.type ?? "", form.reference);
+  return form.type === null ? keys.filter((each) => each.key !== ENTRY_METADATA_KEYS.type) : keys;
+}
+
 /** The entry gl-node is sent (its `ui-id` is added then), or why it can't be: the register's line, then the other side, one line or the split's. */
 export function checkEntryRow(form: EntryRowForm, own: string): EntryRowCheck {
   if (!isIsoDate(form.date)) return { ok: false, error: "Date is required." };
@@ -97,7 +106,7 @@ export function checkEntryRow(form: EntryRowForm, own: string): EntryRowCheck {
   const others = lines === null ? [{ account: form.account, amount: opposite(amount.number), metadata: [] }] : splitLinesInput(lines, amount).map((line) => ({ account: line.account, amount: opposite(line.amount), metadata: line.metadata }));
   return {
     ok: true,
-    input: { date: form.date, payee: form.payee.trim() || null, narration: form.memo.trim() || null, metadata: entryMetadata(form.type, form.reference), postings: [{ account: own, amount }, ...others] }
+    input: { date: form.date, payee: form.payee.trim() || null, narration: form.memo.trim() || null, metadata: rowMetadata(form), postings: [{ account: own, amount }, ...others] }
   };
 }
 

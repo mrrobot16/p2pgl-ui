@@ -45,7 +45,8 @@ export const BANK_COMPANY_NAMES = [
   "home-banks",
   "entry-delete",
   "entry-bank-change",
-  "entry-edit"
+  "entry-edit",
+  "register-edit"
 ] as const;
 export type BankCompanyName = (typeof BANK_COMPANY_NAMES)[number];
 export type BankTestCompany = { admin: TestCompany; writer: TestCompany; reader: TestCompany };

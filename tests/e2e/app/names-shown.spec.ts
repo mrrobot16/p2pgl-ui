@@ -140,10 +140,10 @@ test("a rename: only ui-name changes, and the register, the transaction, the rep
   await page.goto(`/app/register?account=${encodeURIComponent("Assets:Bank:Checking")}`);
   const register = page.getByRole("table");
   await expect(register.getByText("Expenses › Office & Supplies", { exact: true })).toBeVisible();
+  // A key that can edit opens the row in place (docs/parity/editing.md, part 3).
   await register.getByText("Toner").click();
-  const entry = page.getByRole("dialog", { name: "Transaction" });
-  await expect(entry.getByText("Expenses › Office & Supplies", { exact: true })).toBeVisible();
-  await entry.getByRole("button", { name: "Close" }).click();
+  await expect(register.getByRole("combobox", { name: "Account" })).toHaveValue("Office & Supplies");
+  await register.getByRole("button", { name: "Cancel", exact: true }).click();
 
   // The Profit and Loss.
   await page.goto("/app/reports/profit-loss?reportPeriod=all_dates");

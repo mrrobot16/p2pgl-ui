@@ -63,6 +63,17 @@ async function openWindow(page: Page, company: TestCompany, address: string, dat
 }
 
 const ALL_DATES = "/app/transactions?reportPeriod=all_dates";
+const CHECKING_REGISTER = "/app/register?account=Assets%3ABank%3AChecking";
+
+/** A row of the checking register opened in place, for a key that can edit (part 3): the table, where its buttons are. */
+async function openRegisterRow(page: Page, company: TestCompany, date: string): Promise<Locator> {
+  await seedCompanies(page, [company]);
+  await page.goto(CHECKING_REGISTER);
+  await page.getByRole("button", { name: `${date}: open this transaction` }).click();
+  const table = page.getByRole("table").first();
+  await expect(table.getByRole("button", { name: "Save", exact: true })).toBeVisible();
+  return table;
+}
 
 test("a read key sees the history, and no Delete", async ({ page }) => {
   await write(books.ana, "2026-02-01", "Stamps", office("5.00"));
@@ -157,7 +168,8 @@ test("Delete from the register and from P&L Detail: each reloads with the figure
   await write(books.ana, "2026-03-01", "Desk", office("200.00"));
   await write(books.ana, "2026-03-02", "Chair", office("150.00"));
 
-  let window = await openWindow(page, books.ben, "/app/register?account=Assets%3ABank%3AChecking", "03/01/2026");
+  // In the register, a key that can edit opens the row in place, with its Delete (part 3).
+  let window = await openRegisterRow(page, books.ben, "03/01/2026");
   await window.getByRole("button", { name: "Delete", exact: true }).click();
   await page.getByRole("dialog", { name: "Delete this transaction?" }).getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page.getByText("Transaction deleted", { exact: true })).toBeVisible();
@@ -222,7 +234,7 @@ test("deleting one from the bank asks where it goes: Back to Pending puts it bac
   const second = inbox.find((each) => each.date !== first.date) as Waiting;
 
   const firstDate = await book(company, first);
-  let window = await openWindow(page, company.writer, "/app/register?account=Assets%3ABank%3AChecking", firstDate);
+  let window = await openRegisterRow(page, company.writer, firstDate);
   await window.getByRole("button", { name: "Delete", exact: true }).click();
   const question = page.getByRole("dialog", { name: "Delete this transaction?" });
   await expect(question.getByRole("radio", { name: "Back to Pending" })).toBeChecked();
@@ -232,7 +244,7 @@ test("deleting one from the bank asks where it goes: Back to Pending puts it bac
   expect((await waiting(company.writer)).map((each) => each.transactionId)).toContain(first.transactionId);
 
   const secondDate = await book(company, second);
-  window = await openWindow(page, company.writer, "/app/register?account=Assets%3ABank%3AChecking", secondDate);
+  window = await openRegisterRow(page, company.writer, secondDate);
   await window.getByRole("button", { name: "Delete", exact: true }).click();
   await question.getByRole("radio", { name: "Exclude it" }).check();
   await question.getByRole("button", { name: "Delete", exact: true }).click();
@@ -250,7 +262,7 @@ test("one deleted back to Pending and posted again says so; with its bank accoun
   const checking = bank.accounts.find((each) => each.name === "Plaid Checking");
   await askBank(company.admin, "mutation($item: String!, $account: String!) { unmapBankAccount(itemId: $item, accountId: $account) { itemId } }", { item: bank.itemId, account: checking?.accountId });
 
-  const window = await openWindow(page, company.writer, "/app/register?account=Assets%3ABank%3AChecking", date);
+  const window = await openWindow(page, company.writer, ALL_DATES, date);
   const lines = window.getByRole("listitem");
   await expect(lines.nth(0)).toHaveText(new RegExp(`^Posted again from Bank transactions by Bank Writer, ${TIME}$`));
   await expect(lines.nth(1)).toHaveText(new RegExp(`^Deleted by Bank Writer, ${TIME}$`));

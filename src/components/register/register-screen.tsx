@@ -7,7 +7,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { RememberedLink } from "@/components/layout/remembered-link";
-import type { EntryRowHandle } from "@/components/register/entry-row";
+import type { EntryRowHandle } from "@/components/register/entry-row-fields";
+import { EntryRowWaiting } from "@/components/register/entry-row-waiting";
 import { QuickAdd } from "@/components/register/quick-add";
 import { RegisterPager } from "@/components/register/register-pager";
 import { PeriodFilters, replaceReportQuery } from "@/components/reports/report-filters";
@@ -46,7 +47,7 @@ import { accountNames, searchWords, type AccountNames } from "@/lib/accounts/acc
 
 // Loaded when a row is opened, and when *Add* is clicked.
 const TransactionDialog = dynamic(() => import("@/components/transactions/transaction-dialog").then((loaded) => loaded.TransactionDialog), { ssr: false });
-const EntryRow = dynamic(() => import("@/components/register/entry-row").then((loaded) => loaded.EntryRow), { ssr: false });
+const RegisterEntryRow = dynamic(() => import("@/components/register/entry-rows").then((loaded) => loaded.RegisterEntryRow), { ssr: false, loading: EntryRowWaiting });
 
 const PATH = "/app/register";
 const HEADER_CELL = "relative overflow-hidden text-ellipsis whitespace-nowrap px-[10px] text-left text-xs font-semibold uppercase tracking-wide text-[var(--color-text-global)]";
@@ -230,6 +231,8 @@ function AccountRegister({ accountName }: { accountName: string }) {
   const allows = useAllows();
   const router = useRouter();
   const [entering, setEntering] = useState<RegisterEntryType | null>(null);
+  // A row opened to edit, in its place (docs/parity/editing.md, part 3), for a key that may.
+  const [editing, setEditing] = useState<RegisterRow | null>(null);
   // Counts the rows quick-add starts: each is a new one, with nothing typed.
   const [startedRows, setStartedRows] = useState(0);
   const entryRow = useRef<EntryRowHandle>(null);
@@ -266,9 +269,20 @@ function AccountRegister({ accountName }: { accountName: string }) {
   }
   const openJournal = () => void leaveRow(() => router.push("/app/journal"));
   function startRow(type: RegisterEntryType) {
+    setEditing(null);
     setStartedRows(startedRows + 1);
     setEntering(type);
   }
+  // A key that can edit opens the row in place; any other, and a row the bank changed (its note and *Use the bank's version* are the window's), the transaction's window.
+  function openRow(row: RegisterRow) {
+    if (!allows("editTransaction") || row.bankChange) replaceReportQuery(PATH, joinParameters(query, `txid=${encodeURIComponent(row.txid)}`));
+    else if (editing?.id !== row.id)
+      void leaveRow(() => {
+        setEntering(null);
+        setEditing(row);
+      });
+  }
+  const closeEditing = () => setEditing(null);
   const shownAccount = account ?? { name: accountName, closedOn: null, metadata: [] };
   const title = registerTitle(shownAccount);
   const [outLabel, inLabel] = amountColumns(shownAccount);
@@ -305,7 +319,7 @@ function AccountRegister({ accountName }: { accountName: string }) {
       <div className="mb-4 flex flex-wrap items-end justify-between gap-5">
         <div className="flex flex-wrap items-end gap-5">
           <PeriodFilters filter={filter} choices={REGISTER_PERIOD_CHOICES} label="Dates" onChange={(next) => replaceReportQuery(PATH, joinParameters(accountQuery, periodQuery(next, REGISTER_PERIOD_CHOICES)))} />
-          {entryTypes.length > 0 ? <AddTransaction types={entryTypes} onAdd={setEntering} onJournal={openJournal} /> : null}
+          {entryTypes.length > 0 ? <AddTransaction types={entryTypes} onAdd={(type) => (editing === null ? setEntering(type) : void leaveRow(() => startRow(type)))} onJournal={openJournal} /> : null}
         </div>
         {/* Its place is kept while there are no rows yet (hidden, out of reach), so nothing moves when they come. */}
         <div className={answer.data !== null && rows.length > 0 ? undefined : "invisible"}>
@@ -314,7 +328,7 @@ function AccountRegister({ accountName }: { accountName: string }) {
       </div>
 
       {/* With the entry row open, room under it for its lists. */}
-      <div className={`overflow-x-auto transition-opacity motion-reduce:transition-none ${entering !== null ? "min-h-[30rem]" : ""} ${answer.loading && answer.data !== null ? "opacity-60" : ""}`} aria-busy={answer.loading}>
+      <div className={`overflow-x-auto transition-opacity motion-reduce:transition-none ${entering !== null || editing !== null ? "min-h-[30rem]" : ""} ${answer.loading && answer.data !== null ? "opacity-60" : ""}`} aria-busy={answer.loading}>
         <table style={columns.tableStyle} className={`${COLUMN_LINES} w-full min-w-[1000px] table-fixed border-collapse`}>
           <colgroup>
             <col style={columns.columnStyle(0, { width: "13%" })} />
@@ -364,7 +378,7 @@ function AccountRegister({ accountName }: { accountName: string }) {
             </tr>
           </thead>
           <tbody>
-            {entering !== null ? <EntryRow key={startedRows} handle={entryRow} type={entering} account={accountName} columns={[outLabel, inLabel]} rows={rows} onSaved={answer.retry} onClose={() => setEntering(null)} /> : null}
+            {entering !== null ? <RegisterEntryRow kind="add" key={startedRows} handle={entryRow} type={entering} account={accountName} columns={[outLabel, inLabel]} rows={rows} onSaved={answer.retry} onClose={() => setEntering(null)} /> : null}
             {answer.error !== null ? (
               <BodyMessage>
                 <span role="alert" className="flex flex-col items-center gap-3 text-[var(--color-negative)]">
@@ -385,7 +399,27 @@ function AccountRegister({ accountName }: { accountName: string }) {
             ) : rows.length === 0 ? (
               <BodyMessage>{dated ? "No transactions in these dates." : "No transactions in this register."}</BodyMessage>
             ) : (
-              rows.map((row) => <RowView key={row.id} row={row} accountName={accountName} names={names} onOpen={() => replaceReportQuery(PATH, joinParameters(query, `txid=${encodeURIComponent(row.txid)}`))} />)
+              rows.map((row) =>
+                editing?.id === row.id ? (
+                  <RegisterEntryRow
+                    kind="edit"
+                    key={row.id}
+                    txid={row.txid}
+                    handle={entryRow}
+                    account={accountName}
+                    columns={[outLabel, inLabel]}
+                    rows={rows}
+                    onSaved={() => {
+                      closeEditing();
+                      answer.retry();
+                    }}
+                    onClose={closeEditing}
+                    onOpenForm={(txid) => router.push(`/app/journal?edit=${txid}`)}
+                  />
+                ) : (
+                  <RowView key={row.id} row={row} accountName={accountName} names={names} onOpen={() => openRow(row)} />
+                )
+              )
             )}
           </tbody>
         </table>

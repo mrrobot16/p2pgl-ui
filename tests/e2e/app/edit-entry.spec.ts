@@ -324,7 +324,7 @@ test("one from the bank: its date and bank line are greyed and say why; the rest
   await askBank(bank.writer, 'mutation($id: String!) { classifyBankTransactions(items: [{ transactionId: $id, account: "Expenses:Office" }]) { ok } }', { id: alone.transactionId });
   const [year, month, day] = alone.date.split("-");
 
-  const window = await openWindow(page, bank.writer, "/app/register?account=Assets%3ABank%3AChecking", `${month}/${day}/${year}`);
+  const window = await openWindow(page, bank.writer, ALL_DATES, `${month}/${day}/${year}`);
   await window.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(page.getByLabel("Journal date")).toBeDisabled();
   await expect(page.getByText("The date and amount come from your bank.")).toBeVisible();

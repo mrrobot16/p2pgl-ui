@@ -1,4 +1,4 @@
-import type { EditableEntryFragment } from "@/graphql/generated/ledger/edit-entry";
+import type { EditableEntryFragment, EditEntryQuery } from "@/graphql/generated/ledger/edit-entry";
 import type { TransactionInput } from "@/graphql/generated/ledger/journal-entry";
 import { ENTRY_METADATA_KEYS, entryReference, lineMemo } from "@/lib/transactions/entry-metadata";
 import { blankLine, isUsed, lineCurrency, STARTING_LINE_COUNT, type JournalForm, type JournalLine } from "@/lib/transactions/journal-entry";
@@ -30,6 +30,11 @@ function ownKeys(metadata: readonly Metadata[], left: string): Metadata[] {
 /** An amount as the two columns show it: above zero a debit, below a credit, as gl-node wrote it. */
 function columnsOf(number: string): { debit: string; credit: string } {
   return number.startsWith("-") ? { debit: "", credit: number.slice(1) } : { debit: number.replace(/^\+/, ""), credit: "" };
+}
+
+/** What a form or the register's row doesn't show of `entry`, to send back as it was. */
+export function keptEntry(entry: EditableEntry): KeptEntry {
+  return { flag: entry.flag, tags: [...entry.tags], links: [...entry.links], metadata: ownKeys(entry.metadata, ENTRY_METADATA_KEYS.reference) };
 }
 
 /**
@@ -64,7 +69,7 @@ export function editForm(entry: EditableEntry): EditForm {
     lines: [...lines, ...Array.from({ length: Math.max(2, STARTING_LINE_COUNT - lines.length) }, blankLine)],
     severalCurrencies,
     fromBank: entry.postings.some((posting) => posting.bankLine),
-    kept: { flag: entry.flag, tags: [...entry.tags], links: [...entry.links], metadata: ownKeys(entry.metadata, ENTRY_METADATA_KEYS.reference) }
+    kept: keptEntry(entry)
   };
 }
 
@@ -90,3 +95,9 @@ export const DISCARD_QUESTION = { title: "Discard your changes?", message: "What
 
 /** Said under a bank entry's date, and why its bank line is greyed. */
 export const FROM_BANK_NOTE = "The date and amount come from your bank.";
+
+/** The current version, once the answer says the txid asked for is it; null while it doesn't (an old one's: ask for the current). */
+export function currentEntry(data: EditEntryQuery | null): EditableEntry | null {
+  const entry = data?.transaction ?? null;
+  return entry !== null && data?.entryHistory?.currentTxid === entry.txid ? entry : null;
+}

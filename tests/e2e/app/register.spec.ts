@@ -95,10 +95,9 @@ test("View register on the chart opens a bank's register: its lines newest first
   await expect(page.getByRole("navigation", { name: "Pages" })).toHaveText(/^Go to:\s*1\s*of 1.*1-5 of 5/);
   await expect(page.getByRole("button", { name: "Next", exact: true })).toBeDisabled();
 
-  // A row opens its entry, kept in the address.
+  // A row opens in place for a key that can edit (docs/parity/editing.md, part 3; a read key's opens its window).
   await table.getByRole("button", { name: "03/01/2026: open this transaction" }).click();
-  await expect(page.getByRole("dialog", { name: "Transaction" })).toContainText("Sale");
-  await expect(page).toHaveURL(/txid=[0-9a-f]{64}/);
+  await expect(table.getByLabel("Memo", { exact: true })).toHaveValue("Sale");
 });
 
 test("a credit card's register: Charge and Payment, what's owed shown positive; the dates narrow it", async ({ page }) => {
