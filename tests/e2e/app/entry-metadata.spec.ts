@@ -54,9 +54,10 @@ test("an entry's number: the list's No., its dialog and the filter; the register
 
   await page.goto("/app/transactions?reportPeriod=all_dates");
   let table = await waitForRows(page);
-  await expect.poll(async () => (await rowTexts(table)).map((row) => row.slice(0, 4))).toEqual([
-    ["02/05/2026", "", "Shop", "Pens"],
-    ["02/04/2026", "JE-1007", "Shop", "Paper"]
+  // Each row starts with the checkbox's cell (docs/parity/editing.md, part 4).
+  await expect.poll(async () => (await rowTexts(table)).map((row) => row.slice(0, 5))).toEqual([
+    ["", "02/05/2026", "", "Shop", "Pens"],
+    ["", "02/04/2026", "JE-1007", "Shop", "Paper"]
   ]);
   await page.getByLabel("Filter by number, payee, description or account").fill("je-1007");
   await expect(table.locator("tbody tr")).toHaveCount(1);
@@ -68,9 +69,9 @@ test("an entry's number: the list's No., its dialog and the filter; the register
   await page.goto("/app/register?account=Assets%3ABank%3AChecking");
   table = page.getByRole("table");
   // Read until the rows are there: before the table draws, no loading row shows either.
-  await expect.poll(async () => (await rowTexts(table)).map((row) => row.slice(0, 3))).toEqual([
-    ["02/05/2026", "Journal entry", "Shop Expenses › Office › Supplies"],
-    ["02/04/2026", "JE-1007 Journal entry", "Shop Expenses › Office › Supplies"]
+  await expect.poll(async () => (await rowTexts(table)).map((row) => row.slice(0, 4))).toEqual([
+    ["", "02/05/2026", "Journal entry", "Shop Expenses › Office › Supplies"],
+    ["", "02/04/2026", "JE-1007 Journal entry", "Shop Expenses › Office › Supplies"]
   ]);
 
   await page.goto("/app/reports/profit-loss?reportPeriod=all_dates");

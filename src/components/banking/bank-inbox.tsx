@@ -4,10 +4,10 @@ import { Search } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useState, type ReactNode } from "react";
 
-import { BAR_BUTTON, Pager, SelectionBar, withSelection } from "@/components/banking/bank-inbox-parts";
+import { BankSelectionBar, Pager } from "@/components/banking/bank-inbox-parts";
 import { ExcludedTab } from "@/components/banking/excluded-tab";
 import { PendingTable } from "@/components/banking/pending-table";
-import { PostedTable } from "@/components/banking/posted-table";
+import { PostedTab } from "@/components/banking/posted-tab";
 import { useInboxActions, useInboxDrafts } from "@/components/banking/use-inbox-actions";
 import { useOpenEarlier } from "@/components/banking/use-open-earlier";
 import { RememberedLink } from "@/components/layout/remembered-link";
@@ -15,11 +15,13 @@ import { Button } from "@/components/ui/button";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RetryButton } from "@/components/ui/retry-button";
+import { BAR_BUTTON } from "@/components/ui/selection-bar";
 import { useToast } from "@/components/ui/toast/toast-context";
+import { withSelection } from "@/hooks/use-ticked-rows";
 import { waitingCounts, type BankCard } from "@/lib/banking/banks";
-import { DATE_FILTERS, bankPage, matching, pendingRows, postedRows, sameBankAccount, spentAndReceived, type CategoryFilter, type DateFilter, type InboxEntry } from "@/lib/banking/inbox";
+import { DATE_FILTERS, bankPage, matching, pendingRows, sameBankAccount, spentAndReceived, type CategoryFilter, type DateFilter, type InboxEntry } from "@/lib/banking/inbox";
 import type { BankingInbox } from "@/lib/banking/inbox-load";
-import { loadAccountInbox, loadFeedEntries, type FeedEntry } from "@/lib/banking/inbox-pages";
+import { loadAccountInbox } from "@/lib/banking/inbox-pages";
 import { lateAccounts, openingFrom, type BankSide, type LateAccount } from "@/lib/banking/open-earlier";
 import type { AccountNames } from "@/lib/accounts/account-display";
 import type { InboxCategory } from "@/lib/banking/inbox-categories";
@@ -30,7 +32,6 @@ import { replaceAddressQuery, useAddressQuery } from "@/lib/browser/address-quer
 import { useLedgerLoad, type LedgerLoad } from "@/lib/gl-node/use-ledger-load";
 import { choiceParameter, joinParameters, pageParameter, readChoice, readPageIndex, textParameter } from "@/lib/navigation/list-address";
 import type { IsoDate } from "@/lib/reports/dates";
-import { NO_POSTED_BANK_CHANGES } from "@/lib/transactions/bank-change";
 
 // Loaded when *Split* is clicked.
 const SplitWindow = dynamic(() => import("@/components/banking/split-window").then((loaded) => loaded.SplitWindow), { ssr: false });
@@ -60,7 +61,6 @@ function inboxQuery(account: string, filters: InboxFilters): string {
   );
 }
 
-const loadPosted: LedgerLoad<FeedEntry[]> = (send, asked) => loadFeedEntries(send, asked);
 const loadAccountWaiting: LedgerLoad<InboxEntry[] | null> = (send, asked) => loadAccountInbox(send, asked);
 
 function LoadFailed({ error, onRetry }: { error: unknown; onRetry: () => void }) {
@@ -70,49 +70,6 @@ function LoadFailed({ error, onRetry }: { error: unknown; onRetry: () => void })
       {connectionErrorMessage(error, active?.nodeUrl ?? "")}
       <RetryButton error={error} onRetry={onRetry} />
     </div>
-  );
-}
-
-type PostedTabProperties = {
-  card: BankCard;
-  names: AccountNames;
-  search: string;
-  dateFilter: DateFilter;
-  /** Only the entries the bank changed or withdrew since, as gl-node marks them (`bankChange`). */
-  onlyChanged: boolean;
-  onShowAll: () => void;
-  page: number;
-  onPage: (page: number) => void;
-};
-
-function PostedTab({ card, names, search, dateFilter, onlyChanged, onShowAll, page, onPage }: PostedTabProperties) {
-  const loaded = useLedgerLoad(loadPosted, card.ledgerAccount);
-  if (loaded.error !== null) return <LoadFailed error={loaded.error} onRetry={loaded.retry} />;
-  if (loaded.data === null) return <Skeleton className="h-40 w-full rounded" />;
-  const posted = postedRows(loaded.data, card.ledgerAccount);
-  const rows = matching(onlyChanged ? posted.filter((row) => row.bankChange !== null) : posted, search, dateFilter);
-  const shown = bankPage(rows, page);
-  return (
-    <>
-      {onlyChanged ? (
-        <p className="mb-3 flex items-center gap-3 text-sm text-[var(--color-text-primary)]">
-          Only the transactions your bank changed.
-          <button type="button" onClick={onShowAll} className="font-medium text-[var(--color-link-text)] hover:underline">
-            Show all
-          </button>
-        </p>
-      ) : null}
-      {rows.length === 0 ? (
-        <p className="py-6 text-sm text-[var(--color-text-primary)]">{onlyChanged ? NO_POSTED_BANK_CHANGES : "No posted transactions."}</p>
-      ) : (
-        <>
-          <div className="mb-3 flex">
-            <Pager range={shown.range} page={shown.page} pageCount={shown.pageCount} onPage={onPage} />
-          </div>
-          <PostedTable rows={shown.rows} names={names} />
-        </>
-      )}
-    </>
   );
 }
 
@@ -350,14 +307,14 @@ export function BankInbox({ inbox, card, categories, names, bankSide, onChanged,
       </div>
 
       {tab === "pending" ? (
-        <SelectionBar entries={selectedEntries} onClear={() => setSelected(new Set())}>
+        <BankSelectionBar entries={selectedEntries} onClear={() => setSelected(new Set())}>
           <button type="button" disabled={busy} onClick={() => void exclude(selectedEntries)} className={BAR_BUTTON}>
             Exclude
           </button>
           <Button size="sm" variant="primary" disabled={busy} onClick={() => void post(selectedEntries)}>
             Post
           </Button>
-        </SelectionBar>
+        </BankSelectionBar>
       ) : null}
 
       {splitting ? (

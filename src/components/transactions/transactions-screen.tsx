@@ -7,43 +7,39 @@ import { Suspense, useEffect } from "react";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { FilterSelect, PeriodFilters, replaceReportQuery } from "@/components/reports/report-filters";
-import { Badge } from "@/components/ui/badge";
+import { EntryCells, HEADER_CELL, ListBody, Pager, ROW } from "@/components/transactions/transactions-table";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { InputField } from "@/components/ui/input-field";
 import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
-import { Skeleton } from "@/components/ui/skeleton";
-import { RetryButton } from "@/components/ui/retry-button";
-import { connectionErrorMessage } from "@/lib/companies/connection-messages";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useTickedRows } from "@/hooks/use-ticked-rows";
 import { useAddressQuery } from "@/lib/browser/address-query";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { useLedgerLoad, type LedgerLoad } from "@/lib/gl-node/use-ledger-load";
-import { formatAmount } from "@/lib/money/format-amount";
 import { choiceParameter, joinParameters, pageParameter, readChoice, readPageIndex, textParameter } from "@/lib/navigation/list-address";
-import { formatShortDate } from "@/lib/reports/dates";
 import { useAllows } from "@/lib/companies/use-key-holder";
 import { EARLIEST_DATE, LATEST_DATE, TRANSACTION_PERIOD_CHOICES, periodQuery, readPeriodFilter } from "@/lib/reports/report-period";
 import { NO_BANK_CHANGES } from "@/lib/transactions/bank-change";
-import { entryReference } from "@/lib/transactions/entry-metadata";
 import { NO_NAMES, type AccountNames } from "@/lib/accounts/account-display";
 import { loadAccountNames, loadJournalRange, loadListPage, type JournalListPage, type JournalRange, type ListPageAsked } from "@/lib/transactions/journal-range";
-import { ROWS_PER_PAGE, accountTitle, entryAmount, filterEntries, listPage, needsReview, pageOf, type TransactionEntry } from "@/lib/transactions/transaction-rows";
+import { ROWS_PER_PAGE, entryRowName, filterEntries, listPage, pageOf, type TransactionEntry } from "@/lib/transactions/transaction-rows";
 
 // The window opens on a click or from the address, so its code (the history, Delete) waits for one (the performance skill).
 const TransactionDialog = dynamic(() => import("@/components/transactions/transaction-dialog").then((loaded) => loaded.TransactionDialog), { ssr: false });
+// With the first tick, and with *Deleted* chosen (docs/parity/editing.md, part 4).
+const TickedDelete = dynamic(() => import("@/components/transactions/ticked-delete").then((loaded) => loaded.TickedDelete), { ssr: false });
+const DeletedEntries = dynamic(() => import("@/components/transactions/deleted-entries").then((loaded) => loaded.DeletedEntries), { ssr: false });
 
 const PATH = "/app/transactions";
-/** *All transactions* ▾: every one, or those the bank changed or withdrew since they were posted (docs/parity/editing.md, part 1b). */
-type ShowChoice = "all" | "changed";
+/** *All transactions* ▾: every one, those the bank changed or withdrew since they were posted, or the deleted ones (docs/parity/editing.md, parts 1b and 4). */
+type ShowChoice = "all" | "changed" | "deleted";
 const SHOW_OPTIONS: readonly { value: ShowChoice; label: string }[] = [
   { value: "all", label: "All transactions" },
-  { value: "changed", label: "Changed by bank" }
+  { value: "changed", label: "Changed by bank" },
+  { value: "deleted", label: "Deleted" }
 ];
 const SHOW_CHOICES: readonly ShowChoice[] = SHOW_OPTIONS.map((option) => option.value);
-const ACCOUNT_LINES = 3;
-const SKELETON_ROWS = 8;
-const HEADER_CELL = "relative h-12 overflow-hidden text-ellipsis whitespace-nowrap px-[10px] py-0 text-left text-[15px] font-semibold";
-const CELL = "px-[10px] py-2 align-top text-sm leading-[21px]";
 
 // Each load is asked with `null` while the other is the one in use, and then asks nothing.
 const loadRange: LedgerLoad<{ entries: TransactionEntry[]; names: AccountNames } | null> = async (send, asked) => {
@@ -56,73 +52,6 @@ const loadPage: LedgerLoad<JournalListPage | null> = async (send, asked) => {
   const page = JSON.parse(asked) as ListPageAsked | null;
   return page === null ? null : loadListPage(send, page, ROWS_PER_PAGE);
 };
-
-function EntryRow({ entry, names, onOpen }: { entry: TransactionEntry; names: AccountNames; onOpen: () => void }) {
-  const accounts = entry.postings.map((posting) => accountTitle(posting.account, names));
-  const date = formatShortDate(entry.date);
-  const reference = entryReference(entry.metadata);
-  return (
-    <tr onClick={onOpen} className="cursor-pointer border-t border-[var(--color-table-divider)] hover:bg-[var(--color-table-row-hover)]">
-      <td className={`${CELL} whitespace-nowrap`}>
-        <button
-          type="button"
-          onClick={(event) => {
-            event.stopPropagation();
-            onOpen();
-          }}
-          aria-label={`${date}: open this transaction`}
-          className="text-[var(--color-link-text)] hover:underline"
-        >
-          {date}
-        </button>
-      </td>
-      <td className={`${CELL} truncate text-[var(--color-text-global)]`} title={reference || undefined}>
-        {reference}
-      </td>
-      <td className={`${CELL} text-[var(--color-text-global)]`}>{entry.payee}</td>
-      <td className={`${CELL} text-[var(--color-text-primary)]`}>
-        {entry.narration}
-        {needsReview(entry) ? (
-          <Badge variant="warning" size="sm" className="ml-2">
-            Needs review
-          </Badge>
-        ) : null}
-      </td>
-      <td className={`${CELL} text-[var(--color-text-primary)]`}>
-        {accounts.slice(0, ACCOUNT_LINES).map((account, index) => (
-          <span key={index} className="block truncate" title={account}>
-            {account}
-          </span>
-        ))}
-        {accounts.length > ACCOUNT_LINES ? <span className="block text-[var(--color-icon-secondary)]">{`+${accounts.length - ACCOUNT_LINES} more`}</span> : null}
-      </td>
-      <td className={`${CELL} text-right tabular-nums text-[var(--color-text-global)]`}>
-        {entryAmount(entry).map((amount) => (
-          <span key={amount.currency} className="block whitespace-nowrap">
-            {formatAmount(amount)}
-          </span>
-        ))}
-      </td>
-    </tr>
-  );
-}
-
-function Pager({ label, pageIndex, pageCount, onPage }: { label: string; pageIndex: number; pageCount: number; onPage: (index: number) => void }) {
-  const step = (text: string, target: number, enabled: boolean) => (
-    <button type="button" disabled={!enabled} onClick={() => onPage(target)} className="text-[var(--color-link-text)] hover:underline disabled:cursor-default disabled:text-[var(--color-text-disabled)] disabled:no-underline">
-      {text}
-    </button>
-  );
-  return (
-    <nav aria-label="Pages" className="mt-4 flex items-center justify-center gap-6 text-[15px]">
-      {step("First", 0, pageIndex > 0)}
-      {step("Previous", pageIndex - 1, pageIndex > 0)}
-      <span className="font-medium text-[var(--color-text-global)]">{label}</span>
-      {step("Next", pageIndex + 1, pageIndex < pageCount - 1)}
-      {step("Last", pageCount - 1, pageIndex < pageCount - 1)}
-    </nav>
-  );
-}
 
 export function TransactionsScreen() {
   // useSearchParams needs a boundary in a static export.
@@ -156,17 +85,23 @@ function TransactionsContent() {
   const range: JournalRange = { from: filter.range.from ?? EARLIEST_DATE, to: filter.range.to ?? LATEST_DATE, bankChanged: show === "changed" };
   const text = address.get("search") ?? "";
   const pageIndex = readPageIndex(address);
-  const filtering = text.trim() !== "";
+  const deleted = show === "deleted";
+  const filtering = !deleted && text.trim() !== "";
   const showParameter = choiceParameter("show", show, "all");
   const query = joinParameters(datesQuery, showParameter, textParameter("search", text), pageParameter(pageIndex));
   // Changed dates, choice or search go back to the first page.
   const showChoice = (next: ShowChoice) => replaceReportQuery(PATH, joinParameters(datesQuery, choiceParameter("show", next, "all"), textParameter("search", text)));
   const showSearch = (next: string) => replaceReportQuery(PATH, joinParameters(datesQuery, showParameter, textParameter("search", next)));
   const showPage = (next: number) => replaceReportQuery(PATH, joinParameters(datesQuery, showParameter, textParameter("search", text), pageParameter(next)));
-  // Each heading's right edge resizes its column; Description takes what's left.
-  const columns = useColumnResize("transactions", 6, 3);
+  // Checkboxes for a key that may delete; another page, or other filters, starts with none ticked.
+  const canDelete = allows("deleteTransactions");
+  const { ticked, used, tick, clear } = useTickedRows(query);
+  // Each heading's right edge resizes its column; Description takes what's left. Without checkboxes the columns count from Date.
+  const first = canDelete ? 1 : 0;
+  const columnCount = first + 6;
+  const columns = useColumnResize(canDelete ? "transactions" : "transactions-read", columnCount, first + 3);
   // Without a filter, gl-node's page; while one loads, the page shown stays (dimmed). With one, the whole range.
-  const pageLoad = useLedgerLoad(loadPage, JSON.stringify(filtering ? null : { range, offset: pageIndex * ROWS_PER_PAGE }), { keepPrevious: true });
+  const pageLoad = useLedgerLoad(loadPage, JSON.stringify(filtering || deleted ? null : { range, offset: pageIndex * ROWS_PER_PAGE }), { keepPrevious: true });
   const rangeLoad = useLedgerLoad(loadRange, JSON.stringify(filtering ? range : null));
   const loaded = filtering ? rangeLoad : pageLoad;
 
@@ -188,7 +123,12 @@ function TransactionsContent() {
   useEffect(() => {
     if (lastShown !== null) showPage(lastShown);
   });
+  const shownTxids = shown.map((entry) => entry.txid);
+  const tickedEntries = shown.filter((entry) => ticked.has(entry.txid));
+  const openRow = (txid: string) => replaceReportQuery(PATH, joinParameters(query, `txid=${encodeURIComponent(txid)}`));
   const openEntry = openTxid === null ? null : (shown.find((entry) => entry.txid === openTxid) ?? null);
+  const entryWindow = (shownNames: AccountNames) =>
+    openTxid === null ? null : <TransactionDialog txid={openTxid} entry={openEntry} names={shownNames} nodeUrl={active?.nodeUrl ?? ""} onClose={() => replaceReportQuery(PATH, query)} />;
 
   return (
     <>
@@ -212,89 +152,93 @@ function TransactionsContent() {
       />
 
       <div className="mb-4 flex flex-wrap items-end gap-5">
-        <PeriodFilters filter={filter} choices={TRANSACTION_PERIOD_CHOICES} label="Dates" onChange={(next) => replaceReportQuery(PATH, joinParameters(periodQuery(next, TRANSACTION_PERIOD_CHOICES), showParameter, textParameter("search", text)))} />
+        {/* gl-node filters the deleted ones by neither dates nor text: greyed, and as they were when the list comes back. */}
+        <fieldset disabled={deleted} className="contents">
+          <PeriodFilters filter={filter} choices={TRANSACTION_PERIOD_CHOICES} label="Dates" onChange={(next) => replaceReportQuery(PATH, joinParameters(periodQuery(next, TRANSACTION_PERIOD_CHOICES), showParameter, textParameter("search", text)))} />
+        </fieldset>
         <FilterSelect label="Show" value={show} options={SHOW_OPTIONS} onChange={showChoice} />
         <div className="relative w-[390px] max-w-full">
-          <InputField aria-label="Filter by number, payee, description or account" placeholder="Filter by number, payee, description or account" value={text} onChange={(event) => showSearch(event.target.value)} size="sm" className="pl-9" />
+          <InputField aria-label="Filter by number, payee, description or account" placeholder="Filter by number, payee, description or account" value={text} disabled={deleted} onChange={(event) => showSearch(event.target.value)} size="sm" className="pl-9" />
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-icon-secondary)]" aria-hidden="true" />
         </div>
       </div>
 
-      <div className={`overflow-x-auto transition-opacity motion-reduce:transition-none ${loaded.loading && loaded.data !== null ? "opacity-60" : ""}`} aria-busy={loaded.loading}>
-        <table style={columns.tableStyle} className={`${COLUMN_LINES} w-full min-w-[900px] table-fixed border-collapse`}>
-          <colgroup>
-            <col style={columns.columnStyle(0, { width: "10%" })} />
-            <col style={columns.columnStyle(1, { width: "7%" })} />
-            <col style={columns.columnStyle(2, { width: "17%" })} />
-            <col style={columns.columnStyle(3, { width: "25%" })} />
-            <col style={columns.columnStyle(4, { width: "28%" })} />
-            <col style={columns.columnStyle(5, { width: "13%" })} />
-          </colgroup>
-          <thead className="text-[var(--color-text-global)]">
-            <tr className="border-b border-[var(--color-table-divider-strong)]">
-              <th className={HEADER_CELL}>
-                Date
-                {columns.handle(0, "Date")}
-              </th>
-              <th className={HEADER_CELL}>
-                No.
-                {columns.handle(1, "No.")}
-              </th>
-              <th className={HEADER_CELL}>
-                Payee
-                {columns.handle(2, "Payee")}
-              </th>
-              <th className={HEADER_CELL}>
-                Description
-                {columns.handle(3, "Description")}
-              </th>
-              <th className={HEADER_CELL}>
-                Accounts
-                {columns.handle(4, "Accounts")}
-              </th>
-              <th className={`${HEADER_CELL} text-right`}>
-                Amount
-                {columns.handle(5, "Amount")}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {loaded.error !== null ? (
-              <tr>
-                <td colSpan={6} className="px-3 py-6 text-center">
-                  <span role="alert" className="flex flex-col items-center gap-3 text-sm text-[var(--color-negative)]">
-                    {connectionErrorMessage(loaded.error, active?.nodeUrl ?? "")}
-                    <RetryButton error={loaded.error} onRetry={loaded.retry} />
-                  </span>
-                </td>
-              </tr>
-            ) : !listed ? (
-              Array.from({ length: SKELETON_ROWS }, (unused, index) => (
-                <tr key={index} className="border-t border-[var(--color-table-divider)]" role={index === 0 ? "status" : undefined} aria-label={index === 0 ? "Loading the transactions" : undefined}>
-                  {Array.from({ length: 6 }, (unusedCell, cell) => (
-                    <td key={cell} className={CELL}>
-                      <Skeleton className="h-3.5 w-3/4 rounded" />
-                    </td>
-                  ))}
+      {deleted ? (
+        <DeletedEntries pageIndex={pageIndex} onPage={showPage} onOpen={openRow} entryWindow={entryWindow} />
+      ) : (
+        <>
+          <div className={`overflow-x-auto transition-opacity motion-reduce:transition-none ${loaded.loading && loaded.data !== null ? "opacity-60" : ""}`} aria-busy={loaded.loading}>
+            <table style={columns.tableStyle} className={`${COLUMN_LINES} w-full min-w-[900px] table-fixed border-collapse`}>
+              <colgroup>
+                {canDelete ? <col style={columns.columnStyle(0, { width: "40px" })} /> : null}
+                <col style={columns.columnStyle(first, { width: "10%" })} />
+                <col style={columns.columnStyle(first + 1, { width: "7%" })} />
+                <col style={columns.columnStyle(first + 2, { width: "17%" })} />
+                <col style={columns.columnStyle(first + 3)} />
+                <col style={columns.columnStyle(first + 4, { width: "28%" })} />
+                <col style={columns.columnStyle(first + 5, { width: "13%" })} />
+              </colgroup>
+              <thead className="text-[var(--color-text-global)]">
+                <tr className="border-b border-[var(--color-table-divider-strong)]">
+                  {canDelete ? (
+                    <th className="h-12 px-3 text-left">
+                      <Checkbox
+                        aria-label="Select all on this page"
+                        checked={tickedEntries.length > 0 && tickedEntries.length === shown.length}
+                        indeterminate={tickedEntries.length > 0 && tickedEntries.length < shown.length}
+                        onChange={(event) => tick(shownTxids, event.target.checked)}
+                      />
+                    </th>
+                  ) : null}
+                  <th className={HEADER_CELL}>
+                    Date
+                    {columns.handle(first, "Date")}
+                  </th>
+                  <th className={HEADER_CELL}>
+                    No.
+                    {columns.handle(first + 1, "No.")}
+                  </th>
+                  <th className={HEADER_CELL}>
+                    Payee
+                    {columns.handle(first + 2, "Payee")}
+                  </th>
+                  <th className={HEADER_CELL}>
+                    Description
+                    {columns.handle(first + 3, "Description")}
+                  </th>
+                  <th className={HEADER_CELL}>
+                    Accounts
+                    {columns.handle(first + 4, "Accounts")}
+                  </th>
+                  <th className={`${HEADER_CELL} text-right`}>
+                    Amount
+                    {columns.handle(first + 5, "Amount")}
+                  </th>
                 </tr>
-              ))
-            ) : shown.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="px-3 py-6 text-center text-sm text-[var(--color-text-primary)]">
-                  {show === "changed" ? NO_BANK_CHANGES : "No transactions in this period."}
-                </td>
-              </tr>
-            ) : (
-              shown.map((entry) => <EntryRow key={entry.txid} entry={entry} names={names} onOpen={() => replaceReportQuery(PATH, joinParameters(query, `txid=${encodeURIComponent(entry.txid)}`))} />)
-            )}
-          </tbody>
-        </table>
-      </div>
-      {listed && shown.length > 0 ? <Pager label={page.label} pageIndex={page.pageIndex} pageCount={page.pageCount} onPage={showPage} /> : null}
+              </thead>
+              <tbody>
+                <ListBody loaded={loaded} columnCount={columnCount} loadingLabel="Loading the transactions" empty={shown.length > 0 ? null : show === "changed" ? NO_BANK_CHANGES : "No transactions in this period."}>
+                  {shown.map((entry) => (
+                    <tr key={entry.txid} onClick={() => openRow(entry.txid)} className={ROW}>
+                      {canDelete ? (
+                        // A click beside the checkbox doesn't open the row.
+                        <td className="px-3 py-2 align-top" onClick={(event) => event.stopPropagation()}>
+                          <Checkbox aria-label={`Select ${entryRowName(entry)}`} checked={ticked.has(entry.txid)} onChange={(event) => tick([entry.txid], event.target.checked)} />
+                        </td>
+                      ) : null}
+                      <EntryCells entry={entry} names={names} onOpen={() => openRow(entry.txid)} />
+                    </tr>
+                  ))}
+                </ListBody>
+              </tbody>
+            </table>
+          </div>
+          {listed && shown.length > 0 ? <Pager label={page.label} pageIndex={page.pageIndex} pageCount={page.pageCount} onPage={showPage} /> : null}
 
-      {openTxid !== null ? (
-        <TransactionDialog txid={openTxid} entry={openEntry} names={names} nodeUrl={active?.nodeUrl ?? ""} onClose={() => replaceReportQuery(PATH, query)} />
-      ) : null}
+          {used ? <TickedDelete entries={tickedEntries.map((entry) => ({ txid: entry.txid, date: entry.date, label: entryRowName(entry) }))} names={names} onUntick={(txids) => tick(txids, false)} onClear={clear} /> : null}
+          {entryWindow(names)}
+        </>
+      )}
     </>
   );
 }

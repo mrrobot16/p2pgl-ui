@@ -52,9 +52,14 @@ function byWhom(name: string | null): string {
 /** Who made a change when gl-node names nobody: its `by` is null only for the node's operator key. */
 export const OPERATOR = "Operator";
 
+/** Who made a change: their name, or *Operator*. */
+export function changedBy(change: Pick<EntryChange, "by" | "byName">): string {
+  return change.byName ?? change.by ?? OPERATOR;
+}
+
 /** A change as the history and the deleted window write it: `Deleted by Ben, 12/09/2026, 9:15 AM`, `Edited by Operator, …`. */
 export function changeText(change: EntryChange): string {
-  return `${ACTIONS[change.kind]}${byWhom(change.byName ?? change.by ?? OPERATOR)}, ${changeTime(change.at)}`;
+  return `${ACTIONS[change.kind]}${byWhom(changedBy(change))}, ${changeTime(change.at)}`;
 }
 
 /** Said under a change that lost to another server's (gl-node's `applied: false`). */

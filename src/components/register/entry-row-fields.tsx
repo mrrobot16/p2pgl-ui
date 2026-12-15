@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useState, type ReactNode, type Ref } from "react";
 
+import { useRegisterColumns } from "@/components/register/register-columns";
 import { AmountField, SplitLinesTable } from "@/components/transactions/split-lines-table";
 import { Button } from "@/components/ui/button";
 import { InputField } from "@/components/ui/input-field";
@@ -147,6 +148,7 @@ export function EntryRowFields({ fields, accounts, accountsReady, onAccountsChan
   const { toast } = useToast();
   const { active } = useCompanies();
   const allows = useAllows();
+  const { columnCount, canDelete } = useRegisterColumns();
   const [adding, setAdding] = useState<{ name: string; choose: (account: string) => void } | null>(null);
   const { form, options, currencies, total, difference } = fields;
   const splitLines = form.lines;
@@ -161,6 +163,7 @@ export function EntryRowFields({ fields, accounts, accountsReady, onAccountsChan
   return (
     <>
       <tr className="border-t-[3px] border-[var(--color-form-row-border)] bg-[var(--color-form-row-background)]">
+        {canDelete ? <td /> : null}
         <td className={FIELD_CELL}>
           <InputField ref={dateReference} type="date" aria-label="Date" value={form.date} disabled={locks.date} onChange={(event) => fields.setDate(event.target.value)} className="!px-1.5" />
           {currencies.length > 1 ? (
@@ -210,7 +213,7 @@ export function EntryRowFields({ fields, accounts, accountsReady, onAccountsChan
         <td />
       </tr>
       <tr className="border-b border-[var(--color-form-row-border)] bg-[var(--color-form-row-background)]">
-        <td colSpan={7} className="px-3.5 pb-3.5 pt-1">
+        <td colSpan={columnCount} className="px-3.5 pb-3.5 pt-1">
           {splitLines !== null ? (
             <div className="mb-3 rounded border border-[var(--color-divider-tertiary)] bg-[var(--color-container-background-primary)] p-3">
               <SplitLinesTable lines={splitLines} onLines={(change) => fields.setLines((current) => (current === null ? null : change(current)))} total={total} options={options} onAddAccount={addAccount} />

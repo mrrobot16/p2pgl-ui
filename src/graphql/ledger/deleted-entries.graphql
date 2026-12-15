@@ -1,0 +1,41 @@
+# The Transactions list's *Deleted* (docs/parity/editing.md, part 4): a page
+# of the deleted entries, the latest deleted first, each as it was when it
+# was deleted, with who deleted it and when (gl-node 0.10.0), and the
+# accounts' names as typed. Loaded when *Deleted* is chosen.
+query DeletedEntriesPage($limit: Int!, $offset: Int!) {
+  deletedEntries(limit: $limit, offset: $offset) {
+    total
+    entries {
+      transaction {
+        txid
+        date
+        flag
+        payee
+        narration
+        metadata {
+          key
+          value
+        }
+        postings {
+          account
+          amount {
+            number
+            currency
+          }
+        }
+      }
+      change {
+        by
+        byName
+        at
+      }
+    }
+  }
+  accounts {
+    name
+    metadata {
+      key
+      value
+    }
+  }
+}

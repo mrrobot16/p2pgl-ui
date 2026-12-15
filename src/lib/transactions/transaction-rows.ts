@@ -3,9 +3,13 @@ import Big from "big.js";
 import type { TransactionEntryFragment } from "@/graphql/generated/ledger/transactions";
 import { nameMatches, shownPath, type AccountNames } from "@/lib/accounts/account-display";
 import { addAmounts, type Amounts } from "@/lib/money/amounts";
+import { formatShortDate } from "@/lib/reports/dates";
 import { entryReference } from "@/lib/transactions/entry-metadata";
 
 export type TransactionEntry = TransactionEntryFragment;
+
+/** What a row of the list shows of an entry, one in the books or a deleted one. */
+export type ListedEntry = Pick<TransactionEntry, "txid" | "date" | "flag" | "payee" | "narration" | "metadata"> & { postings: readonly Pick<TransactionEntry["postings"][number], "account" | "amount">[] };
 
 const COUNT = new Intl.NumberFormat("en-US");
 
@@ -31,8 +35,13 @@ export function otherAccountCell(otherAccounts: readonly string[], names: Accoun
   return otherAccounts.length === 1 ? accountTitle(otherAccounts[0], names) : "-Split-";
 }
 
+/** An entry's row as its checkbox and a refusal name it: `01/02/2026 Shop`. */
+export function entryRowName(entry: Pick<TransactionEntry, "date" | "payee" | "narration">): string {
+  return `${formatShortDate(entry.date)} ${entry.payee ?? entry.narration ?? ""}`.trim();
+}
+
 /** Whether gl-node marks the entry as needing review (flag `!`). */
-export function needsReview(entry: TransactionEntry): boolean {
+export function needsReview(entry: ListedEntry): boolean {
   return entry.flag === "!";
 }
 
@@ -41,7 +50,7 @@ export function needsReview(entry: TransactionEntry): boolean {
  * above zero) added up, per currency. One entry's postings, from one
  * answer; a balanced entry's credits come to the same.
  */
-export function entryAmount(entry: TransactionEntry): Amounts {
+export function entryAmount(entry: ListedEntry): Amounts {
   return addAmounts(entry.postings.filter((posting) => new Big(posting.amount.number).gt(0)).map((posting) => ({ number: posting.amount.number, currency: posting.amount.currency })));
 }
 

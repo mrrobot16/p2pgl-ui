@@ -4,6 +4,7 @@ import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type 
 
 import { EntryRowFields, useEntryRowFields, type EntryRowHandle, type ScreenRows } from "@/components/register/entry-row-fields";
 import { EntryRowWaiting } from "@/components/register/entry-row-waiting";
+import { useRegisterColumns } from "@/components/register/register-columns";
 import { useEntrySave } from "@/components/register/use-entry-save";
 import { useDeleteQuestion } from "@/components/transactions/delete-entry-button";
 import { Button } from "@/components/ui/button";
@@ -180,9 +181,10 @@ function EditRowForm({ entry, shown, accounts, accountsReady, accountsError, onA
 
 /** The row while it can't open: what happened, and *Cancel*. */
 function RowMessage({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+  const { columnCount } = useRegisterColumns();
   return (
     <tr className="border-y-[3px] border-[var(--color-form-row-border)] bg-[var(--color-form-row-background)]">
-      <td colSpan={7} className="px-3.5 py-3">
+      <td colSpan={columnCount} className="px-3.5 py-3">
         <div className="flex items-center justify-between gap-6 text-sm">
           {children}
           <Button variant="secondary" onClick={onClose}>

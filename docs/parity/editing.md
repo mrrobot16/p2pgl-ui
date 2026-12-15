@@ -40,12 +40,13 @@ Marks: `[ ]` to build, `[x]` built and checked, **left out:** not shown,
 
 ## Who may
 
-- [ ] *Edit* shows for a key `me` allows `editTransaction`, *Delete* and
+- [x] *Edit* shows for a key `me` allows `editTransaction`, *Delete* and
       *Undo* for `deleteTransactions`: write and admin keys. A read key
       sees the history and the deleted list, and changes nothing. *Built
       for Delete and the history (part 1, 2026-12-13), Edit (part 2,
-      2026-12-14) and the register's row (part 3, 2026-12-14): a read
-      key's click opens the window*
+      2026-12-14), the register's row (part 3, 2026-12-14): a read
+      key's click opens the window; and Undo, the checkboxes and the
+      deleted list (part 4, 2026-12-15): a read key has no checkboxes*
 
 ## Part 1: the transaction's window
 
@@ -240,20 +241,32 @@ entry (`bankChange`), and following the bank means deleting it.
 
 ## Part 4: Undo, several at once, the deleted list
 
-- [ ] Bank Transactions' *Posted* tab: *Undo* on each row, and checkboxes
+- [x] Bank Transactions' *Posted* tab: *Undo* on each row, and checkboxes
       with one *Undo* for those ticked. No question. *Transaction moved
       back to Pending* / *12 transactions moved back to Pending*. Where it
-      can't go back, the words above
-- [ ] The register and the Transactions list: checkboxes, and *Delete* once
+      can't go back, the words above. *Built 2026-12-15*, in QuickBooks'
+      places (the checkbox first, *Action* last). One the bank withdrew is
+      deleted all the same, and the toast says it isn't in Pending
+- [x] The register and the Transactions list: checkboxes, and *Delete* once
       some are ticked, up to 100. *Delete 12 transactions?* / *They leave
       your books and reports. Their history is kept.* With any from the
       bank, the choice above, for all of those. Toast *12 transactions
       deleted*; with some refused, *10 deleted, 2 not deleted*, then each
-      one and why
-- [ ] The Transactions list: *All transactions* ▾ *Deleted*, the latest
+      one and why. *Built 2026-12-15:* the ticks are the page's shown (100
+      rows), so another page, date, search or choice starts with none;
+      *Delete* is in the bar at the bottom, as in Bank Transactions. Some
+      refused open a window, which stays until it's closed, with each one's
+      date and payee and why; those stay ticked. One ticked is asked and
+      answered as in its window. An entry with several lines in a register
+      is ticked, and deleted, once; the one open to edit isn't among those
+      ticked. Which are from the bank is asked when *Delete* is clicked
+      (`journalPage`'s `linkPrefix`), since a register's row doesn't say
+- [x] The Transactions list: *All transactions* ▾ *Deleted*, the latest
       deleted first, with *Deleted by* and *Deleted on*. A row opens its
       window. *Dates* and the search are greyed (gl-node filters neither).
-      *No deleted transactions.* The choice comes back as it was left
+      *No deleted transactions.* The choice comes back as it was left.
+      *Built 2026-12-15:* *Deleted by* says *Operator* for the node's
+      operator key, as the history does
 
 ## Left out
 
@@ -262,15 +275,15 @@ entry (`bankChange`), and following the bank means deleting it.
 
 ## Proof, for each part
 
-- [ ] bun test: a transaction to the form and back with nothing lost
+- [x] bun test: a transaction to the form and back with nothing lost
       (flag, tags, links, keys, costs, currencies), what fits the register
       row, the history's lines, each refusal's words
-- [ ] Playwright on a real 0.10.0 node: an edit and a delete from each
+- [x] Playwright on a real 0.10.0 node: an edit and a delete from each
       place, with the registers' and reports' figures after; two people on
       one transaction; a balance check; an old link; a read-only key; some
       of a batch refused
-- [ ] Plaid's sandbox: edit, delete both ways, *Undo*, and posting again
-- [ ] Screenshots in light and dark; one request a screen; within 250 KB
+- [x] Plaid's sandbox: edit, delete both ways, *Undo*, and posting again
+- [x] Screenshots in light and dark; one request a screen; within 250 KB
 
 Part 1 (2026-12-13): `src/lib/transactions/entry-history.test.ts` and
 `delete-entry.test.ts` (the history's lines, the toasts, each refusal's
@@ -334,3 +347,20 @@ two rows, to add and to edit, load as one chunk with the first click;
 every page, so the screen hands the row its router. The register went
 from 249.3 to 248.6 KB; every other page grew 0.2 KB (the shared chunk's
 modules in another order).
+
+Part 4 (2026-12-15): `src/lib/transactions/delete-several.test.ts` (the
+question, the toasts and the refusals' words for *Delete* and *Undo*, 100
+a call and a call that fails part-way, which ticked ones are from the
+bank); `tests/e2e/app/delete-several.spec.ts` on gl-node 0.10.0 (two
+deleted from the Transactions list; a search starting with none ticked;
+the deleted list for a read key, in one request, its order, *Operator*,
+the greyed filters and the list back as it was; a company with none; one
+deleted with two refused, changed and deleted by someone else meanwhile;
+in the register, an entry with two lines, one open to edit and the balance
+after; and in Plaid's sandbox, *Undo* on a row, for two and for one the
+bank withdrew, deleting some from the bank with *Exclude it*, and with
+their account no longer mapped). The budgets have *the deleted
+transactions*. The bar, the question and the deleted list load when
+they're first needed, as does the register's *Changed by bank* badge: the
+register went from 248.6 to 249.7 KB, Bank transactions from 249.1 to
+249.2 KB, the Transactions list stayed at 246.1 KB.

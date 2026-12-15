@@ -2,51 +2,16 @@
 
 import { useState } from "react";
 
+import { BankDeleteQuestion } from "@/components/transactions/bank-delete-question";
 import { Button } from "@/components/ui/button";
 import { requestConfirmation } from "@/components/ui/confirm-dialog";
-import { Modal } from "@/components/ui/modal";
-import { RadioGroup } from "@/components/ui/radio-group";
 import { useToast } from "@/components/ui/toast/toast-context";
 import type { AccountNames } from "@/lib/accounts/account-display";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { rereadEverything } from "@/lib/gl-node/rereads";
 import { sendLedgerRequests } from "@/lib/gl-node/use-ledger-query";
-import { BANK_NOT_CONNECTED, DELETE_QUESTION, deletedMessage, deleteEntry, deleteRefusal, type DeleteRefusal } from "@/lib/transactions/delete-entry";
-
-type BankChoice = "pending" | "exclude";
-
-const BANK_CHOICES = [
-  { value: "pending", label: "Back to Pending" },
-  { value: "exclude", label: "Exclude it" }
-];
-
-/**
- * The question for an entry from the bank (docs/parity/editing.md,
- * *Deleting one from the bank*): where its bank transaction goes, *Back to
- * Pending* chosen at first; only *Exclude it* once its bank is known not
- * to be connected.
- */
-function BankDeleteQuestion({ bankNotConnected, onAnswer }: { bankNotConnected: boolean; onAnswer: (choice: BankChoice | null) => void }) {
-  const [choice, setChoice] = useState<BankChoice>(bankNotConnected ? "exclude" : "pending");
-  return (
-    <Modal open onClose={() => onAnswer(null)} title={DELETE_QUESTION.title} size="sm" onTop>
-      <p className="mb-4 text-sm text-[var(--color-text-primary)]">{DELETE_QUESTION.message}</p>
-      <div className="mb-6">
-        <RadioGroup label="In Bank Transactions:" value={choice} onChange={(value) => setChoice(value as BankChoice)} options={bankNotConnected ? BANK_CHOICES.filter((each) => each.value === "exclude") : BANK_CHOICES} />
-        {bankNotConnected ? <p className="mt-2 text-xs text-[var(--color-icon-secondary)]">{BANK_NOT_CONNECTED}</p> : null}
-      </div>
-      <div className="flex justify-end gap-3">
-        <Button variant="secondary" onClick={() => onAnswer(null)}>
-          Cancel
-        </Button>
-        <Button variant="secondary" onClick={() => onAnswer(choice)}>
-          Delete
-        </Button>
-      </div>
-    </Modal>
-  );
-}
+import { DELETE_QUESTION, deletedMessage, deleteEntry, deleteRefusal, type DeleteRefusal } from "@/lib/transactions/delete-entry";
 
 type EntryDeleteOptions = {
   txid: string;
@@ -113,6 +78,7 @@ export function useDeleteQuestion({ fromBank, ...options }: DeleteQuestionOption
   const [asking, setAsking] = useState(false);
   const question = asking ? (
     <BankDeleteQuestion
+      question={DELETE_QUESTION}
       bankNotConnected={bankNotConnected}
       onAnswer={(choice) => {
         setAsking(false);

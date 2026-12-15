@@ -2,13 +2,15 @@
 
 import { useState } from "react";
 
-import { BAR_BUTTON, Pager, SelectionBar, withSelection } from "@/components/banking/bank-inbox-parts";
+import { BankSelectionBar, Pager } from "@/components/banking/bank-inbox-parts";
 import { rowName } from "@/components/banking/pending-table";
 import { useRestoreAction } from "@/components/banking/use-restore-action";
 import { Checkbox } from "@/components/ui/checkbox";
 import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RetryButton } from "@/components/ui/retry-button";
+import { BAR_BUTTON } from "@/components/ui/selection-bar";
+import { withSelection } from "@/hooks/use-ticked-rows";
 import type { BankCard } from "@/lib/banking/banks";
 import { bankPage, excludedRows, matching, type ExcludedRow, type InboxEntry } from "@/lib/banking/inbox";
 import { loadExcluded, type ExcludedEntry } from "@/lib/banking/inbox-pages";
@@ -193,11 +195,11 @@ export function ExcludedTab({ card, search, page, onPage, canUndo, onChanged }: 
           onSelect={(transactionIds, checked) => setSelected((current) => withSelection(current, transactionIds, checked))}
         />
       </div>
-      <SelectionBar entries={selectedEntries} onClear={() => setSelected(new Set())}>
+      <BankSelectionBar entries={selectedEntries} onClear={() => setSelected(new Set())}>
         <button type="button" disabled={busy} onClick={() => void undo(selectedEntries.map((entry) => entry.transactionId))} className={BAR_BUTTON}>
           Undo
         </button>
-      </SelectionBar>
+      </BankSelectionBar>
     </>
   );
 }

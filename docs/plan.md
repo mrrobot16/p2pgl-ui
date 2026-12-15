@@ -439,7 +439,7 @@ On gl-node 0.9.0 (`docs/api-gaps.md`, *Shipped in 0.9.0*), out on
     part 2 2026-12-14 (the Journal Entry page now loads its form after
     the page, new and edit alike: 248.0 to 238.0 KB); part 3 2026-12-14
     (the register's rows, to add and to edit, load as one chunk: 249.3 to
-    248.6 KB); part 4 is next.
+    248.6 KB); part 4 2026-12-15 (the register at 249.7 KB).
 31. **Quick-add** (`docs/parity/bank-transactions.md`, *Quick-add*): the
     old app's *+ Expense* ▾ on Bank Transactions and the registers. On
     0.9.0, while step 30 waits. Built 2026-12-08.

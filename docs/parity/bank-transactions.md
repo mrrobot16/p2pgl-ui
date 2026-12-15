@@ -324,14 +324,15 @@ transaction* window, whose layout is QuickBooks'.
       Search and the date filter work over them all, the pager shows 50
 - [x] Columns: *Date*, *Bank description*, *Spent*, *Received*, *From/To*,
       *Match/Category* (the other account, *Split* when several),
-      *Transaction Posted*. The checkbox and *Action* come with *Undo*;
+      *Transaction Posted*, and for a key that may delete, the checkbox
+      first and *Action* last (with *Undo*, 2026-12-15);
       comments: **left out**; *Purpose*: **waiting**
 - [x] *Transaction Posted* link to the register: **waiting:** `register`
       and entry type metadata; shows the date until then
 - [ ] Row expands: *Description* (*<account> shows this as <b>x</b>*) and
       *Memo*: **later**: the entry's payee and narration are the row's own
-      text; *Undo* (**waiting**) is what the expanded row would carry
-- [ ] *Undo*: `docs/parity/editing.md`, part 4
+      text; *Undo* is in the row's *Action*
+- [x] *Undo*: `docs/parity/editing.md`, part 4 (2026-12-15)
 - [x] *Changed by bank* or *Removed by bank* on a row the bank changed or
       withdrew since it was posted, and only those from the header's count
       (`docs/parity/editing.md`, part 1b, built 2026-12-14)
@@ -373,9 +374,8 @@ columns).
       toast *N transactions posted*, *K still need a category.*, or
       *Nothing was posted*; a refusal in gl-node's words) and *Exclude* (one
       `ignoreBankTransactions` call; *N transactions excluded*)
-- [x] Posted: *Undo* (**waiting:** corrections), *Edit* and *New message*
-      (**left out**, disabled in the old app): no selection on Posted until
-      *Undo*
+- [x] Posted: *Undo* (2026-12-15, `docs/parity/editing.md`, part 4);
+      *Edit* and *New message* **left out**, disabled in the old app
 - [x] Excluded: the same summary; *Undo* (one `restoreBankTransactions`
       call for up to 200): *N transactions moved back to Pending* (the old
       app's); some refused: *K couldn't be moved back:* and gl-node's

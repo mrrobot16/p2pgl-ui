@@ -119,6 +119,14 @@ const SCREENS: Screen[] = [
     maximumGlNodeRequests: 1
   },
   {
+    name: "the deleted transactions",
+    path: "/app/transactions?show=deleted",
+    signedIn: true,
+    largeBooks: true,
+    ready: (page) => page.getByText("No deleted transactions."),
+    maximumGlNodeRequests: 1
+  },
+  {
     name: "the journal entry form",
     path: "/app/journal",
     signedIn: true,

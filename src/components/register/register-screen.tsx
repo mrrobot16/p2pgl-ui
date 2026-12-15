@@ -10,29 +10,29 @@ import { RememberedLink } from "@/components/layout/remembered-link";
 import type { EntryRowHandle } from "@/components/register/entry-row-fields";
 import { EntryRowWaiting } from "@/components/register/entry-row-waiting";
 import { QuickAdd } from "@/components/register/quick-add";
+import { useRegisterColumns } from "@/components/register/register-columns";
 import { RegisterPager } from "@/components/register/register-pager";
+import { BalanceLines, CELL, RowView, type RegisterRow } from "@/components/register/register-row";
 import { PeriodFilters, replaceReportQuery } from "@/components/reports/report-filters";
-import { BankChangeBadge } from "@/components/transactions/bank-change-badge";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { Select } from "@/components/ui/select";
 import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RetryButton } from "@/components/ui/retry-button";
 import { RegisterAccountsDocument, RegisterDocument, type RegisterQuery } from "@/graphql/generated/ledger/register";
+import { useTickedRows } from "@/hooks/use-ticked-rows";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { useAllows } from "@/lib/companies/use-key-holder";
 import { useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
 import { formatAmount } from "@/lib/money/format-amount";
-import { formatShortDate } from "@/lib/reports/dates";
 import { joinParameters, pageParameter, readPageIndex } from "@/lib/navigation/list-address";
 import { EARLIEST_DATE, LATEST_DATE, periodQuery, readPeriodFilter } from "@/lib/reports/report-period";
 import {
   REGISTER_PAGE_SIZE,
   REGISTER_PERIOD_CHOICES,
-  amountCell,
   amountColumns,
   isBankingAccount,
   registerAccounts,
@@ -40,22 +40,20 @@ import {
   registerTitle,
   shownBalance
 } from "@/lib/register/register";
-import { addLabel, entryTypeLabel, quickAddTypes, registerEntryTypes, shownEntryType, type RegisterEntryType } from "@/lib/register/entry-types";
-import { entryReference } from "@/lib/transactions/entry-metadata";
-import { accountTitle, otherAccountCell } from "@/lib/transactions/transaction-rows";
-import { accountNames, searchWords, type AccountNames } from "@/lib/accounts/account-display";
+import { addLabel, entryTypeLabel, quickAddTypes, registerEntryTypes, type RegisterEntryType } from "@/lib/register/entry-types";
+import { accountTitle, entryRowName } from "@/lib/transactions/transaction-rows";
+import { accountNames, searchWords } from "@/lib/accounts/account-display";
 
 // Loaded when a row is opened, and when *Add* is clicked.
 const TransactionDialog = dynamic(() => import("@/components/transactions/transaction-dialog").then((loaded) => loaded.TransactionDialog), { ssr: false });
 const RegisterEntryRow = dynamic(() => import("@/components/register/entry-rows").then((loaded) => loaded.RegisterEntryRow), { ssr: false, loading: EntryRowWaiting });
+// With the first tick (docs/parity/editing.md, part 4).
+const TickedDelete = dynamic(() => import("@/components/transactions/ticked-delete").then((loaded) => loaded.TickedDelete), { ssr: false });
 
 const PATH = "/app/register";
 const HEADER_CELL = "relative overflow-hidden text-ellipsis whitespace-nowrap px-[10px] text-left text-xs font-semibold uppercase tracking-wide text-[var(--color-text-global)]";
-const CELL = "px-[10px] py-1.5 align-top text-sm leading-[21px]";
-const COLUMN_COUNT = 7;
 
 type RegisterAccount = RegisterQuery["accounts"][number];
-type RegisterRow = RegisterQuery["registerPage"]["rows"][number];
 
 function registerHref(account: string): string {
   return `${PATH}?account=${encodeURIComponent(account)}`;
@@ -123,72 +121,11 @@ function AddTransaction({ types, onAdd, onJournal }: { types: readonly RegisterE
   );
 }
 
-function Lines({ amounts }: { amounts: readonly { number: string; currency: string }[] }) {
-  return (
-    <>
-      {amounts.map((amount) => (
-        <span key={amount.currency} className="block whitespace-nowrap">
-          {formatAmount(amount)}
-        </span>
-      ))}
-    </>
-  );
-}
-
-function RowView({ row, accountName, names, onOpen }: { row: RegisterRow; accountName: string; names: AccountNames; onOpen: () => void }) {
-  const date = formatShortDate(row.date);
-  const cell = amountCell(row.amount);
-  return (
-    <tr onClick={onOpen} className="cursor-pointer border-t border-[var(--color-table-divider)] hover:bg-[var(--color-table-row-hover)]">
-      <td className={`${CELL} whitespace-nowrap`}>
-        <button
-          type="button"
-          onClick={(event) => {
-            event.stopPropagation();
-            onOpen();
-          }}
-          aria-label={`${date}: open this transaction`}
-          className="text-[var(--color-link-text)] hover:underline"
-        >
-          {date}
-        </button>
-        {row.flag === "!" ? (
-          <Badge variant="warning" size="sm" className="ml-2">
-            Needs review
-          </Badge>
-        ) : null}
-      </td>
-      {/* Ref No. over Type, Payee over Account, as QuickBooks; the top one keeps its line when it's blank. */}
-      <td className={`${CELL} text-[var(--color-text-primary)]`}>
-        <span className="block min-h-[21px] truncate text-[var(--color-text-global)]" title={entryReference(row.entryMetadata)}>
-          {entryReference(row.entryMetadata)}
-        </span>
-        <span className="block truncate">{shownEntryType(row.entryMetadata)}</span>
-      </td>
-      <td className={`${CELL} text-[var(--color-text-primary)]`}>
-        <span className="block min-h-[21px] truncate text-[var(--color-text-global)]">{row.payee}</span>
-        <span className="block truncate" title={row.otherAccounts.map((other) => accountTitle(other, names)).join(", ")}>
-          {otherAccountCell(row.otherAccounts, names)}
-        </span>
-      </td>
-      <td className={`${CELL} text-[var(--color-text-primary)]`}>
-        {row.narration}
-        {row.bankChange ? <BankChangeBadge change={row.bankChange} className="ml-2 inline-flex align-middle" /> : null}
-      </td>
-      <td className={`${CELL} text-right tabular-nums text-[var(--color-text-global)]`}>{cell.column === 0 ? formatAmount(cell.shown) : ""}</td>
-      <td className={`${CELL} text-right tabular-nums text-[var(--color-text-global)]`}>{cell.column === 1 ? formatAmount(cell.shown) : ""}</td>
-      <td className={`${CELL} text-right tabular-nums text-[var(--color-text-global)]`}>
-        <Lines amounts={shownBalance(accountName, row.balance)} />
-        {row.exact ? null : <span className="text-xs text-[var(--color-icon-secondary)]">(rounded)</span>}
-      </td>
-    </tr>
-  );
-}
-
 function BodyMessage({ children }: { children: ReactNode }) {
+  const { columnCount } = useRegisterColumns();
   return (
     <tr>
-      <td colSpan={COLUMN_COUNT} className="px-3 py-6 text-center text-sm text-[var(--color-text-primary)]">
+      <td colSpan={columnCount} className="px-3 py-6 text-center text-sm text-[var(--color-text-primary)]">
         {children}
       </td>
     </tr>
@@ -238,8 +175,11 @@ function AccountRegister({ accountName }: { accountName: string }) {
   const entryRow = useRef<EntryRowHandle>(null);
   // `new=check` (Home's actions): that row starts once the account is known.
   const [askedEntry, setAskedEntry] = useState(parameters.get("new"));
-  // Each heading's right edge resizes its column; Memo takes what's left.
-  const columns = useColumnResize("register", 7, 3);
+  // Checkboxes for a key that may delete; another page, or other dates, starts with none ticked.
+  const { first, columnCount, canDelete } = useRegisterColumns();
+  const { ticked, used, tick, clear } = useTickedRows(query);
+  // Each heading's right edge resizes its column; Memo takes what's left. Without checkboxes the columns count from Date.
+  const columns = useColumnResize(canDelete ? "register" : "register-read", columnCount, first + 3);
   const answer = useLedgerQuery(RegisterDocument, {
     account: accountName,
     from: filter.range.from && filter.range.from !== EARLIEST_DATE ? filter.range.from : null,
@@ -288,6 +228,9 @@ function AccountRegister({ accountName }: { accountName: string }) {
   const [outLabel, inLabel] = amountColumns(shownAccount);
   const rows = answer.data?.registerPage.rows ?? [];
   const names = accountNames(answer.data?.accounts ?? []);
+  // By entry, not row: one with several lines here is ticked, and deleted, once. The one open to edit has *Delete* of its own.
+  const tickable = new Map(rows.filter((row) => row.txid !== editing?.txid).map((row) => [row.txid, { txid: row.txid, date: row.date, label: entryRowName(row) }]));
+  const tickedEntries = [...tickable.values()].filter((entry) => ticked.has(entry.txid));
   const latest = answer.data?.latest[0] ?? null;
   const dated = datesQuery !== "";
 
@@ -309,7 +252,7 @@ function AccountRegister({ accountName }: { accountName: string }) {
           <div className="text-right" aria-label="Ending Balance" role="group">
             <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-icon-secondary)]">Ending Balance</p>
             <div className="text-2xl text-[var(--color-text-global)] tabular-nums">
-              {answer.data === null ? <Skeleton className="ml-auto h-7 w-32 rounded" /> : <Lines amounts={latest ? shownBalance(accountName, latest.balance) : []} />}
+              {answer.data === null ? <Skeleton className="ml-auto h-7 w-32 rounded" /> : <BalanceLines amounts={latest ? shownBalance(accountName, latest.balance) : []} />}
               {answer.data !== null && !latest ? formatAmount({ number: "0", currency: "" }) : null}
             </div>
           </div>
@@ -331,46 +274,58 @@ function AccountRegister({ accountName }: { accountName: string }) {
       <div className={`overflow-x-auto transition-opacity motion-reduce:transition-none ${entering !== null || editing !== null ? "min-h-[30rem]" : ""} ${answer.loading && answer.data !== null ? "opacity-60" : ""}`} aria-busy={answer.loading}>
         <table style={columns.tableStyle} className={`${COLUMN_LINES} w-full min-w-[1000px] table-fixed border-collapse`}>
           <colgroup>
-            <col style={columns.columnStyle(0, { width: "13%" })} />
-            <col style={columns.columnStyle(1, { width: "14%" })} />
-            <col style={columns.columnStyle(2, { width: "19%" })} />
-            <col style={columns.columnStyle(3, { width: "18%" })} />
-            <col style={columns.columnStyle(4, { width: "11%" })} />
-            <col style={columns.columnStyle(5, { width: "11%" })} />
-            <col style={columns.columnStyle(6, { width: "14%" })} />
+            {canDelete ? <col style={columns.columnStyle(0, { width: "40px" })} /> : null}
+            <col style={columns.columnStyle(first, { width: "13%" })} />
+            <col style={columns.columnStyle(first + 1, { width: "14%" })} />
+            <col style={columns.columnStyle(first + 2, { width: "19%" })} />
+            <col style={columns.columnStyle(first + 3)} />
+            <col style={columns.columnStyle(first + 4, { width: "11%" })} />
+            <col style={columns.columnStyle(first + 5, { width: "11%" })} />
+            <col style={columns.columnStyle(first + 6, { width: "14%" })} />
           </colgroup>
           <thead>
             <tr>
+              {canDelete ? (
+                <th className="px-3 pt-2 text-left">
+                  <Checkbox
+                    aria-label="Select all on this page"
+                    checked={tickedEntries.length > 0 && tickedEntries.length === tickable.size}
+                    indeterminate={tickedEntries.length > 0 && tickedEntries.length < tickable.size}
+                    onChange={(event) => tick([...tickable.keys()], event.target.checked)}
+                  />
+                </th>
+              ) : null}
               <th className={`${HEADER_CELL} pt-2`}>
                 Date
-                {columns.handle(0, "Date")}
+                {columns.handle(first, "Date")}
               </th>
               <th className={`${HEADER_CELL} pt-2`}>
                 Ref No.
-                {columns.handle(1, "Ref No.")}
+                {columns.handle(first + 1, "Ref No.")}
               </th>
               <th className={`${HEADER_CELL} pt-2`}>
                 Payee
-                {columns.handle(2, "Payee")}
+                {columns.handle(first + 2, "Payee")}
               </th>
               <th className={`${HEADER_CELL} pt-2`}>
                 Memo
-                {columns.handle(3, "Memo")}
+                {columns.handle(first + 3, "Memo")}
               </th>
               <th className={`${HEADER_CELL} pt-2 text-right`}>
                 {outLabel}
-                {columns.handle(4, outLabel)}
+                {columns.handle(first + 4, outLabel)}
               </th>
               <th className={`${HEADER_CELL} pt-2 text-right`}>
                 {inLabel}
-                {columns.handle(5, inLabel)}
+                {columns.handle(first + 5, inLabel)}
               </th>
               <th className={`${HEADER_CELL} pt-2 text-right`}>
                 Balance
-                {columns.handle(6, "Balance")}
+                {columns.handle(first + 6, "Balance")}
               </th>
             </tr>
             <tr className="border-b border-[var(--color-table-divider-strong)]">
+              {canDelete ? <th /> : null}
               <th className={`${HEADER_CELL} pb-2`} />
               <th className={`${HEADER_CELL} pb-2 font-normal normal-case tracking-normal`}>Type</th>
               <th className={`${HEADER_CELL} pb-2 font-normal normal-case tracking-normal`}>Account</th>
@@ -389,7 +344,7 @@ function AccountRegister({ accountName }: { accountName: string }) {
             ) : answer.data === null ? (
               Array.from({ length: 8 }, (unused, index) => (
                 <tr key={index} className="border-t border-[var(--color-table-divider)]" role={index === 0 ? "status" : undefined} aria-label={index === 0 ? "Loading the register" : undefined}>
-                  {Array.from({ length: COLUMN_COUNT }, (unusedCell, cell) => (
+                  {Array.from({ length: columnCount }, (unusedCell, cell) => (
                     <td key={cell} className={CELL}>
                       <Skeleton className="h-3.5 w-3/4 rounded" />
                     </td>
@@ -417,7 +372,15 @@ function AccountRegister({ accountName }: { accountName: string }) {
                     onOpenForm={(txid) => router.push(`/app/journal?edit=${txid}`)}
                   />
                 ) : (
-                  <RowView key={row.id} row={row} accountName={accountName} names={names} onOpen={() => openRow(row)} />
+                  <RowView
+                    key={row.id}
+                    row={row}
+                    accountName={accountName}
+                    names={names}
+                    onOpen={() => openRow(row)}
+                    ticked={tickable.has(row.txid) && ticked.has(row.txid)}
+                    onTick={!canDelete ? undefined : tickable.has(row.txid) ? (checked) => tick([row.txid], checked) : null}
+                  />
                 )
               )
             )}
@@ -425,6 +388,7 @@ function AccountRegister({ accountName }: { accountName: string }) {
         </table>
       </div>
 
+      {used ? <TickedDelete entries={tickedEntries} names={names} onUntick={(txids) => tick(txids, false)} onClear={clear} /> : null}
       {openTxid !== null ? <TransactionDialog txid={openTxid} entry={null} names={names} nodeUrl={active?.nodeUrl ?? ""} onClose={() => replaceReportQuery(PATH, query)} /> : null}
     </>
   );

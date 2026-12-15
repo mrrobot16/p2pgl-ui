@@ -1,0 +1,16 @@
+# Which of the ticked entries came from the bank feed (docs/parity/editing.md,
+# part 4): asked when *Delete* is clicked, for the dates of those ticked,
+# since a register's row doesn't say. A bank entry is one with a `plaid-`
+# link, as gl-node's `bankLine` is decided; `bankChange` says whether the
+# bank withdrew it, and it can't go back to Pending.
+query BankEntriesBetween($from: Date!, $to: Date!, $limit: Int!, $offset: Int!) {
+  journalPage(from: $from, to: $to, linkPrefix: "plaid-", limit: $limit, offset: $offset) {
+    total
+    entries {
+      txid
+      bankChange {
+        kind
+      }
+    }
+  }
+}

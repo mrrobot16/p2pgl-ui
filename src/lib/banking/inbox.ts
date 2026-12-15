@@ -2,7 +2,7 @@ import Big from "big.js";
 
 import type { InboxEntryFiguresFragment } from "@/graphql/generated/ledger/banking";
 import { addAmounts, type Amount, type Amounts } from "@/lib/money/amounts";
-import { isoDateOf, type IsoDate } from "@/lib/reports/dates";
+import { formatShortDate, isoDateOf, type IsoDate } from "@/lib/reports/dates";
 import type { BankChange } from "@/lib/transactions/bank-change";
 
 export type InboxEntry = InboxEntryFiguresFragment;
@@ -71,7 +71,7 @@ export function bankPage<Row>(rows: readonly Row[], page: number): { rows: Row[]
 }
 
 /** The selection bar's words: money out and money in, each counted and added up per currency, or a plain count when it's both. */
-export function selectionSummary(entries: readonly InboxEntry[]): { label: string; total: Amounts | null } {
+export function selectionSummary(entries: readonly { amount: Amount }[]): { label: string; total: Amounts | null } {
   const out = entries.filter((entry) => new Big(entry.amount.number).lt(0));
   const plural = (count: number) => (count === 1 ? "transaction" : "transactions");
   if (out.length === entries.length) return { label: `${entries.length} money out ${plural(entries.length)}`, total: addAmounts(out.map((entry) => entry.amount)) };
@@ -98,6 +98,11 @@ export function restoreMessage(restored: number, refusals: readonly string[]): {
 
 /** A Posted row: an entry booked from the bank feed (its `plaid-` link), as seen from the selected ledger account. */
 export type PostedRow = { txid: string; date: string; texts: (string | null)[]; payee: string | null; description: string | null; amount: Amounts; other: string | null; bankChange: BankChange | null };
+
+/** A Posted row as its checkbox, its *Undo* and a refusal name it: `01/02/2026 Shop`. */
+export function postedRowName(row: Pick<PostedRow, "date" | "payee" | "description">): string {
+  return `${formatShortDate(row.date)} ${row.payee ?? row.description ?? ""}`.trim();
+}
 
 type FeedEntry = { txid: string; date: string; payee: string | null; narration: string | null; bankChange: BankChange | null; postings: { account: string; amount: Amount }[] };
 
