@@ -34,13 +34,24 @@ export class GlNodeError extends Error {
   readonly kind: GlNodeErrorKind;
   readonly status: number | null;
   readonly code: string | null;
+  /**
+   * The error's other extension values that are text or null, by name:
+   * gl-node 0.10.0's `currentTxid` beside `NOT_CURRENT`, `assertionAccount`
+   * and `assertionDate` beside `BREAKS_BALANCE_ASSERTION`.
+   */
+  readonly details: Readonly<Record<string, string | null>>;
 
-  constructor(kind: GlNodeErrorKind, message: string, options: { status?: number | null; code?: string | null; cause?: unknown } = {}) {
+  constructor(
+    kind: GlNodeErrorKind,
+    message: string,
+    options: { status?: number | null; code?: string | null; details?: Record<string, string | null>; cause?: unknown } = {}
+  ) {
     super(message, { cause: options.cause });
     this.name = "GlNodeError";
     this.kind = kind;
     this.status = options.status ?? null;
     this.code = options.code ?? null;
+    this.details = options.details ?? {};
   }
 }
 
@@ -61,7 +72,7 @@ export function nodeEndpointUrl(nodeUrl: string): string {
 
 type GraphqlErrorPayload = {
   message?: unknown;
-  extensions?: { code?: unknown } | null;
+  extensions?: Record<string, unknown> | null;
 };
 
 type GraphqlResponsePayload<Result> = {
@@ -80,6 +91,14 @@ export function isReadTimeout(error: unknown): boolean {
 function errorCode(error: GraphqlErrorPayload): string | null {
   const code = error.extensions?.code;
   return typeof code === "string" ? code : null;
+}
+
+function errorDetails(error: GraphqlErrorPayload): Record<string, string | null> {
+  const details: Record<string, string | null> = {};
+  for (const [name, value] of Object.entries(error.extensions ?? {})) {
+    if (name !== "code" && (typeof value === "string" || value === null)) details[name] = value;
+  }
+  return details;
 }
 
 function errorMessage(error: GraphqlErrorPayload): string {
@@ -150,7 +169,11 @@ export async function requestGraphql<Result, Variables>(
       throw new GlNodeError(write ? "writeTimeout" : "timeout", errorMessage(timedOut), { status: response.status, code: REQUEST_TIMEOUT });
     }
     const [firstError] = errors;
-    throw new GlNodeError("graphql", errorMessage(firstError), { status: response.status, code: errorCode(firstError) });
+    throw new GlNodeError("graphql", errorMessage(firstError), {
+      status: response.status,
+      code: errorCode(firstError),
+      details: errorDetails(firstError)
+    });
   }
 
   if (!response.ok) {

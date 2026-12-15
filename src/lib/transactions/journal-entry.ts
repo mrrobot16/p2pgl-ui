@@ -2,14 +2,29 @@ import Big from "big.js";
 
 import type { JournalEntryAccountsQuery, TransactionInput } from "@/graphql/generated/ledger/journal-entry";
 import { accountNamedBy, accountNames, shownPath, type AccountNames } from "@/lib/accounts/account-display";
-import { entryReference, journalEntryMetadata, REFERENCE_MAXIMUM_LENGTH, reversalReference } from "@/lib/transactions/entry-metadata";
+import { ENTRY_METADATA_KEYS, entryReference, journalEntryMetadata, REFERENCE_MAXIMUM_LENGTH, reversalReference } from "@/lib/transactions/entry-metadata";
 import { formatAmount } from "@/lib/money/format-amount";
 import { formatShortDate, isIsoDate, isoDateOf, type IsoDate } from "@/lib/reports/dates";
 
 export type FormAccount = JournalEntryAccountsQuery["accounts"][number];
 
-/** A line of the form as typed: the account's name and the two amounts, as text. */
-export type JournalLine = { key: string; account: string; debit: string; credit: string };
+type Amount = { number: string; currency: string };
+type Metadata = { key: string; value: string };
+
+/**
+ * What a saved entry's line carries that the form shows and sends back as
+ * it was (docs/parity/editing.md, part 2): its cost and price as gl-node
+ * showed them (`price` the whole line's when `totalPrice`), whether it is
+ * the bank's line, and its other `ui-` keys.
+ */
+export type KeptLine = { cost: Amount | null; price: Amount | null; totalPrice: boolean; bankLine: boolean; metadata: Metadata[] };
+
+/**
+ * A line of the form as typed: the account's name, the two amounts and its
+ * description, as text; its own currency where the entry has several (""
+ * is the form's *Currency*); what a saved line keeps (null on a new one).
+ */
+export type JournalLine = { key: string; account: string; debit: string; credit: string; description: string; currency: string; kept: KeptLine | null };
 
 /** Lines the form starts with, as the old app's. */
 export const STARTING_LINE_COUNT = 8;
@@ -18,7 +33,22 @@ let lineCount = 0;
 
 export function blankLine(): JournalLine {
   lineCount += 1;
-  return { key: `journal-line-${lineCount}`, account: "", debit: "", credit: "" };
+  return { key: `journal-line-${lineCount}`, account: "", debit: "", credit: "", description: "", currency: "", kept: null };
+}
+
+/** A line's amount can't change: it has a cost or a price, or it's the bank's. */
+export function amountLocked(line: JournalLine): boolean {
+  return line.kept !== null && (line.kept.cost !== null || line.kept.price !== null || line.kept.totalPrice || line.kept.bankLine);
+}
+
+/** A line's account can't change, and it can't be removed: it has a total price, or it's the bank's. */
+export function lineFixed(line: JournalLine): boolean {
+  return line.kept !== null && (line.kept.totalPrice || line.kept.bankLine);
+}
+
+/** The currency a line is in: its own, else the form's. */
+export function lineCurrency(line: JournalLine, currency: string): string {
+  return (line.currency || currency).trim();
 }
 
 export function startingLines(): JournalLine[] {
@@ -39,9 +69,26 @@ function amountOf(text: string): Big | null {
   return new Big(cleaned);
 }
 
-/** A line the person used: one with an account or an amount. */
-function isUsed(line: JournalLine): boolean {
-  return line.account !== "" || line.debit.trim() !== "" || line.credit.trim() !== "";
+/** A line the person used: one with an account, an amount or a description. */
+export function isUsed(line: JournalLine): boolean {
+  return line.account !== "" || line.debit.trim() !== "" || line.credit.trim() !== "" || line.description.trim() !== "";
+}
+
+/** Each currency's debits and credits, in the order the lines first use them; the form's currency alone when none is typed. */
+export function currencyTotals(lines: readonly JournalLine[], currency: string): { currency: string; debit: Big; credit: Big }[] {
+  const totals = new Map<string, { currency: string; debit: Big; credit: Big }>();
+  for (const line of lines) {
+    if (line.debit.trim() === "" && line.credit.trim() === "") continue;
+    const lineIn = lineCurrency(line, currency);
+    const total = totals.get(lineIn) ?? { currency: lineIn, debit: new Big(0), credit: new Big(0) };
+    totals.set(lineIn, { currency: lineIn, debit: total.debit.plus(amountOf(line.debit) ?? 0), credit: total.credit.plus(amountOf(line.credit) ?? 0) });
+  }
+  return totals.size > 0 ? [...totals.values()] : [{ currency: currency.trim(), debit: new Big(0), credit: new Big(0) }];
+}
+
+/** Whether the form can check debits against credits: one currency, and no cost or price (else gl-node weighs them). */
+function weighedInOne(lines: readonly JournalLine[], currency: string): boolean {
+  return new Set(lines.map((line) => lineCurrency(line, currency))).size <= 1 && !lines.some((line) => line.kept !== null && (line.kept.cost !== null || line.kept.price !== null));
 }
 
 /** The *Total* row: each column's typed amounts added up (the ones that are numbers). */
@@ -74,7 +121,7 @@ export function currencyChoices(accounts: readonly FormAccount[]): string[] {
 export function balancingFill(lines: readonly JournalLine[], currency: string): { lines: JournalLine[]; message: string } | null {
   const blank = (text: string) => typedNumber(text) === "";
   const missing = lines.flatMap((line, index) => (line.account !== "" && blank(line.debit) && blank(line.credit) ? [index] : []));
-  if (missing.length !== 1 || currency.trim() === "") return null;
+  if (missing.length !== 1 || currency.trim() === "" || !weighedInOne(lines.filter(isUsed), currency)) return null;
   if (lines.some((line) => amountOf(line.debit) === null || amountOf(line.credit) === null)) return null;
   const totals = columnTotals(lines);
   const difference = totals.debit.minus(totals.credit);
@@ -92,19 +139,31 @@ export function balancingFill(lines: readonly JournalLine[], currency: string): 
 
 export type EntryCheck = { ok: true; input: TransactionInput } | { ok: false; error: string };
 
+/** The form's fields, as typed. */
+export type JournalForm = { date: string; reference: string; payee: string; currency: string; memo: string; lines: readonly JournalLine[] };
+
+/** A line's keys as sent: those it keeps, and its description (`ui-memo`) when one is typed. */
+function lineMetadata(line: JournalLine): Metadata[] {
+  const description = line.description.trim();
+  return [...(line.kept?.metadata ?? []), ...(description === "" ? [] : [{ key: ENTRY_METADATA_KEYS.lineMemo, value: description }])];
+}
+
 /**
  * The entry gl-node is sent, or why it can't be (the old app's words where
  * it had them): a posting per used line, debits positive and credits
- * negative, each amount as typed, all in the form's currency; the memo is
- * the narration; the entry's type and *Journal no.* as its metadata (its
- * `ui-id` is added when it's sent).
+ * negative, each amount as typed, in its line's currency, with the cost,
+ * price and keys a saved line keeps; the payee; the memo is the narration;
+ * the entry's type and *Journal no.* as its metadata (its `ui-id` is added
+ * when it's sent). Debits must equal credits in one currency with no cost
+ * or price; otherwise gl-node weighs them.
  */
-export function checkEntry(form: { date: string; reference: string; currency: string; memo: string; lines: readonly JournalLine[] }, accounts: readonly FormAccount[]): EntryCheck {
+export function checkEntry(form: JournalForm, accounts: readonly FormAccount[]): EntryCheck {
   if (!isIsoDate(form.date)) return { ok: false, error: "Enter the journal date." };
   if (form.reference.trim().length > REFERENCE_MAXIMUM_LENGTH) return { ok: false, error: "Journal no. can be at most 1,000 characters." };
-  const currency = form.currency.trim();
-  if (currency === "") return { ok: false, error: "Choose the currency." };
+  if (form.payee.trim().length > REFERENCE_MAXIMUM_LENGTH) return { ok: false, error: "Payee can be at most 1,000 characters." };
   const used = form.lines.filter(isUsed);
+  if (used.some((line) => line.description.trim().length > REFERENCE_MAXIMUM_LENGTH)) return { ok: false, error: "A line's description can be at most 1,000 characters." };
+  if (used.some((line) => lineCurrency(line, form.currency) === "")) return { ok: false, error: "Choose the currency." };
   if (used.length < 2) return { ok: false, error: "A journal entry needs at least two lines." };
   const amounts: { line: JournalLine; debit: Big; credit: Big }[] = [];
   for (const line of used) {
@@ -119,21 +178,35 @@ export function checkEntry(form: { date: string; reference: string; currency: st
   const byName = new Map(accounts.map((account) => [account.name, account]));
   const refusing = used.find((line) => {
     const takes = byName.get(line.account)?.currencies ?? [];
-    return takes.length > 0 && !takes.includes(currency);
+    return takes.length > 0 && !takes.includes(lineCurrency(line, form.currency));
   });
-  if (refusing) return { ok: false, error: `${refusing.account} doesn't take ${currency}.` };
-  const totals = columnTotals(used);
-  if (!totals.debit.eq(totals.credit)) {
-    return { ok: false, error: `Debits and credits must be equal (difference ${formatAmount({ number: totals.debit.minus(totals.credit).abs().toFixed(), currency })}).` };
+  if (refusing) return { ok: false, error: `${refusing.account} doesn't take ${lineCurrency(refusing, form.currency)}.` };
+  if (weighedInOne(used, form.currency)) {
+    const totals = columnTotals(used);
+    if (!totals.debit.eq(totals.credit)) {
+      const currency = lineCurrency(used[0], form.currency);
+      return { ok: false, error: `Debits and credits must be equal (difference ${formatAmount({ number: totals.debit.minus(totals.credit).abs().toFixed(), currency })}).` };
+    }
   }
   const memo = form.memo.trim();
+  const payee = form.payee.trim();
   return {
     ok: true,
     input: {
       date: form.date,
+      ...(payee === "" ? {} : { payee }),
       narration: memo === "" ? null : memo,
       metadata: journalEntryMetadata(form.reference),
-      postings: amounts.map(({ line, debit }) => ({ account: line.account, amount: { number: debit.gt(0) ? typedNumber(line.debit) : `-${typedNumber(line.credit)}`, currency } }))
+      postings: amounts.map(({ line, debit }) => {
+        const metadata = lineMetadata(line);
+        return {
+          account: line.account,
+          amount: { number: debit.gt(0) ? typedNumber(line.debit) : `-${typedNumber(line.credit)}`, currency: lineCurrency(line, form.currency) },
+          ...(line.kept?.cost ? { cost: line.kept.cost } : {}),
+          ...(line.kept?.price ? { price: line.kept.price } : {}),
+          ...(metadata.length > 0 ? { metadata } : {})
+        };
+      })
     }
   };
 }
@@ -177,7 +250,7 @@ export function defaultReversalDate(date: string): IsoDate {
  */
 export function withoutZeroValueLines(lines: readonly JournalLine[]): JournalLine[] {
   const hasValue = (text: string) => !(amountOf(text) ?? new Big(1)).eq(0);
-  const kept = lines.filter((line) => hasValue(line.debit) || hasValue(line.credit));
+  const kept = lines.filter((line) => lineFixed(line) || hasValue(line.debit) || hasValue(line.credit));
   return kept.length >= 2 ? kept : [...kept, ...Array.from({ length: 2 - kept.length }, blankLine)];
 }
 
@@ -185,14 +258,14 @@ function csvCell(value: string): string {
   return `"${value.replaceAll('"', '""')}"`;
 }
 
-/** *Export CSV*: the used lines as Account (the name shown, with its path), Debits, Credits. */
+/** *Export CSV*: the used lines as Account (the name shown, with its path), Debits, Credits, Description. */
 export function linesAsCsv(lines: readonly JournalLine[], names: AccountNames): string {
-  const rows = [["Account", "Debits", "Credits"], ...lines.filter(isUsed).map((line) => [line.account === "" ? "" : shownPath(names, line.account), line.debit, line.credit])];
+  const rows = [["Account", "Debits", "Credits", "Description"], ...lines.filter(isUsed).map((line) => [line.account === "" ? "" : shownPath(names, line.account), line.debit, line.credit, line.description])];
   return rows.map((row) => row.map(csvCell).join(",")).join("\n");
 }
 
 /**
- * *Paste Excel*: rows of Account, Debits, Credits (tab or comma
+ * *Paste Excel*: rows of Account, Debits, Credits, Description (tab or comma
  * separated), accounts matched by their name in the books or the one
  * shown with its path, any case (an unknown one is left empty); a header
  * row is skipped. The form keeps eight lines at least.
@@ -206,7 +279,13 @@ export function linesFromPaste(text: string, accounts: readonly FormAccount[]): 
     .map((row) => row.split(row.includes("\t") ? "\t" : ",").map((cell) => cell.trim().replace(/^"(.*)"$/, "$1")));
   const lines = rows
     .filter(([account = ""]) => account.toLowerCase() !== "account")
-    .map(([account = "", debit = "", credit = ""]) => ({ ...blankLine(), account: accountNamedBy(names, known, account) ?? "", debit: debit.replace(/[$,]/g, ""), credit: credit.replace(/[$,]/g, "") }));
+    .map(([account = "", debit = "", credit = "", description = ""]) => ({
+      ...blankLine(),
+      account: accountNamedBy(names, known, account) ?? "",
+      debit: debit.replace(/[$,]/g, ""),
+      credit: credit.replace(/[$,]/g, ""),
+      description
+    }));
   while (lines.length < STARTING_LINE_COUNT) lines.push(blankLine());
   return lines;
 }

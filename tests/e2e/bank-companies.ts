@@ -3,6 +3,7 @@ import { join } from "node:path";
 
 import { createCompanyOnNode, type TestCompany } from "@tests/e2e/companies";
 import type { PlaidSandboxCredentials } from "@tests/e2e/gl-node-harness";
+import { writeBooks } from "@tests/e2e/seeded-books";
 import { runningGlNode, testNodeDataDirectory } from "@tests/e2e/settings";
 
 /**
@@ -43,7 +44,8 @@ export const BANK_COMPANY_NAMES = [
   "register-entry",
   "home-banks",
   "entry-delete",
-  "entry-bank-change"
+  "entry-bank-change",
+  "entry-edit"
 ] as const;
 export type BankCompanyName = (typeof BANK_COMPANY_NAMES)[number];
 export type BankTestCompany = { admin: TestCompany; writer: TestCompany; reader: TestCompany };
@@ -206,6 +208,11 @@ export async function bankSays(company: TestCompany, changes: BankSays[]): Promi
           };
   }
   await writeFile(path, JSON.stringify({ ...inbox, bankChanges: noted }), { mode: 0o600 });
+  await restartCompany(company);
+}
+
+/** Has gl-node read a company's files again (`restartLedger`), after a test changed them. */
+export async function restartCompany(company: TestCompany): Promise<void> {
   const node = runningGlNode();
   const response = await fetch(`${node.url}/node/graphql`, {
     method: "POST",
@@ -214,4 +221,10 @@ export async function bankSays(company: TestCompany, changes: BankSays[]): Promi
   });
   const body = (await response.json()) as { data?: { restartLedger: { served: boolean; reason: string | null } }; errors?: unknown };
   if (!body.data?.restartLedger.served) throw new Error(`gl-node didn't serve ${company.ledgerName} again: ${JSON.stringify(body.errors ?? body.data)}`);
+}
+
+/** Appends books to a company's `.bean` and has gl-node read them: what the API can't write, such as a total price (`@@`). */
+export async function addToBooks(company: TestCompany, books: string): Promise<void> {
+  await writeBooks(testNodeDataDirectory(), company.ledgerName, books);
+  await restartCompany(company);
 }

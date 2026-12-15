@@ -3,6 +3,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { askBank, bankCompany, connectSandboxBank, fillInbox, mapSandboxAccount, type BankTestCompany, type SandboxBank } from "@tests/e2e/bank-companies";
 import { createCompanyOnNode, grantKey, seedCompanies, test, type TestCompany } from "@tests/e2e/companies";
 import { seededCompany } from "@tests/e2e/seeded-books";
+import { runningGlNode } from "@tests/e2e/settings";
 
 // Editing part 1 on gl-node 0.10.0 (docs/parity/editing.md): the
 // transaction's window with its history and Delete. One company for the
@@ -113,6 +114,20 @@ test("an edit shows in the history; an old link opens the entry as it is now; ea
   await expect(window.getByRole("heading", { name: "History" })).toHaveCount(0);
   await window.getByRole("button", { name: "Back to the transaction" }).click();
   await expect(window.getByText("Pens and paper", { exact: true })).toBeVisible();
+});
+
+test("a change by the node's operator key is by Operator", async ({ page }) => {
+  const first = await write(books.ana, "2026-02-06", "Clips", office("3.00"));
+  const operator: TestCompany = { ...books.ana, key: runningGlNode().operatorKey };
+  const second = await edit(operator, first, "2026-02-06", "Clips, a box", office("4.00"));
+  await deleteOnNode(operator, second);
+  await seedCompanies(page, [books.reader]);
+  await page.goto(`${ALL_DATES}&txid=${first}`);
+  const window = page.getByRole("dialog", { name: "Transaction" });
+  const lines = window.getByRole("listitem");
+  await expect(lines.nth(0)).toHaveText(new RegExp(`^Deleted by Operator, ${TIME}$`));
+  await expect(lines.nth(1)).toHaveText(new RegExp(`^Edited by Operator, ${TIME}$`));
+  await expect(lines.nth(2)).toHaveText("Entered by Ana Writer");
 });
 
 test("changed or deleted by someone else while the window was open: Delete says so", async ({ page }) => {

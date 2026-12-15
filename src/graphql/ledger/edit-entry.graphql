@@ -1,0 +1,72 @@
+# Editing a transaction in the Journal Entry form (docs/parity/editing.md,
+# part 2): the entry as it is now, everything the form sends back, and the
+# accounts its lines can post to, in one request; then the change.
+
+fragment EditableEntry on Transaction {
+  txid
+  date
+  flag
+  payee
+  narration
+  tags
+  links
+  # A withdrawn one can't go back to Pending: *Delete* asks without the choice (part 1b).
+  bankChange {
+    kind
+  }
+  metadata {
+    key
+    value
+  }
+  postings {
+    account
+    amount {
+      number
+      currency
+    }
+    cost {
+      number
+      currency
+    }
+    price {
+      number
+      currency
+    }
+    totalPrice
+    bankLine
+    metadata {
+      key
+      value
+    }
+  }
+}
+
+# `entryHistory` says whether `txid` is still the entry's current version:
+# an old link opens the current one, a deleted one says so.
+query EditEntry($txid: TxId!) {
+  accounts {
+    name
+    openedOn
+    closedOn
+    currencies
+    metadata {
+      key
+      value
+    }
+  }
+  transaction(txid: $txid) {
+    ...EditableEntry
+  }
+  entryHistory(txid: $txid) {
+    currentTxid
+  }
+}
+
+# The whole entry as it should be. `alreadyExisted`: nothing was written
+# (it changed nothing, or a retry of an edit made already).
+mutation EditTransaction($txid: TxId!, $input: TransactionInput!) {
+  editTransaction(txid: $txid, input: $input) {
+    txid
+    alreadyExisted
+  }
+}

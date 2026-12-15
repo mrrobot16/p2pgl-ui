@@ -125,6 +125,29 @@ describe("requestGraphql", () => {
     expect(error.message).toBe("No such ledger");
   });
 
+  test("a refusal keeps the extension values beside its code", async () => {
+    const error = await caughtError(
+      requestGraphql(
+        endpoint,
+        LedgerHealthDocument,
+        undefined,
+        fakeFetch(() =>
+          jsonResponse({
+            data: null,
+            errors: [
+              {
+                message: "would break a balance assertion",
+                extensions: { code: "BREAKS_BALANCE_ASSERTION", assertionAccount: "Assets:Bank", assertionDate: "2026-03-01", count: 2, currentTxid: null }
+              }
+            ]
+          })
+        )
+      )
+    );
+    expect(error.code).toBe("BREAKS_BALANCE_ASSERTION");
+    expect(error.details).toEqual({ assertionAccount: "Assets:Bank", assertionDate: "2026-03-01", currentTxid: null });
+  });
+
   test("errors beside data still fail the request", async () => {
     const error = await caughtError(
       requestGraphql(

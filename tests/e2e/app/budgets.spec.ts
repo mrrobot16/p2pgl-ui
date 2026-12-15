@@ -20,7 +20,8 @@ const CLS_BUDGET = 0.05;
 
 type Screen = {
   name: string;
-  path: string;
+  /** The address, or how to find it in the company it opens on (before anything is measured). */
+  path: string | ((company: TestCompany) => Promise<string>);
   signedIn: boolean;
   /** Visible once the screen shows its content. */
   ready: (page: Page) => Locator;
@@ -127,6 +128,16 @@ const SCREENS: Screen[] = [
     maximumGlNodeRequests: 1
   },
   {
+    // The entry, whether it's still current, and the accounts, in one request (docs/parity/editing.md, part 2).
+    name: "editing a transaction",
+    path: async (opened) => `/app/journal?edit=${await latestTxid(opened)}`,
+    signedIn: true,
+    largeBooks: true,
+    role: "WRITE",
+    ready: (page) => page.getByLabel("Line 1 account"),
+    maximumGlNodeRequests: 1
+  },
+  {
     name: "bank transactions",
     path: "/app/banking",
     signedIn: true,
@@ -180,6 +191,17 @@ const SCREENS: Screen[] = [
   }
 ];
 
+/** The newest entry's txid, asked of gl-node directly. */
+async function latestTxid(opened: TestCompany): Promise<string> {
+  const response = await fetch(`${opened.nodeUrl}/ledgers/${opened.ledgerName}/graphql`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Api-Key": opened.key },
+    body: JSON.stringify({ query: "{ journal(limit: 1) { txid } }" })
+  });
+  const body = (await response.json()) as { data: { journal: { txid: string }[] } };
+  return body.data.journal[0].txid;
+}
+
 type PaintMeasures = { largestContentfulPaint: number; cumulativeLayoutShift: number };
 
 /** Collects LCP and CLS from the first moment of every page. */
@@ -219,6 +241,7 @@ for (const screen of SCREENS) {
     test.skip(opened === null, "needs Plaid's sandbox credentials (E2E_PLAID_CLIENT_ID, E2E_PLAID_SECRET)");
     if (opened && screen.role) opened = await keyOf(opened, screen.role);
     if (screen.signedIn && opened) await seedCompanies(page, [opened]);
+    const path = typeof screen.path === "string" ? screen.path : await screen.path(opened as TestCompany);
     await observePaint(page);
 
     const node = runningGlNode();
@@ -228,7 +251,7 @@ for (const screen of SCREENS) {
     });
 
     const started = Date.now();
-    await page.goto(screen.path);
+    await page.goto(path);
     await expect(screen.ready(page)).toBeVisible();
     const loadMilliseconds = Date.now() - started;
     await page.waitForLoadState("networkidle");

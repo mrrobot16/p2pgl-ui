@@ -235,6 +235,7 @@ test.describe("the form, nothing saved", () => {
     await openForm(page, company);
     await fillLine(page, 1, "Expenses:Office:Rent", "debit", "500");
     await fillLine(page, 2, "Assets:Bank:Checking", "credit", "500");
+    await page.getByLabel("Line 1 description").fill("March");
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: "Export CSV" }).click();
     const stream = await (await download).createReadStream();
@@ -242,7 +243,7 @@ test.describe("the form, nothing saved", () => {
     for await (const chunk of stream) chunks.push(Buffer.from(chunk));
     const csv = Buffer.concat(chunks).toString("utf8");
     // The names as shown, with their paths; Paste Excel takes those or the names in the books.
-    expect(csv).toBe('"Account","Debits","Credits"\n"Expenses › Office › Rent","500",""\n"Assets › Bank › Checking","","500"');
+    expect(csv).toBe('"Account","Debits","Credits","Description"\n"Expenses › Office › Rent","500","","March"\n"Assets › Bank › Checking","","500",""');
 
     await page.getByRole("button", { name: "Clear all lines" }).click();
     // The rent line has an account and a zero: Clear 0 Value Lines drops it too.

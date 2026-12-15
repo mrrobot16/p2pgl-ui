@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { BankChangeNote } from "@/components/transactions/bank-change-note";
@@ -40,6 +41,8 @@ type EntryWindowProperties = {
   names: AccountNames;
   nodeUrl: string;
   onClose: () => void;
+  /** No *Edit*, *Delete* or *Reverse*: opened from the form, for its history. */
+  readOnly: boolean;
 };
 
 /**
@@ -48,7 +51,8 @@ type EntryWindowProperties = {
  * deleted; *Delete* for a key that may; what the bank did to it since it
  * was posted (part 1b); and its history, each line opening that version. The list's own copy shows while the history loads.
  */
-function EntryWindow({ txid, preview, names, nodeUrl, onClose }: EntryWindowProperties) {
+function EntryWindow({ txid, preview, names, nodeUrl, onClose, readOnly }: EntryWindowProperties) {
+  const router = useRouter();
   const allows = useAllows();
   const answer = useLedgerQuery(EntryHistoryDocument, { txid });
   const [viewing, setViewing] = useState<HistoryLine | null>(null);
@@ -70,10 +74,17 @@ function EntryWindow({ txid, preview, names, nodeUrl, onClose }: EntryWindowProp
 
   const { entry, deletion } = state;
   const inBooks = deletion === null && entry.current;
-  const canDelete = inBooks && allows("deleteTransactions");
+  const canDelete = inBooks && !readOnly && allows("deleteTransactions");
+  // Part 2: the Journal Entry form, filled in; closing it comes back here.
+  const canEdit = inBooks && !readOnly && allows("editTransaction");
   const footer =
-    canDelete || inBooks ? (
+    inBooks && !readOnly ? (
       <div className="mt-5 flex items-center gap-3">
+        {canEdit ? (
+          <Button variant="secondary" onClick={() => router.push(`/app/journal?edit=${entry.txid}`)}>
+            Edit
+          </Button>
+        ) : null}
         {/* A withdrawn one can't go back to Pending: the usual question, with no choice. */}
         {canDelete ? <DeleteEntryButton key={entry.txid} txid={entry.txid} fromBank={isFromBank(entry) && entry.bankChange?.kind !== "REMOVED"} names={names} onDeleted={onClose} onRefused={setRefusal} /> : null}
         <span className="ml-auto">
@@ -121,14 +132,16 @@ type TransactionDialogProperties = {
   names: AccountNames;
   nodeUrl: string;
   onClose: () => void;
+  /** Over the Journal Entry form, for its *History*: above it, with nothing to change from here. */
+  fromForm?: boolean;
 };
 
 /** The window an entry opens in, from a list or from its address. */
-export function TransactionDialog({ txid, entry, names, nodeUrl, onClose }: TransactionDialogProperties) {
+export function TransactionDialog({ txid, entry, names, nodeUrl, onClose, fromForm = false }: TransactionDialogProperties) {
   return (
-    <Modal open onClose={onClose} title="Transaction" size="lg">
+    <Modal open onClose={onClose} title="Transaction" size="lg" onTop={fromForm}>
       {isTxid(txid) ? (
-        <EntryWindow txid={txid} preview={entry} names={names} nodeUrl={nodeUrl} onClose={onClose} />
+        <EntryWindow txid={txid} preview={entry} names={names} nodeUrl={nodeUrl} onClose={onClose} readOnly={fromForm} />
       ) : (
         // One not of 64 hex characters names no entry, and gl-node isn't asked.
         <p className="text-sm text-[var(--color-text-primary)]">{NOT_IN_BOOKS}</p>

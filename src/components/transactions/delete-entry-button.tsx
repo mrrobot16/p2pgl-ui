@@ -102,30 +102,36 @@ export function useEntryDelete({ txid, names, onDeleted, onRefused }: EntryDelet
   return { deleting, bankNotConnected, send, askAndSend };
 }
 
-type DeleteEntryButtonProperties = EntryDeleteOptions & {
+type DeleteQuestionOptions = EntryDeleteOptions & {
   /** From the bank feed, and still at the bank: the question asks where its bank transaction goes. */
   fromBank: boolean;
 };
 
-/** *Delete* (docs/parity/editing.md, part 1): asks, deletes, says where it went or why it couldn't. */
-export function DeleteEntryButton({ fromBank, ...options }: DeleteEntryButtonProperties) {
+/** Asking before a delete, for a button or a menu's item: `start` asks, `question` is the bank's question while it's open. */
+export function useDeleteQuestion({ fromBank, ...options }: DeleteQuestionOptions) {
   const { deleting, bankNotConnected, send, askAndSend } = useEntryDelete(options);
   const [asking, setAsking] = useState(false);
+  const question = asking ? (
+    <BankDeleteQuestion
+      bankNotConnected={bankNotConnected}
+      onAnswer={(choice) => {
+        setAsking(false);
+        if (choice !== null) void send(choice === "exclude");
+      }}
+    />
+  ) : null;
+  return { deleting, start: () => (fromBank ? setAsking(true) : void askAndSend()), question };
+}
 
+/** *Delete* (docs/parity/editing.md, part 1): asks, deletes, says where it went or why it couldn't. */
+export function DeleteEntryButton(options: DeleteQuestionOptions) {
+  const { deleting, start, question } = useDeleteQuestion(options);
   return (
     <>
-      <Button variant="secondary" onClick={() => (fromBank ? setAsking(true) : void askAndSend())} disabled={deleting}>
+      <Button variant="secondary" onClick={start} disabled={deleting}>
         {deleting ? "Deleting…" : "Delete"}
       </Button>
-      {asking ? (
-        <BankDeleteQuestion
-          bankNotConnected={bankNotConnected}
-          onAnswer={(choice) => {
-            setAsking(false);
-            if (choice !== null) void send(choice === "exclude");
-          }}
-        />
-      ) : null}
+      {question}
     </>
   );
 }

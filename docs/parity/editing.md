@@ -43,7 +43,8 @@ Marks: `[ ]` to build, `[x]` built and checked, **left out:** not shown,
 - [ ] *Edit* shows for a key `me` allows `editTransaction`, *Delete* and
       *Undo* for `deleteTransactions`: write and admin keys. A read key
       sees the history and the deleted list, and changes nothing. *Built
-      for Delete and the history (part 1, 2026-12-13)*
+      for Delete and the history (part 1, 2026-12-13), and Edit (part 2,
+      2026-12-14)*
 
 ## Part 1: the transaction's window
 
@@ -53,9 +54,10 @@ none: its drill-down lists the lines. Until part 3 the register opens it
 for every key.) It loads with its first click or address, from
 `entryHistory`: the list's own copy shows while it does.
 
-- [ ] *Edit* (opens the form, part 2, and comes with it) and *Delete*.
+- [x] *Edit* (opens the form, part 2, and comes with it) and *Delete*.
       *Delete built (part 1, 2026-12-13)*, left of *Reverse*, for an entry
-      in the books
+      in the books. *Edit built (part 2, 2026-12-14)*, first, left of
+      *Delete*
 - [x] *Delete* asks: *Delete this transaction?* / *It leaves your books and
       reports. Its history is kept.* [*Cancel*] [*Delete*]. Toast
       *Transaction deleted*; the list or report behind it reloads
@@ -64,9 +66,12 @@ for every key.) It loads with its first click or address, from
       no time for that one). Each opens that version, read-only. A change
       that lost to another server's says *Not used: another change came
       later*. gl-node gives the latest 100. A change by the node's
-      operator key, which names nobody: *Edited, 12/08/2026, 3:04 PM*,
-      *Entered*. A version opened shows its line above it and *Back to the
-      transaction*
+      operator key (gl-node's `by` is null only for that key): *Edited by
+      Operator, 12/08/2026, 3:04 PM* (the maintainer, 2026-12-14). The
+      first version with no `enteredBy` says only *Entered*: gl-node
+      leaves it out for the operator key but also for an entry typed into
+      the `.bean` or written before people had keys. A version opened
+      shows its line above it and *Back to the transaction*
 - [x] A bank transaction deleted and posted again from Pending
       (`POSTED_AGAIN`): *Posted again from Bank transactions by Ben,
       12/10/2026, 10:02 AM*, which opens that version, read-only
@@ -131,29 +136,41 @@ entry (`bankChange`), and following the bank means deleting it.
 
 ## Part 2: editing in the form
 
-- [ ] *Edit* opens the full-screen journal entry form, filled in, for every
+- [x] *Edit* opens the full-screen journal entry form, filled in, for every
       transaction, whatever its type. Closing it goes back where it was
-      opened, as it was left
-- [ ] **new**, for new journal entries too: *Payee* beside *Journal no.*,
-      and a *Description* for each line (`ui-memo`)
-- [ ] What the form doesn't show is sent back as it was: the flag, tags,
-      links, and the entry's and lines' other `ui-` keys
-- [ ] A transaction with lines in several currencies: each line has its
+      opened, as it was left. *Its address is `/app/journal?edit=<txid>`;
+      an old version's txid opens the entry as it is now, a deleted one's
+      says* Someone deleted this transaction.
+- [x] **new**, for new journal entries too: *Payee* beside *Journal no.*,
+      and a *Description* for each line (`ui-memo`). *The Description
+      column takes the empty one after Credits; Export CSV and Paste Excel
+      carry it as a fourth column, Copy too*
+- [x] What the form doesn't show is sent back as it was: the flag, tags,
+      links, and the entry's and lines' other `ui-` keys. *The entry keeps
+      its own `ui-type` (a check stays a check)*
+- [x] A transaction with lines in several currencies: each line has its
       own currency, with a total for each. The others keep the one
-      *Currency*
-- [ ] A line with a cost or a price shows it, its amount greyed. Its
-      account and everything else can change
-- [ ] A line with a total price (`@@`, `Posting.totalPrice`) is greyed
+      *Currency*. *A new line starts in the currency the accounts use
+      most. With several currencies, or a cost or price, the form doesn't
+      check debits against credits: gl-node weighs them, and says why in
+      its words*
+- [x] A line with a cost or a price shows it, its amount greyed. Its
+      account and everything else can change. *Under the account: Cost
+      $150.00, Price $1.10; no copy button*
+- [x] A line with a total price (`@@`, `Posting.totalPrice`) is greyed
       whole, with no remove, and under it: *This line has a total price, so
       it can't change. To change it, delete the transaction and enter it
       again.*
-- [ ] Buttons: *Cancel*; *Print* and *More* (*Copy*, *Delete*, *History*);
+- [x] Buttons: *Cancel*; *Print* and *More* (*Copy*, *Delete*, *History*);
       *Save and close*. *Clear*, *Save and new* and *Save and Reverse* are
-      for new entries
-- [ ] Toast *Changes saved*. Closing with changes typed asks *Discard your
+      for new entries. *The toolbar keeps Export CSV; Paste Excel, which
+      replaces every line, is for new entries. History opens the window
+      over the form, without its buttons*
+- [x] Toast *Changes saved*. Closing with changes typed asks *Discard your
       changes?* / *What you typed won't be kept.* [*Keep editing*]
-      [*Discard*]; in the register too
-- [ ] The checks, and the dialog for an account that opens later, are the
+      [*Discard*]; in the register too. *The form built; the register is
+      part 3. Saved with nothing changed, it closes without sending*
+- [x] The checks, and the dialog for an account that opens later, are the
       ones for entering
 
 ## Part 3: editing in the register
@@ -170,7 +187,9 @@ entry (`bankChange`), and following the bank means deleting it.
 
 - [ ] In the row and the form, its date and the bank's line (account and
       amount) are greyed, with *The date and amount come from your bank.*
-      Payee, category, memo, No. and the split can change; it stays posted
+      Payee, category, memo, No. and the split can change; it stays posted.
+      *Built in the form (part 2, 2026-12-14): the note under the date; the
+      bank's line keeps its currency and can't be removed*
 
 ## When a change is refused
 
@@ -179,21 +198,24 @@ entry (`bankChange`), and following the bank means deleting it.
       which replaces what was typed; until then it stays. Deleted: *Someone
       deleted this transaction.* *Built for Delete (part 1, 2026-12-13)*:
       the same words in the window, whose *Show the latest* shows the
-      entry as it is now; deleted, the window shows it deleted at once
+      entry as it is now; deleted, the window shows it deleted at once.
+      *Built in the form (part 2, 2026-12-14)*
 - [ ] `BREAKS_BALANCE_ASSERTION`: *This would break a balance check on
       Assets:Bank dated 06/30/2026.* The account and date come as
       `assertionAccount` and `assertionDate` in 0.10.0 (`docs/api-gaps.md`
       item 23); without them, gl-node's own words. The account as shown
-      (*Assets › Bank*). *Built for Delete (part 1, 2026-12-13)*
-- [ ] `TOTAL_PRICE`: *A line with a total price can't change. To change
+      (*Assets › Bank*). *Built for Delete (part 1, 2026-12-13) and the
+      form (part 2, 2026-12-14)*
+- [x] `TOTAL_PRICE`: *A line with a total price can't change. To change
       it, delete the transaction and enter it again.*
-- [ ] `ENTRY_DELETED`: *This transaction was deleted while it was being
+- [x] `ENTRY_DELETED`: *This transaction was deleted while it was being
       saved, so it wasn't saved.* What was typed stays. gl-node gives it
       to `appendTransaction` only: a late retry of a save whose entry was
       deleted since
 - [ ] Anything else in gl-node's words, what was typed kept. A save with no
       answer can be sent again: gl-node writes it once. *Built for Delete
-      (part 1, 2026-12-13)*: said in the window
+      (part 1, 2026-12-13)*: said in the window; *and the form (part 2,
+      2026-12-14)*, under the memo
 
 ## Part 4: Undo, several at once, the deleted list
 
@@ -238,6 +260,23 @@ people on one transaction, a balance check on `seeded-checks`, a read key,
 and in Plaid's sandbox both ways, posting again and an account no longer
 mapped). The window loads with its first click or address, so the
 Transactions page went from 248.4 to 245.3 KB.
+
+Part 2 (2026-12-14): `src/lib/transactions/edit-entry.test.ts` (a
+transaction to the form and back with nothing lost: flag, tags, links,
+keys, payee, descriptions, costs, prices, a total price, a bank line,
+currencies; what counts as a change; each refusal's words) and
+`src/lib/gl-node/client.test.ts` (a refusal's `currentTxid`,
+`assertionAccount` and `assertionDate`); `tests/e2e/app/edit-entry.spec.ts`
+on gl-node 0.10.0 (a new entry's payee and descriptions; no *Edit* for a
+read key; an edit from the Transactions list back to its window, with
+what the form doesn't show kept; *Discard your changes?*; several
+currencies and a cost; a total price, written through the `.bean`; two
+people on one transaction, changed then deleted; *More*'s *History* and
+*Delete*; a balance check on `seeded-checks`; and in Plaid's sandbox, one
+from the bank). The budgets have *editing a transaction*: one request
+for the entry and the accounts. Loading the two forms as one chunk after
+the page took the Journal Entry page from 248.0 to 238.0 KB; as two
+chunks, every page's shared chunk split and grew 1.1 KB.
 
 Part 1b (2026-12-14): `src/lib/transactions/bank-change.test.ts` (the
 note's, badges' and header's words), `inbox.test.ts` and

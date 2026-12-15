@@ -98,8 +98,9 @@ describe("the history", () => {
     expect(historyLines(lost)[1]).toMatchObject({ note: NOT_USED, txid: "loser" });
   });
 
-  test("the operator key names nobody; the person's id when gl-node has no name", () => {
-    expect(changeText(change("EDITED", "first", "second", EDITED_AT, { by: null, byName: null }))).toBe(`Edited, ${localTime(EDITED_AT)}`);
+  test("a change by the operator key says so; the person's id when gl-node has no name; Entered names nobody", () => {
+    expect(changeText(change("EDITED", "first", "second", EDITED_AT, { by: null, byName: null }))).toBe(`Edited by Operator, ${localTime(EDITED_AT)}`);
+    expect(changeText(change("DELETED", "second", null, DELETED_AT, { by: null, byName: null }))).toBe(`Deleted by Operator, ${localTime(DELETED_AT)}`);
     expect(changeText(change("EDITED", "first", "second", EDITED_AT, { byName: null }))).toBe(`Edited by user-ben, ${localTime(EDITED_AT)}`);
     const unnamed: EntryHistory = { ...edited, versions: [version("first", { enteredBy: null, enteredByName: null }), edited.versions[1]] };
     expect(historyLines(unnamed).at(-1)?.text).toBe("Entered");

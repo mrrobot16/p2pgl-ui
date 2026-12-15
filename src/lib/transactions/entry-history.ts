@@ -44,14 +44,17 @@ const ACTIONS: Record<ChangeKind, string> = {
   POSTED_AGAIN: "Posted again from Bank transactions"
 };
 
-/** ` by Ben`, or nothing for the node's operator key (gl-node names nobody). */
+/** ` by Ben`, or nothing when gl-node names nobody. */
 function byWhom(name: string | null): string {
   return name ? ` by ${name}` : "";
 }
 
-/** A change as the history and the deleted window write it: `Deleted by Ben, 12/09/2026, 9:15 AM`. */
+/** Who made a change when gl-node names nobody: its `by` is null only for the node's operator key. */
+export const OPERATOR = "Operator";
+
+/** A change as the history and the deleted window write it: `Deleted by Ben, 12/09/2026, 9:15 AM`, `Edited by Operator, …`. */
 export function changeText(change: EntryChange): string {
-  return `${ACTIONS[change.kind]}${byWhom(change.byName ?? change.by)}, ${changeTime(change.at)}`;
+  return `${ACTIONS[change.kind]}${byWhom(change.byName ?? change.by ?? OPERATOR)}, ${changeTime(change.at)}`;
 }
 
 /** Said under a change that lost to another server's (gl-node's `applied: false`). */
@@ -63,7 +66,9 @@ export type HistoryLine = { key: string; text: string; note: string | null; txid
 /**
  * The history, newest first: each change, then *Entered by* for the first
  * version (gl-node has no time for that one; left out when the first
- * version is past the latest 100 it gives). An edit and a posting again
+ * version is past the latest 100 it gives). *Entered* names nobody when
+ * gl-node doesn't: its `enteredBy` is null for the operator key but also
+ * for an entry typed into the `.bean` or written before people had keys. An edit and a posting again
  * open the version they made, a delete the version it removed.
  */
 export function historyLines(history: EntryHistory): HistoryLine[] {
