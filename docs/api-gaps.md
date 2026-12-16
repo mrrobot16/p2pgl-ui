@@ -50,8 +50,9 @@ decision on how it works on an append-only ledger.
   `changeTransactions(changes)`, each change one of `edit`, `void`,
   `delete` or `restore`, an entry once; `transactionBatches`,
   `transactionBatch(id)`, `EntryChange.batchId` and
-  `transactions(txids)`. `undoBatch` is still being built. What the UI
-  has to allow for once it's in a release:
+  `transactions(txids)`; and `undoBatch(batchId)`, built later the same
+  day, which completes entry 016. What the UI has to allow for once
+  it's in a release:
   - Refusals come in two steps: each change's own first, then, only once
     no single change is refused, one with no `place` for what the batch
     comes to (`BREAKS_BALANCE_ASSERTION`). So a batch corrected after
@@ -63,6 +64,22 @@ decision on how it works on an append-only ledger.
     one earlier batch made
   - A delete in a batch has no `bankOutcome`, so *Undo* on a posted bank
     transaction stays on `deleteTransactions`
+  - An undo is partial by design: an entry changed since the batch is
+    left alone and listed in `refused` (`NOT_CURRENT`, no `place`, `txid`
+    the entry's id, `currentTxid` null when it's deleted), and the rest
+    is undone. So an answer can carry both a `batch` and refusals, and
+    the UI says which entries stayed
+  - If a change of the undo itself is refused
+    (`BREAKS_BALANCE_ASSERTION`, `ACCOUNT_CLOSED`, `BANK_NOT_CONNECTED`),
+    nothing is undone and `batch` is null
+  - An undo is a batch too (`undoes`), so undoing it is the redo. After a
+    redo the first batch has `undoneBy` null and `undoable` 0: *Undo* is
+    offered from `undoable` and `canUndo`, never worked out in the
+    browser, and to take the changes back again the UI undoes the redo
+  - In an entry's history the undo of a void reads `RESTORED` and the
+    undo of an edit `EDITED`; `EntryChange.undoesBatch` says an undo
+    made it
+  - `NO_SUCH_BATCH` for an id no record carries
 - The cleared and reconciled flags, and reconciliation itself
 - Overwriting the `.bean`, and restoring an old version
 - Moving an account's opening date earlier (asked 2026-12-02): an account
