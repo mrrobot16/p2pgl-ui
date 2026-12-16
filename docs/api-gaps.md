@@ -44,7 +44,25 @@ decision on how it works on an append-only ledger.
   100 entries at once, a change that changes nothing skipped, every
   refusal at once, and the undo of a void as a restore. The old
   *Reconcile Status* field waits for cleared marks; the old *Select all*
-  of every matching row becomes the page's 100
+  of every matching row becomes the page's 100.
+  *Built on gl-node's main, not tagged yet* (gl-node session,
+  2026-12-16; its README, *Several changes as one batch*):
+  `changeTransactions(changes)`, each change one of `edit`, `void`,
+  `delete` or `restore`, an entry once; `transactionBatches`,
+  `transactionBatch(id)`, `EntryChange.batchId` and
+  `transactions(txids)`. `undoBatch` is still being built. What the UI
+  has to allow for once it's in a release:
+  - Refusals come in two steps: each change's own first, then, only once
+    no single change is refused, one with no `place` for what the batch
+    comes to (`BREAKS_BALANCE_ASSERTION`). So a batch corrected after
+    the first answer can be refused again
+  - A change that changes nothing is passed over: neither refused nor
+    among the batch's changes. With all passed over, `batch` is null and
+    `refused` is empty, which is "nothing to change", not a failure
+  - `alreadyExisted` is true only when the changes sent are exactly what
+    one earlier batch made
+  - A delete in a batch has no `bankOutcome`, so *Undo* on a posted bank
+    transaction stays on `deleteTransactions`
 - The cleared and reconciled flags, and reconciliation itself
 - Overwriting the `.bean`, and restoring an old version
 - Moving an account's opening date earlier (asked 2026-12-02): an account
