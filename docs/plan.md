@@ -485,7 +485,7 @@ On gl-node 0.9.0 (`docs/api-gaps.md`, *Shipped in 0.9.0*), out on
     Project*, with each project's figures on the page; in Bank
     transactions; in the register; on several transactions at once. On
     gl-node 0.10.0's `writeRecord`, `records` and
-    `groupedIncomeStatement`. Parts 1 and 2 built 2026-12-15, part 3 2026-12-16.
+    `groupedIncomeStatement`. Parts 1 and 2 built 2026-12-15, parts 3 and 4 2026-12-16.
 
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in

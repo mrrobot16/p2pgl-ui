@@ -49,7 +49,8 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       the line's account in the transaction window
 - [x] `ui-dim-project`, on a line: the id of its project, since 2026-12-15
       (`docs/parity/projects.md`, part 2). The form writes it on income and
-      expense lines only
+      expense lines only, as do Bank transactions' details and *Split*
+      (part 4)
 
 ## Journal Entry form
 

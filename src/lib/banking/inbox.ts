@@ -1,7 +1,9 @@
 import Big from "big.js";
 
+import type { ClassifyInput } from "@/graphql/generated/ledger/bank-inbox";
 import type { InboxEntryFiguresFragment } from "@/graphql/generated/ledger/banking";
 import { addAmounts, type Amount, type Amounts } from "@/lib/money/amounts";
+import { PROJECT_KEY, takesProject } from "@/lib/projects/projects";
 import { formatShortDate, isoDateOf, type IsoDate } from "@/lib/reports/dates";
 import type { BankChange } from "@/lib/transactions/bank-change";
 
@@ -10,8 +12,33 @@ export type InboxEntry = InboxEntryFiguresFragment;
 /** Rows on a page of the inbox and of Posted, as the old app's. */
 export const BANK_ROWS_PER_PAGE = 50;
 
-/** What a bookkeeper chose for a waiting transaction, kept until it's posted: the account and a memo. */
-export type InboxDraft = { account: string; memo: string };
+/** What a bookkeeper chose for a waiting transaction, kept until it's posted: the account, a memo, and the category line's project ("" for none). */
+export type InboxDraft = { account: string; memo: string; project: string };
+
+export const EMPTY_DRAFT: InboxDraft = { account: "", memo: "", project: "" };
+
+/**
+ * A draft given another category. Its project stays only on an income or
+ * expense account (docs/parity/projects.md): another clears it; no
+ * category leaves it for the one chosen next.
+ */
+export function draftWithCategory(draft: InboxDraft | undefined, account: string): InboxDraft {
+  const current = draft ?? EMPTY_DRAFT;
+  return { ...current, account, project: account === "" || takesProject(account) ? current.project : "" };
+}
+
+/**
+ * A waiting transaction as gl-node books it to its draft's category, with
+ * the memo as the narration. A project goes on the category's line, which
+ * `account` alone can't carry: gl-node takes a line's keys only in a
+ * split's `lines`, so it's sent as a split of one line for the bank's
+ * whole amount, which books the same entry.
+ */
+export function classifyItem(entry: Pick<InboxEntry, "transactionId" | "amount">, draft: InboxDraft): ClassifyInput {
+  const narration = draft.memo.trim() || null;
+  if (draft.project === "" || !takesProject(draft.account)) return { transactionId: entry.transactionId, account: draft.account, narration };
+  return { transactionId: entry.transactionId, lines: [{ account: draft.account, amount: entry.amount.number, metadata: [{ key: PROJECT_KEY, value: draft.project }] }], narration };
+}
 
 /** A waiting transaction's bank account: the bank and Plaid's account id, as a card names them. */
 export function sameBankAccount(entry: Pick<InboxEntry, "itemId" | "accountId">, card: { itemId: string; accountId: string }): boolean {

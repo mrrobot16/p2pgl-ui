@@ -41,6 +41,8 @@ export const BANK_COMPANY_NAMES = [
   "inbox-remembered",
   "inbox-split",
   "inbox-split-late",
+  "inbox-project",
+  "inbox-project-split",
   "register-entry",
   "home-banks",
   "entry-delete",

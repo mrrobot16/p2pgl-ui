@@ -77,6 +77,9 @@ export function lineProject(lineMetadata: readonly Metadata[] | null | undefined
  * project reads income and expense lines only, so one on a bank, asset,
  * liability or equity line would count nowhere (the maintainer, 2026-12-16).
  */
+/** Over a greyed *Project* box, on a line that isn't income or an expense. */
+export const PROJECT_HINT = "A project goes on an income or expense line.";
+
 export function takesProject(account: string): boolean {
   return account.startsWith("Income:") || account.startsWith("Expenses:");
 }

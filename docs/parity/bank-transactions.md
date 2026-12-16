@@ -261,7 +261,8 @@ the work (`docs/parity/register.md`, *Entering transactions*).
       the narration), *Post*, *Exclude*, close. *Transaction type*: **left
       out** (gl-node has no types; the sign says money in or out).
       *Purpose*, *From/To*, *Product/Service*, *Files*, *Show suggestions*:
-      **waiting** as above
+      **waiting** as above. *Project*, beside *Category*, once the company
+      has projects (2026-12-16; `docs/parity/projects.md`, part 4)
 - [x] Empty: *No pending transactions.*; loading: skeleton rows (the old
       *Loading…* in the shared skeleton)
 
@@ -307,6 +308,10 @@ transaction* window, whose layout is QuickBooks'.
 - [x] The Posted tab says *Split* for it, as it does now
 - [x] *Post* on a row works as before, on a node before 0.9.0 too; *Split*
       there gets no message of its own
+- [x] A *Project* column, after *Description*, once the company has
+      projects (2026-12-16; `docs/parity/projects.md`, part 4). A row
+      posted with a project is sent as a split of one line, so it too
+      needs 0.9.0
 - [ ] *From/To*, *Purpose* and *Files* on a line: **waiting** as above
 - [x] Proof. bun test: the sums, minus lines, what's left. Playwright on
       Plaid's sandbox. Screenshots in light and dark. The window loads when

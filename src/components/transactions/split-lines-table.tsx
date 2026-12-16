@@ -4,10 +4,11 @@ import { Trash2 } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 
 import { InputField } from "@/components/ui/input-field";
-import { Select } from "@/components/ui/select";
+import { Select, type SelectOption } from "@/components/ui/select";
 import { optionsWithChosen, type RowCategory } from "@/lib/banking/row-categories";
-import { FEWEST_SPLIT_LINES, splitAmount, withLastLineFilled, type SplitLine } from "@/lib/banking/split";
+import { FEWEST_SPLIT_LINES, lineWithAccount, splitAmount, withLastLineFilled, type SplitLine } from "@/lib/banking/split";
 import type { Amount } from "@/lib/money/amounts";
+import { PROJECT_HINT, takesProject } from "@/lib/projects/projects";
 import { REFERENCE_MAXIMUM_LENGTH } from "@/lib/transactions/entry-metadata";
 
 const HEADING = "px-3 py-3 text-left text-sm font-semibold uppercase text-[var(--color-text-global)]";
@@ -56,23 +57,37 @@ type SplitLinesTableProperties = {
   options: RowCategory[];
   /** *+ Add new* in a line's *Category*, with the name typed; none for a key that may not open accounts. */
   onAddAccount?: (name: string, choose: (fullName: string) => void) => void;
+  /** The projects a line can be given (docs/parity/projects.md, part 4): the *Project* column shows with them; none without. */
+  projectOptions?: readonly SelectOption[] | null;
+  /** *+ Add new* in a line's *Project*; none for a key that may not add projects. */
+  onAddProject?: (name: string, choose: (identifier: string) => void) => void;
 };
 
-/** The lines of a split, for the bank's split window and the register's entry row: a category, a description and an amount each. */
-export function SplitLinesTable({ lines, onLines, total, options, onAddAccount }: SplitLinesTableProperties) {
+/**
+ * The lines of a split, for the bank's split window and the register's
+ * entry row: a category, a description and an amount each, and a project
+ * where the screen offers them (open on an income or expense category
+ * only, as a journal entry's line).
+ */
+export function SplitLinesTable({ lines, onLines, total, options, onAddAccount, projectOptions = null, onAddProject }: SplitLinesTableProperties) {
   const update = (key: string, patch: Partial<SplitLine>) => onLines((current) => current.map((line) => (line.key === key ? { ...line, ...patch } : line)));
+  const chooseAccount = (key: string, account: string) => onLines((current) => current.map((line) => (line.key === key ? lineWithAccount(line, account) : line)));
+  const withProjects = projectOptions !== null;
   return (
     <table className="w-full min-w-[640px] table-fixed border-collapse text-sm">
       <colgroup>
-        <col className="w-[40%]" />
+        {/* With *Project*, Category and Amount give it some of their room. */}
+        <col className={withProjects ? "w-[32%]" : "w-[40%]"} />
         <col />
-        <col className="w-[18%]" />
+        {withProjects ? <col className="w-[20%]" /> : null}
+        <col className={withProjects ? "w-[16%]" : "w-[18%]"} />
         <col className="w-12" />
       </colgroup>
       <thead>
         <tr className="border-b border-[var(--color-divider-tertiary)]">
           <th className={HEADING}>Category</th>
           <th className={NEXT_HEADING}>Description</th>
+          {withProjects ? <th className={NEXT_HEADING}>Project</th> : null}
           <th className={`${NEXT_HEADING} !text-right`}>Amount</th>
           <th aria-label="Remove line" />
         </tr>
@@ -83,18 +98,33 @@ export function SplitLinesTable({ lines, onLines, total, options, onAddAccount }
             <td className="px-2 py-2">
               <Select
                 value={line.account}
-                onChange={(account) => update(line.key, { account })}
+                onChange={(account) => chooseAccount(line.key, account)}
                 options={optionsWithChosen(options, line.account)}
                 placeholder="Select category"
                 allowCustomValue={false}
                 clearable
-                onAddNew={onAddAccount ? (name) => onAddAccount(name, (account) => update(line.key, { account })) : undefined}
+                onAddNew={onAddAccount ? (name) => onAddAccount(name, (account) => chooseAccount(line.key, account)) : undefined}
                 inputAttributes={{ "aria-label": `Category, line ${index + 1}` }}
               />
             </td>
             <td className="px-2 py-2">
               <InputField value={line.description} maxLength={REFERENCE_MAXIMUM_LENGTH} onChange={(event) => update(line.key, { description: event.target.value })} aria-label={`Description, line ${index + 1}`} />
             </td>
+            {withProjects ? (
+              <td className="px-2 py-2" title={takesProject(line.account) ? undefined : PROJECT_HINT}>
+                <Select
+                  value={line.project}
+                  onChange={(project) => update(line.key, { project })}
+                  options={[...projectOptions]}
+                  placeholder=""
+                  allowCustomValue={false}
+                  clearable
+                  disabled={!takesProject(line.account)}
+                  onAddNew={onAddProject && takesProject(line.account) ? (name) => onAddProject(name, (project) => update(line.key, { project })) : undefined}
+                  inputAttributes={{ "aria-label": `Project, line ${index + 1}` }}
+                />
+              </td>
+            ) : null}
             <td className="px-2 py-2">
               <AmountField
                 value={line.amount}

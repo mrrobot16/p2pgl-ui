@@ -7,7 +7,7 @@ import { useColumnResize } from "@/components/ui/column-resize";
 import { FIELD_BASE_CLASSES } from "@/components/ui/field-styles";
 import { Select, type SelectOption } from "@/components/ui/select";
 import { formatAmount } from "@/lib/money/format-amount";
-import { takesProject } from "@/lib/projects/projects";
+import { PROJECT_HINT, takesProject } from "@/lib/projects/projects";
 import { amountLocked, blankLine, currencyTotals, lineFixed, projectOnNewLine, withAccount, type JournalLine, type KeptLine } from "@/lib/transactions/journal-entry";
 
 const CELL = "border-l border-dotted border-[var(--color-divider-tertiary)] px-2 py-2";
@@ -16,9 +16,6 @@ const NOTE = "mt-1 block text-xs text-[var(--color-icon-secondary)]";
 
 /** Under the total price's line, greyed whole (docs/parity/editing.md, part 2). */
 const TOTAL_PRICE_NOTE = "This line has a total price, so it can't change. To change it, delete the transaction and enter it again.";
-
-/** Over a greyed *Project* box, on a line that isn't income or an expense. */
-const PROJECT_HINT = "A project goes on an income or expense line.";
 
 type JournalLinesProperties = {
   lines: readonly JournalLine[];

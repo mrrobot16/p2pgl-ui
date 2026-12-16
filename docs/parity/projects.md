@@ -1,7 +1,7 @@
 # Projects
 
 Status: decided with the maintainer, 2026-12-15. Parts 1 and 2 built the
-same day, part 3 on 2026-12-16.
+same day, parts 3 and 4 on 2026-12-16.
 
 Old app: none (its Customer Hub showed *No project tracking in this app*),
 and no QuickBooks screenshot has one, so the design is ours, in the look of
@@ -136,8 +136,32 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API.
 
 ## Part 4: in Bank transactions
 
-- [ ] A *Project* box in a pending transaction's details, and a *Project*
-      column in the *Split* window
+- [x] A *Project* box in a pending transaction's details, beside
+      *Category*, once the company has a project to offer; *Memo* then
+      takes the row below. Asked with the screen's one request
+- [x] Income and expense categories only, as a journal entry's line: with
+      no category, or a bank, asset, liability or equity one, the box is
+      greyed and pointing at it says why; choosing such a category clears
+      the project. Completed projects aren't offered
+- [x] The row says *Project: <name>* under its category, details open or
+      not, so nothing is posted to a project unseen
+- [x] Kept with the category and memo for the browser session, until the
+      row is posted
+- [x] *Post*, on the row, in its details or for several ticked: a row with
+      a project is sent as a split of one line for the bank's whole amount
+      (`classifyBankTransactions`' `lines`, the only way gl-node takes a
+      line's keys), which books the same two-line entry with
+      `ui-dim-project` on the category's line; a row without one is sent
+      as before
+- [x] A *Project* column in the *Split* window, after *Description*: the
+      row's project starts the first line; each line's box follows its
+      category the same way; *Reset* goes back to the starting one, and a
+      changed project counts as typed when closing
+- [x] *+ Add new* in either picker, for a key that can write records:
+      *New project* with the name typed, over the window; saved, the row
+      or line has it
+- [ ] The Posted tab doesn't name a row's project: **later**, with the
+      register's column (part 5); the transaction's window shows it
 
 ## Part 5: in the register
 
@@ -182,3 +206,13 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API.
       figures from exactly two requests, another period, From after To,
       and the link into the report. Budgets: the report one request,
       238.7 KB; the Projects page two requests
+- [x] Part 4. bun test: a draft's project through a change of category,
+      what a row is sent as with and without one, a split line's keys, the
+      starting line and what counts as typed. Playwright
+      (`bank-projects.spec.ts`, Plaid's sandbox): the box greyed until the
+      category is income or an expense, a completed project not offered,
+      cleared by a bank category, kept through a reload, booked on the
+      category's line from the row and from several ticked, and counted by
+      gl-node's `groupedIncomeStatement`; the split window's column, a
+      bank line greyed, *+ Add new* over the window, each line booked in
+      its own. Bank transactions still asks once; 240.1 KB

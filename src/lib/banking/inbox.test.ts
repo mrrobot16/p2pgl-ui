@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { waitingCounts } from "@/lib/banking/banks";
 import { GlNodeError } from "@/lib/gl-node/client";
 import type { LedgerRequest } from "@/lib/gl-node/use-ledger-query";
-import { bankPage, countText, dateFilterStart, excludedRows, matching, pendingRows, postedRows, restoreMessage, selectionSummary, spentAndReceived, type InboxEntry } from "@/lib/banking/inbox";
+import { EMPTY_DRAFT, bankPage, classifyItem, countText, dateFilterStart, draftWithCategory, excludedRows, matching, pendingRows, postedRows, restoreMessage, selectionSummary, spentAndReceived, type InboxEntry } from "@/lib/banking/inbox";
 import { INBOX_PAGE_SIZE, loadBanking } from "@/lib/banking/inbox-load";
 import { FEED_PAGE_SIZE, loadAccountInbox, loadExcluded, loadFeedEntries } from "@/lib/banking/inbox-pages";
 import type { BankChange } from "@/lib/transactions/bank-change";
@@ -35,8 +35,30 @@ describe("the inbox's rows", () => {
   });
 
   test("a category chosen this session counts as categorized", () => {
-    const rows = pendingRows([entry("chosen", "-1"), entry("memo-only", "-2")], { chosen: { account: "Expenses:Meals", memo: "" }, "memo-only": { account: "", memo: "Lunch" } });
+    const rows = pendingRows([entry("chosen", "-1"), entry("memo-only", "-2")], { chosen: { account: "Expenses:Meals", memo: "", project: "" }, "memo-only": { account: "", memo: "Lunch", project: "" } });
     expect(rows.map((row) => row.categorized)).toEqual([true, false]);
+  });
+
+  test("a draft's project stays on an income or expense category, and goes with any other", () => {
+    const kitchen = { account: "Expenses:Materials", memo: "Tile", project: "kitchen-remodel" };
+    expect(draftWithCategory(kitchen, "Income:Sales")).toEqual({ ...kitchen, account: "Income:Sales" });
+    expect(draftWithCategory(kitchen, "Assets:Savings")).toEqual({ account: "Assets:Savings", memo: "Tile", project: "" });
+    // No category: kept for the one chosen next.
+    expect(draftWithCategory(kitchen, "")).toEqual({ ...kitchen, account: "" });
+    expect(draftWithCategory(undefined, "Expenses:Meals")).toEqual({ ...EMPTY_DRAFT, account: "Expenses:Meals" });
+  });
+
+  test("a row is booked to its category; with a project, as a split of one line that carries it", () => {
+    const tile = { transactionId: "tile", amount: { number: "-812.40", currency: "USD" } };
+    expect(classifyItem(tile, { account: "Expenses:Materials", memo: " Tile ", project: "" })).toEqual({ transactionId: "tile", account: "Expenses:Materials", narration: "Tile" });
+    expect(classifyItem(tile, { account: "Expenses:Materials", memo: "", project: "kitchen-remodel" })).toEqual({
+      transactionId: "tile",
+      // The bank's whole amount, in its sign.
+      lines: [{ account: "Expenses:Materials", amount: "-812.40", metadata: [{ key: "ui-dim-project", value: "kitchen-remodel" }] }],
+      narration: null
+    });
+    // A project kept on a category that takes none isn't sent.
+    expect(classifyItem(tile, { account: "Assets:Savings", memo: "", project: "kitchen-remodel" })).toEqual({ transactionId: "tile", account: "Assets:Savings", narration: null });
   });
 
   test("50 to a page, with the pager's words", () => {
@@ -159,7 +181,7 @@ describe("one bank account's pages", () => {
 });
 
 describe("loadBanking", () => {
-  const figures = { connectedBanks: [], accounts: [], balanceSheet: { exact: true, assets: [], liabilities: [] } };
+  const figures = { connectedBanks: [], accounts: [], records: [], balanceSheet: { exact: true, assets: [], liabilities: [] } };
 
   test("one request, the inbox's first page with gl-node's counts; past a page, still one: the rest is asked per account", async () => {
     const waiting = [{ itemId: "item", accountId: "checking", waiting: 2 }];

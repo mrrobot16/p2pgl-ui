@@ -75,7 +75,7 @@ export function editRow(entry: EditableEntry, own: string): EditRow | null {
   const type: RowType = fits ? asWritten : null;
   // Typed in the register's direction (money out: what each other line takes), as the split takes them.
   const lines: SplitLine[] | null =
-    others.length === 1 ? null : others.map((posting, index) => ({ key: savedLineKey(index), account: posting.account, description: lineMemo(posting.metadata), amount: column === 0 ? posting.amount.number.replace(/^\+/, "") : negated(posting.amount.number) }));
+    others.length === 1 ? null : others.map((posting, index) => ({ key: savedLineKey(index), account: posting.account, description: lineMemo(posting.metadata), amount: column === 0 ? posting.amount.number.replace(/^\+/, "") : negated(posting.amount.number), project: "" }));
   return {
     form: {
       type,

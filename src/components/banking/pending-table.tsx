@@ -13,6 +13,7 @@ import { spentAndReceived, type InboxDraft, type InboxEntry } from "@/lib/bankin
 import type { InboxCategory } from "@/lib/banking/inbox-categories";
 import { optionsWithChosen, rowCategories } from "@/lib/banking/row-categories";
 import { formatAmount } from "@/lib/money/format-amount";
+import { PROJECT_HINT, projectChoices, projectName, takesProject, type Project } from "@/lib/projects/projects";
 import { formatShortDate } from "@/lib/reports/dates";
 
 // Headings stay on one line; the table scrolls sideways before a column gets too narrow for its heading.
@@ -34,6 +35,10 @@ type PendingTableProperties = {
   canOpenEarlier: boolean;
   /** *+ Add new* in a row's *Category*, with the name typed; none for a key that may not open accounts. */
   onAddCategory?: (entry: InboxEntry, name: string) => void;
+  /** The company's projects (docs/parity/projects.md, part 4): a row's details offer them for its category's line; null until they're in. */
+  projects: readonly Project[] | null;
+  /** *+ Add new* in a row's *Project*, with the name typed; none for a key that may not add projects. */
+  onAddProject?: (entry: InboxEntry, name: string) => void;
   selected: ReadonlySet<string>;
   expanded: string | null;
   busy: boolean;
@@ -52,10 +57,11 @@ type PendingTableProperties = {
  * The Pending tab's table (docs/parity/bank-transactions.md): a waiting
  * transaction per row, oldest first, its category chosen in place and
  * *Post*ed or excluded; a row's description opens its detail form below
- * it, with the memo sent as the entry's narration. An account that opens
- * after the row's date is greyed in that row's lists.
+ * it, with the memo sent as the entry's narration and, once the company
+ * has projects, the project of an income or expense category. An account
+ * that opens after the row's date is greyed in that row's lists.
  */
-export function PendingTable({ entries, drafts, categories, canOpenEarlier, onAddCategory, selected, expanded, busy, onSelect, onExpand, onDraft, onPost, onSplit, onExclude, bankAccountLabel }: PendingTableProperties) {
+export function PendingTable({ entries, drafts, categories, canOpenEarlier, onAddCategory, projects, onAddProject, selected, expanded, busy, onSelect, onExpand, onDraft, onPost, onSplit, onExclude, bankAccountLabel }: PendingTableProperties) {
   const ids = entries.map((entry) => entry.transactionId);
   const allSelected = ids.length > 0 && ids.every((transactionId) => selected.has(transactionId));
   const someSelected = ids.some((transactionId) => selected.has(transactionId));
@@ -120,6 +126,10 @@ export function PendingTable({ entries, drafts, categories, canOpenEarlier, onAd
           const name = rowName(entry);
           const options = optionsWithChosen(rowCategories(categories, entry.date, canOpenEarlier), draft?.account ?? "");
           const addNew = onAddCategory ? (name: string) => onAddCategory(entry, name) : undefined;
+          // The category line's project: offered once the company has one to give, open on an income or expense category only.
+          const project = draft?.project ?? "";
+          const projectOptions = open && projects !== null ? projectChoices(projects, [project]) : [];
+          const projectOpen = takesProject(draft?.account ?? "");
           return (
             <Fragment key={entry.transactionId}>
               <tr className={`border-t border-[var(--color-table-divider)] ${open ? "bg-[var(--color-container-background-accent)]" : "hover:bg-[var(--color-table-row-hover)]"}`}>
@@ -148,6 +158,8 @@ export function PendingTable({ entries, drafts, categories, canOpenEarlier, onAd
                     onAddNew={addNew}
                     inputAttributes={{ "aria-label": `Category, ${name}` }}
                   />
+                  {/* Chosen in the details below: said here, so a row isn't posted to a project unseen. */}
+                  {project !== "" && projectOpen ? <span className="mt-1 block truncate text-xs text-[var(--color-icon-secondary)]">{`Project: ${projectName(projects ?? [], project)}`}</span> : null}
                 </td>
                 <td className={`${CELL} text-right`}>
                   <div className="flex items-center justify-end gap-1">
@@ -194,7 +206,23 @@ export function PendingTable({ entries, drafts, categories, canOpenEarlier, onAd
                           onAddNew={addNew}
                         />
                       </div>
-                      <div className="col-span-2">
+                      {projectOptions.length > 0 ? (
+                        <div className="col-span-2" title={projectOpen ? undefined : PROJECT_HINT}>
+                          <Select
+                            label="Project"
+                            value={project}
+                            onChange={(chosen) => onDraft(entry.transactionId, { project: chosen })}
+                            options={projectOptions}
+                            placeholder=""
+                            size="sm"
+                            allowCustomValue={false}
+                            clearable
+                            disabled={!projectOpen}
+                            onAddNew={onAddProject && projectOpen ? (typed) => onAddProject(entry, typed) : undefined}
+                          />
+                        </div>
+                      ) : null}
+                      <div className={projectOptions.length > 0 ? "col-span-4" : "col-span-2"}>
                         <InputField label="Memo" size="sm" value={draft?.memo ?? ""} onChange={(event) => onDraft(entry.transactionId, { memo: event.target.value })} />
                       </div>
                       <div className="col-span-4 flex justify-end gap-2">

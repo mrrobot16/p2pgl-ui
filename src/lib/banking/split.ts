@@ -5,6 +5,7 @@ import { NO_NAMES, shownPathUnderRoot } from "@/lib/accounts/account-display";
 import type { InboxCategory } from "@/lib/banking/inbox-categories";
 import { lateAccounts, type BankSide, type LateAccount } from "@/lib/banking/open-earlier";
 import type { Amount } from "@/lib/money/amounts";
+import { PROJECT_KEY, takesProject } from "@/lib/projects/projects";
 import type { IsoDate } from "@/lib/reports/dates";
 import { ENTRY_METADATA_KEYS } from "@/lib/transactions/entry-metadata";
 
@@ -15,8 +16,8 @@ import { ENTRY_METADATA_KEYS } from "@/lib/transactions/entry-metadata";
  * $100 of sales, -$3 of fees). Only the split window imports this.
  */
 
-/** A line as typed. */
-export type SplitLine = { key: string; account: string; description: string; amount: string };
+/** A line as typed; its project's id, "" for none (docs/parity/projects.md, part 4). */
+export type SplitLine = { key: string; account: string; description: string; amount: string; project: string };
 
 export const FEWEST_SPLIT_LINES = 2;
 /** gl-node's most lines in a split. */
@@ -26,12 +27,17 @@ let lineCount = 0;
 
 function newLine(typed: Partial<Omit<SplitLine, "key">> = {}): SplitLine {
   lineCount += 1;
-  return { key: `split-line-${lineCount}`, account: "", description: "", amount: "", ...typed };
+  return { key: `split-line-${lineCount}`, account: "", description: "", amount: "", project: "", ...typed };
 }
 
-/** The lines the window starts with, and *Reset* goes back to: two, the first with the row's category. */
-export function startingSplitLines(account: string): SplitLine[] {
-  return [newLine({ account }), newLine()];
+/** The lines the window starts with, and *Reset* goes back to: two, the first with the row's category and its project. */
+export function startingSplitLines(account: string, project = ""): SplitLine[] {
+  return [newLine({ account, project }), newLine()];
+}
+
+/** A line given another category: its project stays only on an income or expense account, as a journal entry's line. */
+export function lineWithAccount(line: SplitLine, account: string): SplitLine {
+  return { ...line, account, project: account === "" || takesProject(account) ? line.project : "" };
 }
 
 /** A typed amount, or null when there's none or it isn't a number (`1,250.50`, `-3`, `-$3`; a `$` or `,` is let through). */
@@ -78,15 +84,16 @@ export function splitReady(lines: readonly SplitLine[], bankAmount: Amount): boo
   return complete && new Big(splitTotals(lines, bankAmount).difference).eq(0);
 }
 
-/** Whether closing would lose something: an amount, a description, or a category other than the one it started with. */
-export function splitTyped(lines: readonly SplitLine[], startingAccount: string): boolean {
-  return lines.some((line, index) => line.amount.trim() !== "" || line.description.trim() !== "" || line.account !== (index === 0 ? startingAccount : ""));
+/** Whether closing would lose something: an amount, a description, or a category or project other than the one it started with. */
+export function splitTyped(lines: readonly SplitLine[], startingAccount: string, startingProject = ""): boolean {
+  return lines.some((line, index) => line.amount.trim() !== "" || line.description.trim() !== "" || line.account !== (index === 0 ? startingAccount : "") || line.project !== (index === 0 ? startingProject : ""));
 }
 
 /**
  * The lines as gl-node takes them: in the bank's sign (money out negative),
- * each with at least the bank amount's decimals, and its description as
- * `ui-memo` (gl-node takes no control character in one).
+ * each with at least the bank amount's decimals, its description as
+ * `ui-memo` (gl-node takes no control character in one), and its project
+ * when its account takes one.
  */
 export function splitLinesInput(lines: readonly SplitLine[], bankAmount: Amount): SplitLineInput[] {
   const moneyOut = new Big(bankAmount.number).lt(0);
@@ -96,7 +103,7 @@ export function splitLinesInput(lines: readonly SplitLine[], bankAmount: Amount)
     return {
       account: line.account,
       amount: (moneyOut ? typed.times(-1) : typed).toFixed(Math.max(decimalsOf(line.amount), decimalsOf(bankAmount.number))),
-      metadata: description === "" ? [] : [{ key: ENTRY_METADATA_KEYS.lineMemo, value: description }]
+      metadata: [...(description === "" ? [] : [{ key: ENTRY_METADATA_KEYS.lineMemo, value: description }]), ...(line.project !== "" && takesProject(line.account) ? [{ key: PROJECT_KEY, value: line.project }] : [])]
     };
   });
 }

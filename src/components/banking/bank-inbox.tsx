@@ -9,6 +9,7 @@ import { ExcludedTab } from "@/components/banking/excluded-tab";
 import { PendingTable } from "@/components/banking/pending-table";
 import { PostedTab } from "@/components/banking/posted-tab";
 import { useInboxActions, useInboxDrafts } from "@/components/banking/use-inbox-actions";
+import { useInboxProjects } from "@/components/banking/use-inbox-projects";
 import { useOpenEarlier } from "@/components/banking/use-open-earlier";
 import { RememberedLink } from "@/components/layout/remembered-link";
 import { Button } from "@/components/ui/button";
@@ -19,7 +20,7 @@ import { BAR_BUTTON } from "@/components/ui/selection-bar";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { withSelection } from "@/hooks/use-ticked-rows";
 import { waitingCounts, type BankCard } from "@/lib/banking/banks";
-import { DATE_FILTERS, bankPage, matching, pendingRows, sameBankAccount, spentAndReceived, type CategoryFilter, type DateFilter, type InboxEntry } from "@/lib/banking/inbox";
+import { DATE_FILTERS, bankPage, draftWithCategory, matching, pendingRows, sameBankAccount, spentAndReceived, type CategoryFilter, type DateFilter, type InboxEntry } from "@/lib/banking/inbox";
 import type { BankingInbox } from "@/lib/banking/inbox-load";
 import { loadAccountInbox } from "@/lib/banking/inbox-pages";
 import { lateAccounts, openingFrom, type BankSide, type LateAccount } from "@/lib/banking/open-earlier";
@@ -31,6 +32,7 @@ import { useAllows } from "@/lib/companies/use-key-holder";
 import { replaceAddressQuery, useAddressQuery } from "@/lib/browser/address-query";
 import { useLedgerLoad, type LedgerLoad } from "@/lib/gl-node/use-ledger-load";
 import { choiceParameter, joinParameters, pageParameter, readChoice, readPageIndex, textParameter } from "@/lib/navigation/list-address";
+import type { Project } from "@/lib/projects/projects";
 import type { IsoDate } from "@/lib/reports/dates";
 
 // Loaded when *Split* is clicked.
@@ -82,6 +84,8 @@ type BankInboxProperties = {
   names: AccountNames;
   /** The ledger account the bank account imports to and the day it opens: a booking needs it open on the transaction's date too. */
   bankSide: BankSide | null;
+  /** The company's projects, from the screen's request (docs/parity/projects.md, part 4); null until it's in. */
+  projects: readonly Project[] | null;
   onChanged: () => void;
   /**
    * *+ Add new* in a row's *Category*, for a key that may open accounts
@@ -99,10 +103,11 @@ type BankInboxProperties = {
  * selected account's waiting transactions to post or exclude, what the
  * feed posted, and what was excluded, to put back.
  */
-export function BankInbox({ inbox, card, categories, names, bankSide, onChanged, onAddCategory }: BankInboxProperties) {
+export function BankInbox({ inbox, card, categories, names, bankSide, projects, onChanged, onAddCategory }: BankInboxProperties) {
   const { active } = useCompanies();
   const allows = useAllows();
   const drafts = useInboxDrafts(active?.identifier ?? "");
+  const inboxProjects = useInboxProjects(projects, onChanged);
   const address = useAddressQuery();
   // gl-node keeps what isn't booked yet for a key that can book it: a read key has *Posted* alone.
   const allowedTabs = TABS.filter((each) => each === "posted" || allows(each === "pending" ? "bankInbox" : "ignoredBankTransactions"));
@@ -177,7 +182,8 @@ export function BankInbox({ inbox, card, categories, names, bankSide, onChanged,
       if (canOpenEarlier && entry && category && category.openedOn > entry.date) {
         if (!(await openEarlier(lateAccounts(entry.date, category, bankSide), entry.date, openingFrom(entry.date, waitingDates)))) return;
       }
-      drafts.update(transactionId, { account });
+      // A project stays only on an income or expense category.
+      drafts.update(transactionId, draftWithCategory(drafts.drafts[transactionId], account));
     });
 
   /** Posts rows; any account they need that opens after one of them (a kept category, the bank side) is opened earlier first. */
@@ -238,7 +244,9 @@ export function BankInbox({ inbox, card, categories, names, bankSide, onChanged,
           bankAccountLabel={bankAccountLabel}
           onSelect={(transactionIds, checked) => setSelected((current) => withSelection(current, transactionIds, checked))}
           onExpand={setExpanded}
-          onAddCategory={addCategory ? (entry, name) => addCategory(entry, name, (account) => drafts.update(entry.transactionId, { account })) : undefined}
+          onAddCategory={addCategory ? (entry, name) => addCategory(entry, name, (account) => drafts.update(entry.transactionId, draftWithCategory(drafts.drafts[entry.transactionId], account))) : undefined}
+          projects={inboxProjects.projects}
+          onAddProject={inboxProjects.addProject ? (entry, name) => inboxProjects.addProject?.(name, (project) => drafts.update(entry.transactionId, { project })) : undefined}
           onDraft={(transactionId, patch) => (patch.account === undefined ? drafts.update(transactionId, patch) : void chooseCategory(transactionId, patch.account))}
           onPost={(entry) => void post([entry])}
           onSplit={setSplitting}
@@ -329,6 +337,8 @@ export function BankInbox({ inbox, card, categories, names, bankSide, onChanged,
           openEarlier={openEarlier}
           waitingDates={waitingDates}
           onAddCategory={addCategory ? (name, choose) => addCategory(splitting, name, choose) : undefined}
+          projects={inboxProjects.projects}
+          onAddProject={inboxProjects.addProject}
           onClose={() => setSplitting(null)}
           onPosted={() => {
             setSplitting(null);
@@ -338,6 +348,7 @@ export function BankInbox({ inbox, card, categories, names, bankSide, onChanged,
           }}
         />
       ) : null}
+      {inboxProjects.panel}
     </section>
   );
 }

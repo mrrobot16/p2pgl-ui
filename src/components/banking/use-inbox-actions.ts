@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { useToast } from "@/components/ui/toast/toast-context";
 import { ClassifyBankTransactionsDocument, IgnoreBankTransactionsDocument, type ClassifyBankTransactionsMutation, type IgnoreBankTransactionsMutation } from "@/graphql/generated/ledger/bank-inbox";
-import { transactionsWord, type InboxDraft, type InboxEntry } from "@/lib/banking/inbox";
+import { EMPTY_DRAFT, classifyItem, transactionsWord, type InboxDraft, type InboxEntry } from "@/lib/banking/inbox";
 import { bookingRefusal, type InboxCategory } from "@/lib/banking/inbox-categories";
 import type { BankSide } from "@/lib/banking/open-earlier";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
@@ -16,19 +16,20 @@ import { sendLedgerRequests } from "@/lib/gl-node/use-ledger-query";
 export const PER_CALL = 200;
 
 const DRAFTS_KEY = "newgl:bank-inbox-drafts";
-const EMPTY_DRAFT: InboxDraft = { account: "", memo: "" };
 
 /**
- * The category and memo chosen for each waiting transaction, kept for the
- * browser session until it's posted (docs/parity/bank-transactions.md), per
- * company.
+ * The category, memo and project chosen for each waiting transaction, kept
+ * for the browser session until it's posted
+ * (docs/parity/bank-transactions.md), per company.
  */
 export function useInboxDrafts(company: string) {
   const storageKey = `${DRAFTS_KEY}:${company}`;
   // The company gate renders this only in the browser, so storage can be read here.
   const [drafts, setDrafts] = useState<Record<string, InboxDraft>>(() => {
     try {
-      return JSON.parse(window.sessionStorage.getItem(storageKey) ?? "{}") as Record<string, InboxDraft>;
+      // One kept before a draft had a project has none.
+      const kept = JSON.parse(window.sessionStorage.getItem(storageKey) ?? "{}") as Record<string, Partial<InboxDraft>>;
+      return Object.fromEntries(Object.entries(kept).map(([transactionId, draft]) => [transactionId, { ...EMPTY_DRAFT, ...draft }]));
     } catch {
       return {};
     }
@@ -88,7 +89,7 @@ export function useInboxActions(onChanged: () => void, onDone: (transactionIds: 
     const refusals: string[] = [];
     try {
       for (let start = 0; start < ready.length; start += PER_CALL) {
-        const items = ready.slice(start, start + PER_CALL).map(({ entry, draft }) => ({ transactionId: entry.transactionId, account: draft?.account ?? "", narration: draft?.memo.trim() || null }));
+        const items = ready.slice(start, start + PER_CALL).map(({ entry, draft }) => classifyItem(entry, draft ?? EMPTY_DRAFT));
         const { classifyBankTransactions } = await ask<ClassifyBankTransactionsMutation>(ClassifyBankTransactionsDocument.toString(), { items });
         for (const booking of classifyBankTransactions) {
           if (booking.ok) posted.push(booking.transactionId);

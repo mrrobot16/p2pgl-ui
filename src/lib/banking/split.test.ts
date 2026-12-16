@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
 import type { InboxCategory } from "@/lib/banking/inbox-categories";
-import { MOST_SPLIT_LINES, lateFromNode, lateSplitAccounts, splitAmount, splitLinesInput, splitReady, splitTotals, splitTyped, startingSplitLines, withAddedLine, withLastLineFilled, type SplitLine } from "@/lib/banking/split";
+import { MOST_SPLIT_LINES, lateFromNode, lateSplitAccounts, lineWithAccount, splitAmount, splitLinesInput, splitReady, splitTotals, splitTyped, startingSplitLines, withAddedLine, withLastLineFilled, type SplitLine } from "@/lib/banking/split";
 
 const usd = (number: string) => ({ number, currency: "USD" });
 
-function lines(...typed: [account: string, amount: string, description?: string][]): SplitLine[] {
-  return typed.map(([account, amount, description = ""], index) => ({ key: String(index), account, amount, description }));
+function lines(...typed: [account: string, amount: string, description?: string, project?: string][]): SplitLine[] {
+  return typed.map(([account, amount, description = "", project = ""], index) => ({ key: String(index), account, amount, description, project }));
 }
 
 const category = (value: string, openedOn: string): InboxCategory => ({ value, label: value.split(":").slice(1).join(" › "), rightLabel: value.split(":")[0], typeKey: null, openedOn });
@@ -76,6 +76,28 @@ test("closing asks only once something was typed", () => {
   expect(splitTyped([...started, ...startingSplitLines("").slice(1)], "Expenses:Office")).toBe(false);
   expect(splitTyped([started[0], { ...started[1], description: "ink" }], "Expenses:Office")).toBe(true);
   expect(splitTyped([{ ...started[0], account: "Expenses:Meals" }, started[1]], "Expenses:Office")).toBe(true);
+});
+
+describe("a line's project", () => {
+  test("is sent on an income or expense line, after its description; never on another", () => {
+    const split = lines(["Expenses:Materials", "60", "Tile", "kitchen-remodel"], ["Income:Refunds", "-10", "", "garage"], ["Assets:Savings", "50", "", "kitchen-remodel"]);
+    expect(splitLinesInput(split, usd("-100.00")).map((line) => line.metadata)).toEqual([
+      [{ key: "ui-memo", value: "Tile" }, { key: "ui-dim-project", value: "kitchen-remodel" }],
+      [{ key: "ui-dim-project", value: "garage" }],
+      []
+    ]);
+  });
+
+  test("starts on the first line with the row's, stays on an income or expense category, and counts as typed", () => {
+    const started = startingSplitLines("Expenses:Materials", "kitchen-remodel");
+    expect(started.map((line) => [line.account, line.project])).toEqual([["Expenses:Materials", "kitchen-remodel"], ["", ""]]);
+    expect(splitTyped(started, "Expenses:Materials", "kitchen-remodel")).toBe(false);
+    expect(splitTyped([started[0], { ...started[1], project: "garage" }], "Expenses:Materials", "kitchen-remodel")).toBe(true);
+    expect(splitTyped([{ ...started[0], project: "" }, started[1]], "Expenses:Materials", "kitchen-remodel")).toBe(true);
+    expect(lineWithAccount(started[0], "Income:Sales").project).toBe("kitchen-remodel");
+    expect(lineWithAccount(started[0], "Assets:Savings").project).toBe("");
+    expect(lineWithAccount(started[0], "").project).toBe("kitchen-remodel");
+  });
 });
 
 describe("accounts that open after the transaction", () => {

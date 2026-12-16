@@ -28,6 +28,7 @@ import { useCompanies } from "@/lib/companies/use-companies";
 import { useAllows } from "@/lib/companies/use-key-holder";
 import { GlNodeError } from "@/lib/gl-node/client";
 import { useLedgerLoad, type LedgerLoad } from "@/lib/gl-node/use-ledger-load";
+import { useProjectList } from "@/lib/projects/use-project-list";
 import { sendLedgerRequests } from "@/lib/gl-node/use-ledger-query";
 import { quickAddTypes } from "@/lib/register/entry-types";
 import { todayIsoDate, type IsoDate } from "@/lib/reports/dates";
@@ -152,6 +153,8 @@ function BankingContent() {
   const names = accountNames(answer.data?.accounts ?? []);
   const bankSide = bankAccount ? { name: bankAccount.name, openedOn: bankAccount.openedOn, label: shownName(names, bankAccount.name) } : null;
   const plaidOff = isPlaidOff(answer.error);
+  // The projects a waiting transaction's category can be given, asked with the screen's one request.
+  const projects = useProjectList(answer.data?.records ?? null);
 
   // One operation to the open company's ledger, refused in gl-node's words (New account, Add to chart of accounts).
   async function askLedger(operation: string, variables: Record<string, unknown>): Promise<unknown> {
@@ -277,6 +280,7 @@ function BankingContent() {
         <BankInbox key={`${selected.itemId}:${selected.accountId}`} inbox={inbox} card={selected} categories={categories}
           names={names}
           bankSide={bankSide}
+          projects={projects}
           onChanged={answer.retry}
           onAddCategory={allows("openAccount") ? (type, name, asOf, choose) => setAdding({ type, detailType: null, name, asOf, choose }) : undefined}
         />

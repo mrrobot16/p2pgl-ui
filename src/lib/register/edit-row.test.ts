@@ -108,7 +108,7 @@ describe("an entry in the register's row", () => {
     const input = saved(split, (form) => ({
       ...form,
       amount: "107",
-      lines: [...(form.lines ?? []).map((line, index) => (index === 0 ? { ...line, description: "Order 8" } : line)), { key: "added", account: "Income:Tips", description: "", amount: "10" }]
+      lines: [...(form.lines ?? []).map((line, index) => (index === 0 ? { ...line, description: "Order 8" } : line)), { key: "added", account: "Income:Tips", description: "", amount: "10", project: "" }]
     }));
     expect(input.postings.map((each) => [each.account, each.amount?.number, each.metadata])).toEqual([
       [CHECKING, "107.00", []],

@@ -37,6 +37,14 @@ fragment BankingFigures on QueryRoot {
       value
     }
   }
+  # The projects a waiting transaction's category can be given (docs/parity/projects.md, part 4).
+  records(type: "ui-dimension-value", limit: 10000) {
+    description
+    metadata {
+      key
+      value
+    }
+  }
   balanceSheet(at: $at) {
     exact
     assets {

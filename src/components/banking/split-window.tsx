@@ -3,6 +3,7 @@
 import { Plus, X } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 
+import type { AddProject } from "@/components/banking/use-inbox-projects";
 import { useSplitPost, type SplitPostOptions } from "@/components/banking/use-split-post";
 import { SplitLinesTable } from "@/components/transactions/split-lines-table";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ import { spentAndReceived, type InboxDraft } from "@/lib/banking/inbox";
 import { rowCategories } from "@/lib/banking/row-categories";
 import { MOST_SPLIT_LINES, splitReady, splitTotals, splitTyped, startingSplitLines, withAddedLine, type SplitLine } from "@/lib/banking/split";
 import { formatAmount } from "@/lib/money/format-amount";
+import { projectChoices, takesProject, type Project } from "@/lib/projects/projects";
 import { formatShortDate } from "@/lib/reports/dates";
 
 function Summary({ label, children }: { label: string; children: ReactNode }) {
@@ -32,6 +34,10 @@ type SplitWindowProperties = SplitPostOptions & {
   bankAccountLabel: string;
   /** *+ Add new* in a line's *Category*, as the row's; none for a key that may not open accounts. */
   onAddCategory?: (name: string, choose: (fullName: string) => void) => void;
+  /** The company's projects: each line can be given one (docs/parity/projects.md, part 4); null until they're in. */
+  projects: readonly Project[] | null;
+  /** *+ Add new* in a line's *Project*; none for a key that may not add projects. */
+  onAddProject?: AddProject;
   onClose: () => void;
   onPosted: () => void;
 };
@@ -39,14 +45,16 @@ type SplitWindowProperties = SplitPostOptions & {
 /**
  * *Split transaction* (docs/parity/bank-transactions.md, *Split*): the old
  * app's window, one bank transaction divided over several categories, each
- * with its own description and amount. It posts once the lines add up to
- * the bank's amount; a refusal shows beside the button, the lines kept.
+ * with its own description, amount and, once the company has projects,
+ * project. It posts once the lines add up to the bank's amount; a refusal
+ * shows beside the button, the lines kept.
  */
-export function SplitWindow({ draft, bankAccountLabel, onAddCategory, onClose, onPosted, ...posting }: SplitWindowProperties) {
+export function SplitWindow({ draft, bankAccountLabel, onAddCategory, projects, onAddProject, onClose, onPosted, ...posting }: SplitWindowProperties) {
   const { entry, categories, canOpenEarlier } = posting;
   // As the row had them when the window opened.
   const [startingAccount] = useState(draft?.account ?? "");
-  const [lines, setLines] = useState<SplitLine[]>(() => startingSplitLines(startingAccount));
+  const [startingProject] = useState(takesProject(draft?.account ?? "") ? (draft?.project ?? "") : "");
+  const [lines, setLines] = useState<SplitLine[]>(() => startingSplitLines(startingAccount, startingProject));
   const [memo, setMemo] = useState(draft?.memo.trim() || entry.description || entry.payee || "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,10 +71,12 @@ export function SplitWindow({ draft, bankAccountLabel, onAddCategory, onClose, o
   const balanced = totals.difference === "0";
   const ready = splitReady(lines, entry.amount);
   const listed = rowCategories(categories, entry.date, canOpenEarlier);
+  // The *Project* column, once the company has a project a line can be given.
+  const projectOptions = projects === null ? [] : projectChoices(projects, lines.map((line) => line.project));
 
   async function close() {
     if (saving) return;
-    const discard = !splitTyped(lines, startingAccount) || (await requestConfirmation({ title: "Discard this split?", message: "The lines you typed won't be kept.", cancelLabel: "Keep editing", confirmLabel: "Discard" }));
+    const discard = !splitTyped(lines, startingAccount, startingProject) || (await requestConfirmation({ title: "Discard this split?", message: "The lines you typed won't be kept.", cancelLabel: "Keep editing", confirmLabel: "Discard" }));
     if (discard) onClose();
   }
 
@@ -111,7 +121,7 @@ export function SplitWindow({ draft, bankAccountLabel, onAddCategory, onClose, o
           </div>
 
           <div className="mt-6">
-            <SplitLinesTable lines={lines} onLines={setLines} total={entry.amount} options={listed} onAddAccount={onAddCategory} />
+            <SplitLinesTable lines={lines} onLines={setLines} total={entry.amount} options={listed} onAddAccount={onAddCategory} projectOptions={projectOptions.length > 0 ? projectOptions : null} onAddProject={onAddProject} />
           </div>
 
           <div className="mt-3 flex flex-wrap items-start justify-between gap-6">
@@ -119,7 +129,7 @@ export function SplitWindow({ draft, bankAccountLabel, onAddCategory, onClose, o
               <Button variant="secondary" iconLeft={Plus} disabled={lines.length >= MOST_SPLIT_LINES} onClick={() => setLines((current) => withAddedLine(current, entry.amount))} className="!rounded-md">
                 Add lines
               </Button>
-              <button type="button" onClick={() => setLines(startingSplitLines(startingAccount))} className="font-medium text-[var(--color-link-action)] hover:underline">
+              <button type="button" onClick={() => setLines(startingSplitLines(startingAccount, startingProject))} className="font-medium text-[var(--color-link-action)] hover:underline">
                 Reset
               </button>
             </div>

@@ -8,7 +8,7 @@ const CHECKING = "Assets:Bank:Checking";
 const typed = (type: string) => [{ key: "ui-type", value: type }];
 const row = (payee: string | null, otherAccounts: string[], type?: string, reference?: string) => ({ payee, otherAccounts, entryMetadata: [...(type ? typed(type) : []), ...(reference ? [{ key: "ui-ref", value: reference }] : [])] });
 const form = (changed: Partial<EntryRowForm> = {}): EntryRowForm => ({ type: "check", date: "2026-12-07", reference: "", payee: "", account: "Expenses:Office", memo: "", amount: "80", column: 0, currency: "USD", lines: null, ...changed });
-const line = (account: string, amount: string, description = ""): SplitLine => ({ key: account + amount, account, amount, description });
+const line = (account: string, amount: string, description = ""): SplitLine => ({ key: account + amount, account, amount, description, project: "" });
 const account = (name: string, openedOn: string, currencies = ["USD"]) => ({ name, openedOn, closedOn: null, currencies, metadata: [] });
 
 describe("the types", () => {
