@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { accountNames, NO_NAMES } from "@/lib/accounts/account-display";
-import { balancingFill, blankLine, checkEntry, columnTotals, currencyChoices, defaultReversalDate, reversalDateNote, linesAsCsv, linesFromPaste, reversalOf, withoutZeroValueLines, type FormAccount, type JournalForm, type JournalLine } from "@/lib/transactions/journal-entry";
+import { balancingFill, blankLine, checkEntry, columnTotals, currencyChoices, defaultReversalDate, reversalDateNote, linesAsCsv, linesFromPaste, projectOnNewLine, reversalOf, withAccount, withoutZeroValueLines, type FormAccount, type JournalForm, type JournalLine } from "@/lib/transactions/journal-entry";
 
 function account(name: string, currencies: string[] = ["USD"], closedOn: string | null = null): FormAccount {
   return { name, openedOn: "2026-01-01", closedOn, currencies, metadata: [] };
@@ -91,6 +91,16 @@ describe("a line's project", () => {
     expect(checkEntry(form([line("Expenses:Office:Rent", "500"), line("Assets:Bank:Checking", "", "500"), { ...blankLine(), project: "kitchen-remodel" }]), ACCOUNTS)).toEqual({ ok: false, error: "Every line with an amount needs an account." });
   });
 
+  test("a line's account decides whether it keeps its project: income and expenses do, another clears it, none leaves it", () => {
+    expect(withAccount(tile, "Income:Sales")).toEqual({ ...tile, account: "Income:Sales" });
+    expect(withAccount(tile, "Assets:Bank:Checking")).toEqual({ ...tile, account: "Assets:Bank:Checking", project: "" });
+    expect(withAccount(tile, "")).toEqual({ ...tile, account: "" });
+    // A copy of a line, or a pasted row: its project only on an income or expense line.
+    expect(projectOnNewLine("Expenses:Office:Rent", "garage")).toBe("garage");
+    expect(projectOnNewLine("Liabilities:Loan", "garage")).toBe("");
+    expect(projectOnNewLine("", "garage")).toBe("");
+  });
+
   test("the reversal keeps each line in its project, and nothing else of the line's", () => {
     const checked = checkEntry(form([tile, line("Assets:Bank:Checking", "", "500")]), ACCOUNTS);
     if (!checked.ok) throw new Error(checked.error);
@@ -107,6 +117,8 @@ describe("a line's project", () => {
     const pasted = linesFromPaste(`${csv}\nAssets:Bank:Checking\t\t5\t\tGarage`, ACCOUNTS, [GARAGE, KITCHEN]);
     // Garage is completed: not given to a new line.
     expect(pasted.slice(0, 3).map((each) => each.project)).toEqual(["kitchen-remodel", "", ""]);
+    // A project on a line that isn't income or an expense is left out.
+    expect(linesFromPaste("Assets:Bank:Checking\t5\t\t\tKitchen remodel\nExpenses:Office:Rent\t\t5\t\tKitchen remodel", ACCOUNTS, [KITCHEN]).slice(0, 2).map((each) => each.project)).toEqual(["", "kitchen-remodel"]);
     expect(linesFromPaste(csv, ACCOUNTS)[0].project).toBe("");
   });
 });

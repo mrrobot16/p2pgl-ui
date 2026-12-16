@@ -7,7 +7,8 @@ import { useColumnResize } from "@/components/ui/column-resize";
 import { FIELD_BASE_CLASSES } from "@/components/ui/field-styles";
 import { Select, type SelectOption } from "@/components/ui/select";
 import { formatAmount } from "@/lib/money/format-amount";
-import { amountLocked, blankLine, currencyTotals, lineFixed, type JournalLine, type KeptLine } from "@/lib/transactions/journal-entry";
+import { takesProject } from "@/lib/projects/projects";
+import { amountLocked, blankLine, currencyTotals, lineFixed, projectOnNewLine, withAccount, type JournalLine, type KeptLine } from "@/lib/transactions/journal-entry";
 
 const CELL = "border-l border-dotted border-[var(--color-divider-tertiary)] px-2 py-2";
 const CELL_INPUT = `${FIELD_BASE_CLASSES} h-9 w-full rounded px-3 text-sm`;
@@ -15,6 +16,9 @@ const NOTE = "mt-1 block text-xs text-[var(--color-icon-secondary)]";
 
 /** Under the total price's line, greyed whole (docs/parity/editing.md, part 2). */
 const TOTAL_PRICE_NOTE = "This line has a total price, so it can't change. To change it, delete the transaction and enter it again.";
+
+/** Over a greyed *Project* box, on a line that isn't income or an expense. */
+const PROJECT_HINT = "A project goes on an income or expense line.";
 
 type JournalLinesProperties = {
   lines: readonly JournalLine[];
@@ -42,8 +46,8 @@ function keptText(kept: KeptLine | null): string | null {
 
 /**
  * The entry's lines, as the old form's table: #, Account, Debits, Credits,
- * Description, *Project* for a company that has projects, a copy and a
- * delete button; typing a debit clears the
+ * Description, *Project* for a company that has projects (open on income
+ * and expense lines only), a copy and a delete button; typing a debit clears the
  * line's credit and the other way round; the *Total* row adds each column
  * up exactly, one row for each currency. A saved line keeps what can't
  * change (docs/parity/editing.md, part 2): a cost or price greys its
@@ -115,6 +119,7 @@ export function JournalLines({ lines, onChange, accountOptions, currency, lineCu
           const locked = amountLocked(line);
           const totalPrice = line.kept?.totalPrice === true;
           const kept = keptText(line.kept);
+          const projectOpen = !fixed && takesProject(line.account);
           return (
             <Fragment key={line.key}>
               <tr className={`${totalPrice ? "" : "border-b"} border-[var(--color-divider-tertiary)] hover:bg-[var(--color-table-row-hover)]`}>
@@ -122,7 +127,7 @@ export function JournalLines({ lines, onChange, accountOptions, currency, lineCu
                 <td className="px-2 py-2">
                   <Select
                     value={line.account}
-                    onChange={(account) => update(line.key, { account })}
+                    onChange={(account) => onChange(lines.map((other) => (other.key === line.key ? withAccount(other, account) : other)))}
                     options={accountOptions}
                     placeholder=""
                     size="sm"
@@ -173,8 +178,8 @@ export function JournalLines({ lines, onChange, accountOptions, currency, lineCu
                   <input value={line.description} disabled={totalPrice} onChange={(event) => update(line.key, { description: event.target.value })} aria-label={`Line ${index + 1} description`} className={CELL_INPUT} />
                 </td>
                 {withProjects ? (
-                  <td className={CELL}>
-                    {/* A line that can't change keeps the project it has. */}
+                  <td className={CELL} title={projectOpen || fixed ? undefined : PROJECT_HINT}>
+                    {/* Only an income or expense line is given a project; any other, and a line that can't change, keeps the one it has. */}
                     <Select
                       value={line.project}
                       onChange={(project) => update(line.key, { project })}
@@ -183,8 +188,8 @@ export function JournalLines({ lines, onChange, accountOptions, currency, lineCu
                       size="sm"
                       allowCustomValue={false}
                       clearable
-                      disabled={fixed}
-                      onAddNew={onAddProject && !fixed ? (name) => onAddProject(line.key, name) : undefined}
+                      disabled={!projectOpen}
+                      onAddNew={onAddProject && projectOpen ? (name) => onAddProject(line.key, name) : undefined}
                       inputAttributes={{ "aria-label": `Line ${index + 1} project` }}
                     />
                   </td>
@@ -192,7 +197,7 @@ export function JournalLines({ lines, onChange, accountOptions, currency, lineCu
                 <td className="px-1 text-center">
                   {/* A copy of a line that keeps a cost, a price or the bank's place would be a new one without them: none is offered. */}
                   {locked ? null : (
-                    <button type="button" aria-label={`Copy line ${index + 1}`} onClick={() => onChange([...lines.slice(0, index + 1), { ...line, key: blankLine().key, kept: null }, ...lines.slice(index + 1)])} className="text-[var(--color-text-global)]">
+                    <button type="button" aria-label={`Copy line ${index + 1}`} onClick={() => onChange([...lines.slice(0, index + 1), { ...line, key: blankLine().key, kept: null, project: projectOnNewLine(line.account, line.project) }, ...lines.slice(index + 1)])} className="text-[var(--color-text-global)]">
                       <Copy className="h-5 w-5" aria-hidden="true" />
                     </button>
                   )}

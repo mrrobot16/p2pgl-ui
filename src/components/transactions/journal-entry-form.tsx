@@ -18,7 +18,7 @@ import { sendLedgerRequests, useLedgerQuery } from "@/lib/gl-node/use-ledger-que
 import { useProjectList } from "@/lib/projects/use-project-list";
 import { todayIsoDate } from "@/lib/reports/dates";
 import { attemptFor, nextReference, withEntryId, type EntryAttempt } from "@/lib/transactions/entry-metadata";
-import { blankLine, defaultReversalDate, linesAsCsv, linesFromPaste, reversalDateNote, reversalOf, STARTING_LINE_COUNT, startingLines, type JournalLine } from "@/lib/transactions/journal-entry";
+import { blankLine, defaultReversalDate, linesAsCsv, linesFromPaste, projectOnNewLine, reversalDateNote, reversalOf, STARTING_LINE_COUNT, startingLines, type JournalLine } from "@/lib/transactions/journal-entry";
 import type { ReversalForm } from "@/lib/transactions/reverse-entry";
 import { saveRefusal } from "@/lib/transactions/save-refusal";
 
@@ -35,7 +35,7 @@ function takeCopiedLines(): JournalLine[] | null {
     const stored = window.localStorage.getItem(COPY_STORAGE_KEY);
     window.localStorage.removeItem(COPY_STORAGE_KEY);
     const lines = stored ? (JSON.parse(stored) as Partial<CopiedLine>[]) : [];
-    return lines.length > 0 ? lines.map((line) => ({ ...blankLine(), account: line.account ?? "", debit: line.debit ?? "", credit: line.credit ?? "", description: line.description ?? "", project: line.project ?? "" })) : null;
+    return lines.length > 0 ? lines.map((line) => ({ ...blankLine(), account: line.account ?? "", debit: line.debit ?? "", credit: line.credit ?? "", description: line.description ?? "", project: projectOnNewLine(line.account ?? "", line.project ?? "") })) : null;
   } catch {
     return null;
   }

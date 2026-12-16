@@ -64,11 +64,15 @@ async function openForm(page: Page, company: TestCompany, query = ""): Promise<v
   await expect(page.getByLabel("Line 1 account")).toBeVisible();
 }
 
-async function fillLine(page: Page, number: number, account: string, column: "debit" | "credit", amount: string): Promise<void> {
+async function chooseAccount(page: Page, number: number, account: string): Promise<void> {
   const field = page.getByLabel(`Line ${number} account`);
   await field.click();
   await field.fill(account.split(":").at(-1) ?? account);
   await page.getByRole("listbox").getByRole("option", { name: account.split(":").join(" › ") }).click();
+}
+
+async function fillLine(page: Page, number: number, account: string, column: "debit" | "credit", amount: string): Promise<void> {
+  await chooseAccount(page, number, account);
   await page.getByLabel(`Line ${number} ${column}`).fill(amount);
 }
 
@@ -78,7 +82,7 @@ async function chooseProject(page: Page, line: number, name: string): Promise<vo
   await expect(page.getByLabel(`Line ${line} project`)).toHaveValue(name);
 }
 
-test("no Project column until the company has a project; then a line's project is saved on its line, the window shows it, and gl-node's report counts it", async ({ page }) => {
+test("no Project column until the company has a project; then an income or expense line's project is saved on its line, the window shows it, and gl-node's report counts it", async ({ page }) => {
   const company = await writableCompany();
   await openForm(page, company);
   await expect(page.getByLabel("Currency", { exact: true })).toHaveValue("USD");
@@ -88,23 +92,31 @@ test("no Project column until the company has a project; then a line's project i
   await addProject(company, "garage", "Garage", "completed");
   await page.reload();
   await expect(page.getByRole("columnheader", { name: "Project" })).toBeVisible();
-  // A completed project isn't offered.
-  await page.getByLabel("Line 1 project").click();
-  expect(await page.getByRole("listbox").getByRole("option").allInnerTexts()).toEqual(["Kitchen remodel"]);
-  await page.keyboard.press("Escape");
+  // The box opens on an income or expense line only: not before the line has an account.
+  await expect(page.getByLabel("Line 1 project")).toBeDisabled();
+  await expect(page.getByRole("cell").filter({ has: page.getByLabel("Line 1 project") })).toHaveAttribute("title", "A project goes on an income or expense line.");
 
   await page.getByLabel("Journal date").fill("2026-03-31");
   await page.getByLabel("Memo").fill("Tile");
   await fillLine(page, 1, "Expenses:Materials", "debit", "812.40");
+  await expect(page.getByLabel("Line 1 project")).toBeEnabled();
+  await expect(page.getByRole("cell").filter({ has: page.getByLabel("Line 1 project") })).not.toHaveAttribute("title");
+  // A completed project isn't offered.
+  await page.getByLabel("Line 1 project").click();
+  expect(await page.getByRole("listbox").getByRole("option").allInnerTexts()).toEqual(["Kitchen remodel"]);
+  await page.keyboard.press("Escape");
+  await chooseProject(page, 1, "Kitchen remodel");
+  // Another income or expense account keeps it; a bank account clears it and greys the box.
+  await chooseAccount(page, 1, "Income:Sales");
+  await expect(page.getByLabel("Line 1 project")).toHaveValue("Kitchen remodel");
+  await chooseAccount(page, 1, "Assets:Bank:Checking");
+  await expect(page.getByLabel("Line 1 project")).toHaveValue("");
+  await expect(page.getByLabel("Line 1 project")).toBeDisabled();
+  await chooseAccount(page, 1, "Expenses:Materials");
+  await expect(page.getByLabel("Line 1 project")).toHaveValue("");
   await chooseProject(page, 1, "Kitchen remodel");
   await fillLine(page, 2, "Assets:Bank:Checking", "credit", "812.40");
-  // A line with only a project is asked for the rest.
-  await chooseProject(page, 3, "Kitchen remodel");
-  await page.getByRole("button", { name: "More save options" }).click();
-  await page.getByRole("menuitem", { name: "Save and close" }).click();
-  await expect(page.getByText("Every line with an amount needs an account.")).toBeVisible();
-  await page.getByLabel("Line 3 project").fill("");
-  await page.getByLabel("Line 3 debit").click();
+  await expect(page.getByLabel("Line 2 project")).toBeDisabled();
   await page.getByRole("button", { name: "More save options" }).click();
   await page.getByRole("menuitem", { name: "Save and close" }).click();
   await expect(page.getByText("Journal entry saved")).toBeVisible();
@@ -131,8 +143,9 @@ test("a line's + Add new makes the project and gives it to the line; Save and Re
   await openForm(page, company);
   await page.getByLabel("Journal date").fill("2026-03-31");
   await page.getByLabel("Memo").fill("Insulation");
-  await fillLine(page, 1, "Expenses:Materials", "debit", "90");
-  await fillLine(page, 2, "Assets:Bank:Checking", "credit", "90");
+  await fillLine(page, 1, "Expenses:Materials", "debit", "60");
+  await fillLine(page, 2, "Expenses:Labor", "debit", "30");
+  await fillLine(page, 3, "Assets:Bank:Checking", "credit", "90");
 
   const field = page.getByLabel("Line 1 project");
   await field.click();
@@ -144,7 +157,7 @@ test("a line's + Add new makes the project and gives it to the line; Save and Re
   await expect(page.getByText("Attic created")).toBeVisible();
   await expect(field).toHaveValue("Attic");
   // What was typed is still there, and the new project is offered on other lines.
-  await expect(page.getByLabel("Line 1 debit")).toHaveValue("90");
+  await expect(page.getByLabel("Line 1 debit")).toHaveValue("60");
   await page.getByLabel("Line 2 project").click();
   expect(await page.getByRole("listbox").getByRole("option").allInnerTexts()).toEqual(["Attic", "Kitchen remodel"]);
   await page.keyboard.press("Escape");
@@ -155,8 +168,8 @@ test("a line's + Add new makes the project and gives it to the line; Save and Re
   await question.getByRole("button", { name: "Save and Reverse" }).click();
   await expect(page.getByText("Journal entry saved and reversed")).toBeVisible();
   expect(await books(company)).toEqual([
-    ["Insulation", [["Expenses:Materials", "90", "attic"], ["Assets:Bank:Checking", "-90", ""]]],
-    ['Reversal of "Insulation" of 2026-03-31', [["Expenses:Materials", "-90", "attic"], ["Assets:Bank:Checking", "90", ""]]]
+    ["Insulation", [["Expenses:Materials", "60", "attic"], ["Expenses:Labor", "30", ""], ["Assets:Bank:Checking", "-90", ""]]],
+    ['Reversal of "Insulation" of 2026-03-31', [["Expenses:Materials", "-60", "attic"], ["Expenses:Labor", "-30", ""], ["Assets:Bank:Checking", "90", ""]]]
   ]);
 });
 
@@ -175,8 +188,9 @@ test("Edit shows each line's project, a completed one too; changed and cleared, 
   await expect(page.getByLabel("Line 1 project")).toHaveValue("Garage");
   await expect(page.getByLabel("Line 2 project")).toHaveValue("Kitchen remodel");
   await expect(page.getByLabel("Line 3 project")).toHaveValue("");
+  await expect(page.getByLabel("Line 3 project")).toBeDisabled();
   // The completed one stays offered here, since a line has it.
-  await page.getByLabel("Line 3 project").click();
+  await page.getByLabel("Line 2 project").click();
   expect(await page.getByRole("listbox").getByRole("option").allInnerTexts()).toEqual(["Garage", "Kitchen remodel"]);
   await page.keyboard.press("Escape");
 
@@ -205,18 +219,19 @@ test("Edit shows each line's project, a completed one too; changed and cleared, 
   await readingContext.close();
 });
 
-test("a project typed on the entry itself in the .bean shows on its lines, and is saved on them", async ({ page }) => {
+test("a project typed on the entry itself in the .bean shows on its lines, the bank's greyed, and is saved on them", async ({ page }) => {
   const company = await writableCompany();
   await addProject(company, "kitchen-remodel", "Kitchen remodel");
   const txid = await write(company, "2026-06-01", "Whole job", [["Expenses:Materials", "40.00"], ["Assets:Bank:Checking", "-40.00"]], "kitchen-remodel");
   await openForm(page, company, `?edit=${txid}`);
   await expect(page.getByLabel("Line 1 project")).toHaveValue("Kitchen remodel");
+  // A line that isn't income or an expense keeps the project it has, and can't be given another.
   await expect(page.getByLabel("Line 2 project")).toHaveValue("Kitchen remodel");
-  await page.getByLabel("Line 2 project").fill("");
-  await page.getByLabel("Line 2 debit").click();
+  await expect(page.getByLabel("Line 2 project")).toBeDisabled();
+  await page.getByLabel("Line 1 description").fill("Grout");
   await page.getByRole("button", { name: "Save and close" }).click();
   await expect(page.getByText("Changes saved")).toBeVisible();
-  expect(await books(company)).toEqual([["Whole job", [["Expenses:Materials", "40.00", "kitchen-remodel"], ["Assets:Bank:Checking", "-40.00", ""]]]]);
+  expect(await books(company)).toEqual([["Whole job", [["Expenses:Materials", "40.00", "kitchen-remodel"], ["Assets:Bank:Checking", "-40.00", "kitchen-remodel"]]]]);
   const entry = ((await ask(company, "{ journal(limit: 1) { metadata { key } } }")).journal as { metadata: { key: string }[] }[])[0];
   expect(entry.metadata.map((each) => each.key)).not.toContain(PROJECT_KEY);
 });

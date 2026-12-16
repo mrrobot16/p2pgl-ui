@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { filterProjects, lineProject, projectChoices, projectIdentifier, projectMetadata, projectName, projectNameProblem, projectNamedBy, projectsFrom, type Project, type ProjectRecord } from "@/lib/projects/projects";
+import { filterProjects, lineProject, projectChoices, projectIdentifier, projectMetadata, projectName, projectNameProblem, projectNamedBy, projectsFrom, takesProject, type Project, type ProjectRecord } from "@/lib/projects/projects";
 
 function record(identifier: string, values: Record<string, string>): ProjectRecord {
   return { description: identifier, metadata: Object.entries({ "ui-dimension": "project", ...values }).map(([key, value]) => ({ key, value })) };
@@ -84,6 +84,11 @@ describe("a line's project", () => {
     expect(lineProject([{ key: "ui-memo", value: "Tile" }], onEntry)).toBe("kitchen-remodel");
     expect(lineProject([], [])).toBe("");
     expect(lineProject(null)).toBe("");
+  });
+
+  test("only an income or expense line takes one", () => {
+    expect(["Income:Sales", "Expenses:Office:Rent"].map(takesProject)).toEqual([true, true]);
+    expect(["Assets:Bank:Checking", "Liabilities:Loan", "Equity:Opening-Balances", "Income", "Expenses", ""].map(takesProject)).toEqual([false, false, false, false, false, false]);
   });
 
   test("its name, or its id when the list doesn't have it", () => {

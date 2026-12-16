@@ -4,7 +4,7 @@ import type { JournalEntryAccountsQuery, TransactionInput } from "@/graphql/gene
 import { accountNamedBy, accountNames, shownPath, type AccountNames } from "@/lib/accounts/account-display";
 import { ENTRY_METADATA_KEYS, entryReference, journalEntryMetadata, REFERENCE_MAXIMUM_LENGTH, reversalReference } from "@/lib/transactions/entry-metadata";
 import { formatAmount } from "@/lib/money/format-amount";
-import { PROJECT_KEY, projectName, projectNamedBy, type Project } from "@/lib/projects/projects";
+import { PROJECT_KEY, projectName, projectNamedBy, takesProject, type Project } from "@/lib/projects/projects";
 import { formatShortDate, isIsoDate, isoDateOf, type IsoDate } from "@/lib/reports/dates";
 
 export type FormAccount = JournalEntryAccountsQuery["accounts"][number];
@@ -70,6 +70,20 @@ function amountOf(text: string): Big | null {
   if (cleaned === "") return new Big(0);
   if (!/^\d+(\.\d+)?$/.test(cleaned)) return null;
   return new Big(cleaned);
+}
+
+/**
+ * `line` on `account`. A project stays only on an income or expense line
+ * (docs/parity/projects.md, part 2): another account clears it; no account
+ * leaves it for the one chosen next.
+ */
+export function withAccount(line: JournalLine, account: string): JournalLine {
+  return { ...line, account, project: account === "" || takesProject(account) ? line.project : "" };
+}
+
+/** The project a new line on `account` starts with (a copy's, a pasted row's): `project` when the account takes one. */
+export function projectOnNewLine(account: string, project: string): string {
+  return takesProject(account) ? project : "";
 }
 
 /** A line the person used: one with an account, an amount, a description or a project. */
@@ -291,8 +305,8 @@ export function linesAsCsv(lines: readonly JournalLine[], names: AccountNames, p
  * separated), accounts matched by their name in the books or the one
  * shown with its path, any case (an unknown one is left empty); a header
  * row is skipped. A fifth cell names the line's project, by its name or
- * id (one unknown or completed is left out). The form keeps eight lines
- * at least.
+ * id (one unknown or completed is left out, as is any on a line that
+ * isn't income or an expense). The form keeps eight lines at least.
  */
 export function linesFromPaste(text: string, accounts: readonly FormAccount[], projects: readonly Project[] | null = null): JournalLine[] {
   const names = accountNames(accounts);
@@ -303,14 +317,10 @@ export function linesFromPaste(text: string, accounts: readonly FormAccount[], p
     .map((row) => row.split(row.includes("\t") ? "\t" : ",").map((cell) => cell.trim().replace(/^"(.*)"$/, "$1")));
   const lines = rows
     .filter(([account = ""]) => account.toLowerCase() !== "account")
-    .map(([account = "", debit = "", credit = "", description = "", project = ""]) => ({
-      ...blankLine(),
-      account: accountNamedBy(names, known, account) ?? "",
-      debit: debit.replace(/[$,]/g, ""),
-      credit: credit.replace(/[$,]/g, ""),
-      description,
-      project: projectNamedBy(projects ?? [], project)
-    }));
+    .map(([typedAccount = "", debit = "", credit = "", description = "", project = ""]) => {
+      const account = accountNamedBy(names, known, typedAccount) ?? "";
+      return { ...blankLine(), account, debit: debit.replace(/[$,]/g, ""), credit: credit.replace(/[$,]/g, ""), description, project: projectOnNewLine(account, projectNamedBy(projects ?? [], project)) };
+    });
   while (lines.length < STARTING_LINE_COUNT) lines.push(blankLine());
   return lines;
 }

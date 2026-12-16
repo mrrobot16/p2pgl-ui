@@ -55,8 +55,15 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API.
 - [x] Completed projects aren't offered, but one stays on a line that has
       it, and is then offered on the form's other lines. An id with no
       project behind it (typed into the `.bean`) shows as the id
-- [x] The choice can be cleared. A line with only a project is asked for
-      its account and amount
+- [x] Only an income or expense line is given a project (the maintainer,
+      2026-12-16): gl-node's report by project reads those lines alone, so
+      one on a bank, asset, liability or equity line would count nowhere.
+      On any other line, and before a line has its account, the box is
+      greyed, and pointing at it says *A project goes on an income or
+      expense line.* Changing a line's account to one of the others clears
+      its project. Such a line that already has one (typed into the
+      `.bean`, or from the entry's own) shows it and keeps it
+- [x] The choice can be cleared
 - [x] *+ Add new* in the picker, for a key that can write: *New project*
       with the name typed; saved, the line has it and what was typed stays
 - [x] Editing: changing or clearing a line's project counts as a change,
@@ -68,7 +75,8 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API.
       the project's figures go back too
 - [x] *Copy* carries it; *Export CSV* adds a *Project* column (the name)
       once the company has projects, and *Paste Excel* reads a fifth cell,
-      by name or id
+      by name or id. A copied or pasted line that isn't income or an
+      expense comes without a project
 - [x] The transaction's window: a *Project* column when a line has one, by
       its name, in every version of its history
 
@@ -113,4 +121,6 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API.
       saved on its line, in the window, and counted by gl-node's
       `groupedIncomeStatement`; *+ Add new*; *Save and Reverse*; an edit
       that changes and clears; *Reverse*; a read key; an entry-level key.
+      Income and expense lines only (2026-12-16): the box greyed elsewhere,
+      a bank account clearing the line's project, a saved one kept.
       The form still asks once; 239.2 KB first-load JavaScript

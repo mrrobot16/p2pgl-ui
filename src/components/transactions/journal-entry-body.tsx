@@ -16,7 +16,7 @@ import { useCompanies } from "@/lib/companies/use-companies";
 import { useAllows } from "@/lib/companies/use-key-holder";
 import { sendLedgerRequests } from "@/lib/gl-node/use-ledger-query";
 import { projectChoices, type Project } from "@/lib/projects/projects";
-import { blankLine, lineFixed, openAccounts, startingLines, withoutZeroValueLines, type FormAccount } from "@/lib/transactions/journal-entry";
+import { blankLine, lineFixed, openAccounts, startingLines, withAccount, withoutZeroValueLines, type FormAccount } from "@/lib/transactions/journal-entry";
 import { accountTitle } from "@/lib/transactions/transaction-rows";
 
 const LABEL = "mb-1 block text-sm text-[var(--color-text-primary)]";
@@ -166,7 +166,7 @@ export function JournalEntryBody({ state, accounts, accountsReady, accountsError
           describe={(problem) => connectionErrorMessage(problem, active?.nodeUrl ?? "")}
           onClose={() => setAdding(null)}
           onSaved={(fullName, _created, shown) => {
-            set.lines((current) => current.map((line) => (line.key === adding.lineKey ? { ...line, account: fullName } : line)));
+            set.lines((current) => current.map((line) => (line.key === adding.lineKey ? withAccount(line, fullName) : line)));
             setAdded((current) => [...current, fullName]);
             setAdding(null);
             toast({ variant: "success", title: savedMessage(shown, true) });

@@ -100,6 +100,15 @@ export function lineProject(lineMetadata: readonly Metadata[] | null | undefined
   return valueOf(lineMetadata ?? [], PROJECT_KEY) ?? valueOf(entryMetadata ?? [], PROJECT_KEY) ?? "";
 }
 
+/**
+ * Whether a line on `account` can be given a project: gl-node's report by
+ * project reads income and expense lines only, so one on a bank, asset,
+ * liability or equity line would count nowhere (the maintainer, 2026-12-16).
+ */
+export function takesProject(account: string): boolean {
+  return account.startsWith("Income:") || account.startsWith("Expenses:");
+}
+
 /** A project's name by its id; the id itself for one the list doesn't have. */
 export function projectName(projects: readonly Project[], identifier: string): string {
   return projects.find((project) => project.identifier === identifier)?.name ?? identifier;
