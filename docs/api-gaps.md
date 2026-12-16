@@ -23,8 +23,28 @@ decision on how it works on an append-only ledger.
 
 - Editing and deleting a transaction, and *Undo* on a posted bank
   transaction: *decided (2026-12-08), item 23; shipped in 0.10.0.*
-  Voiding still waits
-- Batch edits (batch actions on several rows at once)
+  Voiding still waits: *planned for 0.11.0* (gl-node session,
+  2026-12-15; openledger-v2 entry 016), with restoring and batches
+- Restoring a deleted transaction: *built on gl-node's main, not tagged
+  yet* (2026-12-15): `restoreTransactions(txids)`, at most 100, each on
+  its own, by the txid `deletedEntries` gives; `RESTORED` in the history.
+  Its refusal `NOT_DELETED` becomes `NOT_RESTORABLE` with voiding, before
+  any release. The UI adds *Restore* to the deleted list once it's in a
+  release. Today the deleted list can't say the bank had withdrawn an
+  entry, so the UI can't ask before restoring it. *Proposed by the
+  gl-node session (2026-12-15), waiting for the maintainer:* the
+  withdrawal is kept, `deletedEntries`' transaction shows `bankChange`
+  `REMOVED`, and one restored anyway is marked again
+- Batch edits (batch actions on several rows at once): *planned for
+  0.11.0* (entry 016): `changeTransactions`, at most 100 edits, voids,
+  deletes and restores, all or none, and `undoBatch`. What the old
+  register's *Batch* did and the UI session's comments on the draft went
+  to the gl-node session on 2026-12-15, and all were taken (its plan,
+  *What the UI session said*): among them `transactions(txids)` to read
+  100 entries at once, a change that changes nothing skipped, every
+  refusal at once, and the undo of a void as a restore. The old
+  *Reconcile Status* field waits for cleared marks; the old *Select all*
+  of every matching row becomes the page's 100
 - The cleared and reconciled flags, and reconciliation itself
 - Overwriting the `.bean`, and restoring an old version
 - Moving an account's opening date earlier (asked 2026-12-02): an account
