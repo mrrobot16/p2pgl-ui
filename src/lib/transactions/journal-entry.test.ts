@@ -67,6 +67,50 @@ describe("checkEntry", () => {
   });
 });
 
+describe("a line's project", () => {
+  const KITCHEN = { identifier: "kitchen-remodel", name: "Kitchen remodel", status: "in-progress" as const };
+  const GARAGE = { identifier: "garage", name: "Garage", status: "completed" as const };
+  const tile = { ...line("Expenses:Office:Rent", "500"), description: "Tile", project: "kitchen-remodel" };
+
+  test("is sent on its line, after its description; a line without one carries none", () => {
+    const checked = checkEntry(form([tile, line("Assets:Bank:Checking", "", "500")]), ACCOUNTS);
+    expect(checked.ok && checked.input.postings).toEqual([
+      {
+        account: "Expenses:Office:Rent",
+        amount: { number: "500", currency: "USD" },
+        metadata: [
+          { key: "ui-memo", value: "Tile" },
+          { key: "ui-dim-project", value: "kitchen-remodel" }
+        ]
+      },
+      { account: "Assets:Bank:Checking", amount: { number: "-500", currency: "USD" } }
+    ]);
+  });
+
+  test("a line with only a project is a line: it needs its account and amount", () => {
+    expect(checkEntry(form([line("Expenses:Office:Rent", "500"), line("Assets:Bank:Checking", "", "500"), { ...blankLine(), project: "kitchen-remodel" }]), ACCOUNTS)).toEqual({ ok: false, error: "Every line with an amount needs an account." });
+  });
+
+  test("the reversal keeps each line in its project, and nothing else of the line's", () => {
+    const checked = checkEntry(form([tile, line("Assets:Bank:Checking", "", "500")]), ACCOUNTS);
+    if (!checked.ok) throw new Error(checked.error);
+    expect(reversalOf(checked.input, "2026-04-01").postings).toEqual([
+      { account: "Expenses:Office:Rent", amount: { number: "-500", currency: "USD" }, metadata: [{ key: "ui-dim-project", value: "kitchen-remodel" }] },
+      { account: "Assets:Bank:Checking", amount: { number: "500", currency: "USD" } }
+    ]);
+  });
+
+  test("Export CSV names it in a fifth column once the company has projects; Paste Excel reads it back", () => {
+    const csv = linesAsCsv([tile, line("Assets:Bank:Checking", "", "500")], NO_NAMES, [GARAGE, KITCHEN]);
+    expect(csv).toBe('"Account","Debits","Credits","Description","Project"\n"Expenses › Office › Rent","500","","Tile","Kitchen remodel"\n"Assets › Bank › Checking","","500","",""');
+    expect(linesAsCsv([tile], NO_NAMES, [])).toBe('"Account","Debits","Credits","Description"\n"Expenses › Office › Rent","500","","Tile"');
+    const pasted = linesFromPaste(`${csv}\nAssets:Bank:Checking\t\t5\t\tGarage`, ACCOUNTS, [GARAGE, KITCHEN]);
+    // Garage is completed: not given to a new line.
+    expect(pasted.slice(0, 3).map((each) => each.project)).toEqual(["kitchen-remodel", "", ""]);
+    expect(linesFromPaste(csv, ACCOUNTS)[0].project).toBe("");
+  });
+});
+
 describe("the rest of the form", () => {
   test("currencies the open accounts take, the most used first", () => {
     expect(currencyChoices(ACCOUNTS)).toEqual(["USD", "EUR"]);

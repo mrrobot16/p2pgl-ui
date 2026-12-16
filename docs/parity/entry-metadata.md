@@ -47,6 +47,8 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       transaction is split (gl-node 0.9.0; `docs/parity/bank-transactions.md`,
       *Split*) or the register's entry row is. At most 1,000 characters; left out when blank; shown under
       the line's account in the transaction window
+- [x] `ui-dim-project`, on a line: the id of its project, since 2026-12-15
+      (`docs/parity/projects.md`, part 2)
 
 ## Journal Entry form
 

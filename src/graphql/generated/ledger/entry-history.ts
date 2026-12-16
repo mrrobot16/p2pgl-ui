@@ -63,7 +63,7 @@ export type EntryHistoryQueryVariables = Exact<{
 }>;
 
 
-export type EntryHistoryQuery = { entryHistory: { entryId: string, currentTxid: string | null, versionCount: number, versions: Array<{ txid: string, entryId: string, current: boolean, date: string, flag: string, payee: string | null, narration: string | null, tags: Array<string>, links: Array<string>, enteredBy: string | null, enteredByName: string | null, bankChange: { kind: BankChangeKind, date: string | null, amount: { number: string, currency: string } | null } | null, metadata: Array<{ key: string, value: string }>, postings: Array<{ account: string, totalPrice: boolean, bankLine: boolean, amount: { number: string, currency: string }, cost: { number: string, currency: string } | null, price: { number: string, currency: string } | null, metadata: Array<{ key: string, value: string }> }> }>, changes: Array<{ kind: ChangeKind, from: string, to: string | null, by: string | null, byName: string | null, at: string, applied: boolean }> } | null };
+export type EntryHistoryQuery = { entryHistory: { entryId: string, currentTxid: string | null, versionCount: number, versions: Array<{ txid: string, entryId: string, current: boolean, date: string, flag: string, payee: string | null, narration: string | null, tags: Array<string>, links: Array<string>, enteredBy: string | null, enteredByName: string | null, bankChange: { kind: BankChangeKind, date: string | null, amount: { number: string, currency: string } | null } | null, metadata: Array<{ key: string, value: string }>, postings: Array<{ account: string, totalPrice: boolean, bankLine: boolean, amount: { number: string, currency: string }, cost: { number: string, currency: string } | null, price: { number: string, currency: string } | null, metadata: Array<{ key: string, value: string }> }> }>, changes: Array<{ kind: ChangeKind, from: string, to: string | null, by: string | null, byName: string | null, at: string, applied: boolean }> } | null, records: Array<{ description: string, metadata: Array<{ key: string, value: string }> }> };
 
 export type TransactionVersionQueryVariables = Exact<{
   txid: string;
@@ -162,6 +162,13 @@ export const EntryHistoryDocument = new TypedDocumentString(`
       byName
       at
       applied
+    }
+  }
+  records(type: "ui-dimension-value", limit: 10000) {
+    description
+    metadata {
+      key
+      value
     }
   }
 }

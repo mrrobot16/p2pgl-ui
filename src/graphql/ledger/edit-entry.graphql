@@ -60,6 +60,14 @@ query EditEntry($txid: TxId!) {
   entryHistory(txid: $txid) {
     currentTxid
   }
+  # The projects a line can be given (docs/parity/projects.md): 10,000 is gl-node's most in one page.
+  records(type: "ui-dimension-value", limit: 10000) {
+    description
+    metadata {
+      key
+      value
+    }
+  }
 }
 
 # The whole entry as it should be. `alreadyExisted`: nothing was written

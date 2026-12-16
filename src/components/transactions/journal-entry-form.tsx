@@ -15,6 +15,7 @@ import { AppendJournalEntryDocument, JournalEntryAccountsDocument, type AppendJo
 import { accountNames } from "@/lib/accounts/account-display";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { sendLedgerRequests, useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
+import { useProjectList } from "@/lib/projects/use-project-list";
 import { todayIsoDate } from "@/lib/reports/dates";
 import { attemptFor, nextReference, withEntryId, type EntryAttempt } from "@/lib/transactions/entry-metadata";
 import { blankLine, defaultReversalDate, linesAsCsv, linesFromPaste, reversalDateNote, reversalOf, STARTING_LINE_COUNT, startingLines, type JournalLine } from "@/lib/transactions/journal-entry";
@@ -25,7 +26,7 @@ const RED_LINK = "text-left text-sm font-semibold text-[var(--color-negative)] h
 /** Where *Copy* leaves the lines for the new tab it opens (the old app's way). */
 export const COPY_STORAGE_KEY = "newgl:journal-copy:v1";
 
-type CopiedLine = Pick<JournalLine, "account" | "debit" | "credit" | "description">;
+type CopiedLine = Pick<JournalLine, "account" | "debit" | "credit" | "description" | "project">;
 
 /** Takes the lines *Copy* left for this tab, once. */
 function takeCopiedLines(): JournalLine[] | null {
@@ -34,16 +35,16 @@ function takeCopiedLines(): JournalLine[] | null {
     const stored = window.localStorage.getItem(COPY_STORAGE_KEY);
     window.localStorage.removeItem(COPY_STORAGE_KEY);
     const lines = stored ? (JSON.parse(stored) as Partial<CopiedLine>[]) : [];
-    return lines.length > 0 ? lines.map((line) => ({ ...blankLine(), account: line.account ?? "", debit: line.debit ?? "", credit: line.credit ?? "", description: line.description ?? "" })) : null;
+    return lines.length > 0 ? lines.map((line) => ({ ...blankLine(), account: line.account ?? "", debit: line.debit ?? "", credit: line.credit ?? "", description: line.description ?? "", project: line.project ?? "" })) : null;
   } catch {
     return null;
   }
 }
 
-/** *Copy*: the lines (account, amounts, description) to a new tab's new entry; false when they can't be left there. */
+/** *Copy*: the lines (account, amounts, description, project) to a new tab's new entry; false when they can't be left there. */
 export function copyLines(lines: readonly JournalLine[]): boolean {
   try {
-    const copied: CopiedLine[] = lines.map(({ account, debit, credit, description }) => ({ account, debit, credit, description }));
+    const copied: CopiedLine[] = lines.map(({ account, debit, credit, description, project }) => ({ account, debit, credit, description, project }));
     window.localStorage.setItem(COPY_STORAGE_KEY, JSON.stringify(copied));
   } catch {
     return false;
@@ -81,6 +82,7 @@ export function JournalEntryForm({ reversal = null, notice = null }: { reversal?
   const leave = useLeaveForm();
   const accountsAnswer = useLedgerQuery(JournalEntryAccountsDocument, {});
   const accounts = accountsAnswer.data?.accounts ?? [];
+  const projects = useProjectList(accountsAnswer.data?.records ?? null);
   const [opening] = useState(() => ({
     date: reversal?.date ?? todayIsoDate(),
     reference: reversal?.reference ?? "",
@@ -157,7 +159,7 @@ export function JournalEntryForm({ reversal = null, notice = null }: { reversal?
 
   async function pasteLines() {
     try {
-      state.set.lines(linesFromPaste(await navigator.clipboard.readText(), accounts));
+      state.set.lines(linesFromPaste(await navigator.clipboard.readText(), accounts, projects));
     } catch {
       toast({ variant: "error", title: "Couldn't read the clipboard", description: "Allow clipboard access and try again." });
     }
@@ -165,7 +167,7 @@ export function JournalEntryForm({ reversal = null, notice = null }: { reversal?
 
   const toolbar = (
     <>
-      <button type="button" onClick={() => downloadCsv(linesAsCsv(form.lines, accountNames(accounts)))} className={TOOLBAR_LINK}>
+      <button type="button" onClick={() => downloadCsv(linesAsCsv(form.lines, accountNames(accounts), projects))} className={TOOLBAR_LINK}>
         Export CSV
       </button>
       <button type="button" onClick={() => void pasteLines()} className={TOOLBAR_LINK}>
@@ -221,6 +223,7 @@ export function JournalEntryForm({ reversal = null, notice = null }: { reversal?
         accountsReady={accountsAnswer.data !== null}
         accountsError={accountsAnswer.error}
         onAccountsChanged={() => accountsAnswer.retry()}
+        projects={projects}
         notice={notice}
         dateNote={{ text: reversalDateNote(form.date, reversedDate), tone: "warning" }}
         linesNote={leftOut ? <p className="mb-3 text-sm text-[var(--color-text-primary)]">The payee and the lines&apos; descriptions aren&apos;t carried over.</p> : null}

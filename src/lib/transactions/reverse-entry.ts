@@ -1,6 +1,7 @@
 import Big from "big.js";
 
 import { ENTRY_METADATA_KEYS, JOURNAL_ENTRY_TYPE, entryReference, lineMemo, reversalReference } from "@/lib/transactions/entry-metadata";
+import { lineProject } from "@/lib/projects/projects";
 import { blankLine, defaultReversalDate, reversalNarration, STARTING_LINE_COUNT, type JournalLine } from "@/lib/transactions/journal-entry";
 import type { TransactionEntry } from "@/lib/transactions/transaction-rows";
 
@@ -32,12 +33,12 @@ export type ReversalForm = {
   reversedDate: string;
 };
 
-/** The opposite entry: dated the first of the month after, number `<no.>-R`, each debit a credit and each credit a debit. */
+/** The opposite entry: dated the first of the month after, number `<no.>-R`, each debit a credit and each credit a debit, in the line's project. */
 export function reversalForm(entry: TransactionEntry): ReversalForm {
   const lines = entry.postings.map((posting) => {
     const amount = new Big(posting.amount.number);
     // A debit (above zero) becomes a credit, and the other way round.
-    return { ...blankLine(), account: posting.account, debit: amount.lt(0) ? amount.abs().toFixed() : "", credit: amount.gt(0) ? amount.toFixed() : "" };
+    return { ...blankLine(), account: posting.account, debit: amount.lt(0) ? amount.abs().toFixed() : "", credit: amount.gt(0) ? amount.toFixed() : "", project: lineProject(posting.metadata, entry.metadata) };
   });
   return {
     date: defaultReversalDate(entry.date),

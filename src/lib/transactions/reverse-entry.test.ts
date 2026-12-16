@@ -61,6 +61,13 @@ describe("the form Reverse fills in", () => {
     expect([form.reference, form.memo]).toEqual(["", "Reversal of the journal entry of 2026-12-31"]);
   });
 
+  test("each line stays in its project: its own, or the entry's", () => {
+    const project = (identifier: string) => ({ key: "ui-dim-project", value: identifier });
+    const form = reversalForm({ ...wages, metadata: [...wages.metadata, project("garage")], postings: [{ ...wages.postings[0], metadata: [project("kitchen-remodel")] }, wages.postings[1]] });
+    expect(form.lines.slice(0, 3).map((line) => line.project)).toEqual(["kitchen-remodel", "garage", ""]);
+    expect(form.leftOut).toBe(false);
+  });
+
   test("a payee or a line's description can't be carried yet: the form says so", () => {
     expect(reversalForm({ ...wages, payee: "Staff" }).leftOut).toBe(true);
     expect(reversalForm({ ...wages, postings: [{ ...wages.postings[0], metadata: [{ key: "ui-memo", value: "December" }] }, wages.postings[1]] }).leftOut).toBe(true);

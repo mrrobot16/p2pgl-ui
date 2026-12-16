@@ -1,6 +1,7 @@
 # Projects
 
-Status: decided with the maintainer, 2026-12-15. Part 1 built the same day.
+Status: decided with the maintainer, 2026-12-15. Parts 1 and 2 built the
+same day.
 
 Old app: none (its Customer Hub showed *No project tracking in this app*),
 and no QuickBooks screenshot has one, so the design is ours, in the look of
@@ -27,8 +28,9 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API.
       order, the last value of each wins, so a name changed on one server
       and a status on another both hold
 - [x] Nothing is deleted: entries keep their project
-- [ ] A line carries its project as `ui-dim-project: "<id>"`, each line its
-      own (the maintainer)
+- [x] A line carries its project as `ui-dim-project: "<id>"`, each line its
+      own (the maintainer). gl-node's report reads a line's own, and
+      without one its entry's; the app never writes the entry's
 
 ## Part 1: the Projects page (`/app/projects`)
 
@@ -47,8 +49,28 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API.
 
 ## Part 2: in a journal entry
 
-- [ ] A *Project* column on the lines, adding and editing; completed
-      projects aren't offered, but stay on entries that have one
+- [x] A *Project* column on the lines, after *Description*, adding and
+      editing, asked with the form's one request. It shows once the company
+      has a project a line can be given or already has
+- [x] Completed projects aren't offered, but one stays on a line that has
+      it, and is then offered on the form's other lines. An id with no
+      project behind it (typed into the `.bean`) shows as the id
+- [x] The choice can be cleared. A line with only a project is asked for
+      its account and amount
+- [x] *+ Add new* in the picker, for a key that can write: *New project*
+      with the name typed; saved, the line has it and what was typed stays
+- [x] Editing: changing or clearing a line's project counts as a change,
+      and the line's other keys stay. The bank's line and one with a total
+      price keep the project they have
+- [x] A project on the entry itself (typed into the `.bean`) shows on each
+      line; saved, each line carries its own and the entry's is dropped
+- [x] *Reverse* and *Save and Reverse* keep each line in its project, so
+      the project's figures go back too
+- [x] *Copy* carries it; *Export CSV* adds a *Project* column (the name)
+      once the company has projects, and *Paste Excel* reads a fifth cell,
+      by name or id
+- [x] The transaction's window: a *Project* column when a line has one, by
+      its name, in every version of its history
 
 ## Part 3: the report (`/app/reports/by-project`)
 
@@ -83,3 +105,12 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API.
       one renamed and completed, and the records in the books after each;
       nothing changed writes nothing; the filters after a reload; a key
       that only reads. Budget: one request; 236.0 KB first-load JavaScript
+- [x] Part 2. bun test: a line's project (its own, the entry's), the
+      choices, a pasted name; what the form sends, a reversal's lines, the
+      CSV both ways; an edit's lines to the form and back, the entry's key
+      moved to the lines, a fixed line left alone. Playwright
+      (`project-lines.spec.ts`): no column without projects; a project
+      saved on its line, in the window, and counted by gl-node's
+      `groupedIncomeStatement`; *+ Add new*; *Save and Reverse*; an edit
+      that changes and clears; *Reverse*; a read key; an entry-level key.
+      The form still asks once; 239.2 KB first-load JavaScript

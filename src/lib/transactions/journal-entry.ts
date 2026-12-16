@@ -4,6 +4,7 @@ import type { JournalEntryAccountsQuery, TransactionInput } from "@/graphql/gene
 import { accountNamedBy, accountNames, shownPath, type AccountNames } from "@/lib/accounts/account-display";
 import { ENTRY_METADATA_KEYS, entryReference, journalEntryMetadata, REFERENCE_MAXIMUM_LENGTH, reversalReference } from "@/lib/transactions/entry-metadata";
 import { formatAmount } from "@/lib/money/format-amount";
+import { PROJECT_KEY, projectName, projectNamedBy, type Project } from "@/lib/projects/projects";
 import { formatShortDate, isIsoDate, isoDateOf, type IsoDate } from "@/lib/reports/dates";
 
 export type FormAccount = JournalEntryAccountsQuery["accounts"][number];
@@ -15,16 +16,18 @@ type Metadata = { key: string; value: string };
  * What a saved entry's line carries that the form shows and sends back as
  * it was (docs/parity/editing.md, part 2): its cost and price as gl-node
  * showed them (`price` the whole line's when `totalPrice`), whether it is
- * the bank's line, and its other `ui-` keys.
+ * the bank's line, and its other `ui-` keys (not its description or its
+ * project, which the form shows).
  */
 export type KeptLine = { cost: Amount | null; price: Amount | null; totalPrice: boolean; bankLine: boolean; metadata: Metadata[] };
 
 /**
  * A line of the form as typed: the account's name, the two amounts and its
  * description, as text; its own currency where the entry has several (""
- * is the form's *Currency*); what a saved line keeps (null on a new one).
+ * is the form's *Currency*); its project's id ("" for none,
+ * docs/parity/projects.md); what a saved line keeps (null on a new one).
  */
-export type JournalLine = { key: string; account: string; debit: string; credit: string; description: string; currency: string; kept: KeptLine | null };
+export type JournalLine = { key: string; account: string; debit: string; credit: string; description: string; currency: string; project: string; kept: KeptLine | null };
 
 /** Lines the form starts with, as the old app's. */
 export const STARTING_LINE_COUNT = 8;
@@ -33,7 +36,7 @@ let lineCount = 0;
 
 export function blankLine(): JournalLine {
   lineCount += 1;
-  return { key: `journal-line-${lineCount}`, account: "", debit: "", credit: "", description: "", currency: "", kept: null };
+  return { key: `journal-line-${lineCount}`, account: "", debit: "", credit: "", description: "", currency: "", project: "", kept: null };
 }
 
 /** A line's amount can't change: it has a cost or a price, or it's the bank's. */
@@ -69,9 +72,9 @@ function amountOf(text: string): Big | null {
   return new Big(cleaned);
 }
 
-/** A line the person used: one with an account, an amount or a description. */
+/** A line the person used: one with an account, an amount, a description or a project. */
 export function isUsed(line: JournalLine): boolean {
-  return line.account !== "" || line.debit.trim() !== "" || line.credit.trim() !== "" || line.description.trim() !== "";
+  return line.account !== "" || line.debit.trim() !== "" || line.credit.trim() !== "" || line.description.trim() !== "" || line.project !== "";
 }
 
 /** Each currency's debits and credits, in the order the lines first use them; the form's currency alone when none is typed. */
@@ -142,10 +145,14 @@ export type EntryCheck = { ok: true; input: TransactionInput } | { ok: false; er
 /** The form's fields, as typed. */
 export type JournalForm = { date: string; reference: string; payee: string; currency: string; memo: string; lines: readonly JournalLine[] };
 
-/** A line's keys as sent: those it keeps, and its description (`ui-memo`) when one is typed. */
+/** A line's keys as sent: those it keeps, its description (`ui-memo`) when one is typed, and its project when one is chosen. */
 function lineMetadata(line: JournalLine): Metadata[] {
   const description = line.description.trim();
-  return [...(line.kept?.metadata ?? []), ...(description === "" ? [] : [{ key: ENTRY_METADATA_KEYS.lineMemo, value: description }])];
+  return [
+    ...(line.kept?.metadata ?? []),
+    ...(description === "" ? [] : [{ key: ENTRY_METADATA_KEYS.lineMemo, value: description }]),
+    ...(line.project === "" ? [] : [{ key: PROJECT_KEY, value: line.project }])
+  ];
 }
 
 /**
@@ -216,13 +223,20 @@ export function reversalNarration(narration: string | null | undefined, date: st
   return `Reversal of ${narration ? `"${narration}"` : "the journal entry"} of ${date}`;
 }
 
-/** The entry that undoes `input` on `date`: every debit and credit swapped; its number the entry's with `-R`. */
+/** The entry that undoes `input` on `date`: every debit and credit swapped, each line in its project, so the project's figures go back too; its number the entry's with `-R`. */
 export function reversalOf(input: TransactionInput, date: IsoDate): TransactionInput {
   return {
     date,
     narration: reversalNarration(input.narration, input.date),
     metadata: journalEntryMetadata(reversalReference(entryReference(input.metadata))),
-    postings: input.postings.map((posting) => ({ account: posting.account, amount: posting.amount ? { number: new Big(posting.amount.number).times(-1).toFixed(), currency: posting.amount.currency } : null }))
+    postings: input.postings.map((posting) => {
+      const project = (posting.metadata ?? []).filter((each) => each.key === PROJECT_KEY);
+      return {
+        account: posting.account,
+        amount: posting.amount ? { number: new Big(posting.amount.number).times(-1).toFixed(), currency: posting.amount.currency } : null,
+        ...(project.length > 0 ? { metadata: project } : {})
+      };
+    })
   };
 }
 
@@ -258,9 +272,17 @@ function csvCell(value: string): string {
   return `"${value.replaceAll('"', '""')}"`;
 }
 
-/** *Export CSV*: the used lines as Account (the name shown, with its path), Debits, Credits, Description. */
-export function linesAsCsv(lines: readonly JournalLine[], names: AccountNames): string {
-  const rows = [["Account", "Debits", "Credits", "Description"], ...lines.filter(isUsed).map((line) => [line.account === "" ? "" : shownPath(names, line.account), line.debit, line.credit, line.description])];
+/**
+ * *Export CSV*: the used lines as Account (the name shown, with its path),
+ * Debits, Credits, Description; and Project (its name) for a company that
+ * has projects.
+ */
+export function linesAsCsv(lines: readonly JournalLine[], names: AccountNames, projects: readonly Project[] | null = null): string {
+  const withProjects = projects !== null && projects.length > 0;
+  const rows = [
+    ["Account", "Debits", "Credits", "Description", ...(withProjects ? ["Project"] : [])],
+    ...lines.filter(isUsed).map((line) => [line.account === "" ? "" : shownPath(names, line.account), line.debit, line.credit, line.description, ...(withProjects ? [line.project === "" ? "" : projectName(projects, line.project)] : [])])
+  ];
   return rows.map((row) => row.map(csvCell).join(",")).join("\n");
 }
 
@@ -268,9 +290,11 @@ export function linesAsCsv(lines: readonly JournalLine[], names: AccountNames): 
  * *Paste Excel*: rows of Account, Debits, Credits, Description (tab or comma
  * separated), accounts matched by their name in the books or the one
  * shown with its path, any case (an unknown one is left empty); a header
- * row is skipped. The form keeps eight lines at least.
+ * row is skipped. A fifth cell names the line's project, by its name or
+ * id (one unknown or completed is left out). The form keeps eight lines
+ * at least.
  */
-export function linesFromPaste(text: string, accounts: readonly FormAccount[]): JournalLine[] {
+export function linesFromPaste(text: string, accounts: readonly FormAccount[], projects: readonly Project[] | null = null): JournalLine[] {
   const names = accountNames(accounts);
   const known = accounts.map((account) => account.name);
   const rows = text
@@ -279,12 +303,13 @@ export function linesFromPaste(text: string, accounts: readonly FormAccount[]): 
     .map((row) => row.split(row.includes("\t") ? "\t" : ",").map((cell) => cell.trim().replace(/^"(.*)"$/, "$1")));
   const lines = rows
     .filter(([account = ""]) => account.toLowerCase() !== "account")
-    .map(([account = "", debit = "", credit = "", description = ""]) => ({
+    .map(([account = "", debit = "", credit = "", description = "", project = ""]) => ({
       ...blankLine(),
       account: accountNamedBy(names, known, account) ?? "",
       debit: debit.replace(/[$,]/g, ""),
       credit: credit.replace(/[$,]/g, ""),
-      description
+      description,
+      project: projectNamedBy(projects ?? [], project)
     }));
   while (lines.length < STARTING_LINE_COUNT) lines.push(blankLine());
   return lines;

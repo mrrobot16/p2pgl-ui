@@ -7,6 +7,7 @@ import { TransactionVersionDocument } from "@/graphql/generated/ledger/entry-his
 import type { AccountNames } from "@/lib/accounts/account-display";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
+import type { Project } from "@/lib/projects/projects";
 import type { EntryVersion, HistoryLine } from "@/lib/transactions/entry-history";
 import { NOT_IN_BOOKS } from "@/lib/transactions/transaction-rows";
 
@@ -32,7 +33,7 @@ export function HistoryList({ lines, onOpen }: { lines: readonly HistoryLine[]; 
 }
 
 /** A version past the latest 100 the history gives, asked of gl-node by its txid. */
-function VersionFromNode({ txid, names, nodeUrl }: { txid: string; names: AccountNames; nodeUrl: string }) {
+function VersionFromNode({ txid, names, projects, nodeUrl }: { txid: string; names: AccountNames; projects: readonly Project[] | null; nodeUrl: string }) {
   const answer = useLedgerQuery(TransactionVersionDocument, { txid });
   if (answer.error !== null) {
     return (
@@ -43,11 +44,11 @@ function VersionFromNode({ txid, names, nodeUrl }: { txid: string; names: Accoun
   }
   if (answer.data === null) return <p role="status">Loading…</p>;
   if (answer.data.transaction === null) return <p className="text-sm text-[var(--color-text-primary)]">{NOT_IN_BOOKS}</p>;
-  return <EntryDetails entry={answer.data.transaction} names={names} />;
+  return <EntryDetails entry={answer.data.transaction} names={names} projects={projects} />;
 }
 
 /** One version from the history, read-only, under the line that opened it, with the way back. */
-export function VersionView({ line, versions, names, nodeUrl, onBack }: { line: HistoryLine; versions: readonly EntryVersion[]; names: AccountNames; nodeUrl: string; onBack: () => void }) {
+export function VersionView({ line, versions, names, projects, nodeUrl, onBack }: { line: HistoryLine; versions: readonly EntryVersion[]; names: AccountNames; projects: readonly Project[] | null; nodeUrl: string; onBack: () => void }) {
   const version = versions.find((each) => each.txid === line.txid) ?? null;
   return (
     <>
@@ -57,7 +58,7 @@ export function VersionView({ line, versions, names, nodeUrl, onBack }: { line: 
       </button>
       <p className="mb-1 text-sm font-semibold text-[var(--color-text-global)]">{line.text}</p>
       {line.note ? <p className="mb-3 text-xs text-[var(--color-icon-secondary)]">{line.note}</p> : <div className="mb-3" />}
-      {version ? <EntryDetails entry={version} names={names} /> : <VersionFromNode txid={line.txid} names={names} nodeUrl={nodeUrl} />}
+      {version ? <EntryDetails entry={version} names={names} projects={projects} /> : <VersionFromNode txid={line.txid} names={names} projects={projects} nodeUrl={nodeUrl} />}
     </>
   );
 }

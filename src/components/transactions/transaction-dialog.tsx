@@ -16,6 +16,7 @@ import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useAllows } from "@/lib/companies/use-key-holder";
 import { rereadEverything } from "@/lib/gl-node/rereads";
 import { useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
+import { useProjectList } from "@/lib/projects/use-project-list";
 import { bankLineAmount } from "@/lib/transactions/bank-change";
 import type { DeleteRefusal } from "@/lib/transactions/delete-entry";
 import { changeText, entryState, historyLines, isFromBank, type HistoryLine } from "@/lib/transactions/entry-history";
@@ -55,6 +56,8 @@ function EntryWindow({ txid, preview, names, nodeUrl, onClose, readOnly }: Entry
   const router = useRouter();
   const allows = useAllows();
   const answer = useLedgerQuery(EntryHistoryDocument, { txid });
+  // The projects its lines name, asked with its history.
+  const projects = useProjectList(answer.data?.records ?? null);
   const [viewing, setViewing] = useState<HistoryLine | null>(null);
   const [refusal, setRefusal] = useState<DeleteRefusal | null>(null);
 
@@ -70,7 +73,7 @@ function EntryWindow({ txid, preview, names, nodeUrl, onClose, readOnly }: Entry
   const history = answer.data.entryHistory;
   const state = history ? entryState(history) : null;
   if (history === null || state === null) return <p className="text-sm text-[var(--color-text-primary)]">{NOT_IN_BOOKS}</p>;
-  if (viewing !== null) return <VersionView line={viewing} versions={history.versions} names={names} nodeUrl={nodeUrl} onBack={() => setViewing(null)} />;
+  if (viewing !== null) return <VersionView line={viewing} versions={history.versions} names={names} projects={projects} nodeUrl={nodeUrl} onBack={() => setViewing(null)} />;
 
   const { entry, deletion } = state;
   const inBooks = deletion === null && entry.current;
@@ -109,7 +112,7 @@ function EntryWindow({ txid, preview, names, nodeUrl, onClose, readOnly }: Entry
           onRefused={setRefusal}
         />
       ) : null}
-      <EntryDetails entry={entry} names={names} footer={footer} />
+      <EntryDetails entry={entry} names={names} projects={projects} footer={footer} />
       {refusal !== null ? (
         <RefusalNote
           refusal={refusal}

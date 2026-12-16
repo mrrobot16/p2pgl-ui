@@ -136,6 +136,36 @@ describe("a transaction to the form and back", () => {
   });
 });
 
+describe("a line's project, to the form and back", () => {
+  const project = (identifier: string) => ({ key: "ui-dim-project", value: identifier });
+
+  test("the form shows it and sends it back; changed or cleared, the line's other keys stay", () => {
+    const entry: EditableEntry = { ...ENTRY, postings: [{ ...ENTRY.postings[0], metadata: [...ENTRY.postings[0].metadata, project("kitchen-remodel")] }, ENTRY.postings[1]] };
+    const form = editForm(entry);
+    expect(form.lines.slice(0, 2).map((line) => line.project)).toEqual(["kitchen-remodel", ""]);
+    expect(form.lines[0].kept?.metadata).toEqual([{ key: "ui-class", value: "west" }]);
+    expect(sent(entry).postings[0].metadata).toEqual([{ key: "ui-class", value: "west" }, { key: "ui-memo", value: "Office" }, project("kitchen-remodel")]);
+    const changed = (to: string) => sent(entry, (opened) => ({ ...opened, lines: opened.lines.map((line, index) => (index === 0 ? { ...line, project: to } : line)) })).postings[0].metadata;
+    expect(changed("garage")).toEqual([{ key: "ui-class", value: "west" }, { key: "ui-memo", value: "Office" }, project("garage")]);
+    expect(changed("")).toEqual([{ key: "ui-class", value: "west" }, { key: "ui-memo", value: "Office" }]);
+    expect(formSnapshot({ ...form, lines: form.lines.map((line, index) => (index === 1 ? { ...line, project: "garage" } : line)) })).not.toBe(formSnapshot(form));
+  });
+
+  test("one on the entry itself (typed into the .bean) shows on each line, and is saved on the lines instead", () => {
+    const entry: EditableEntry = { ...ENTRY, metadata: [...ENTRY.metadata, project("kitchen-remodel")], postings: [ENTRY.postings[0], { ...ENTRY.postings[1], metadata: [project("garage")] }] };
+    expect(editForm(entry).lines.slice(0, 2).map((line) => line.project)).toEqual(["kitchen-remodel", "garage"]);
+    const saved = sent(entry);
+    expect(saved.metadata?.some((each) => each.key === "ui-dim-project")).toBe(false);
+    expect(saved.postings.map((posting) => (posting.metadata ?? []).filter((each) => each.key === "ui-dim-project"))).toEqual([[project("kitchen-remodel")], [project("garage")]]);
+  });
+
+  test("a line that can't change (the bank's, a total price) isn't given the entry's", () => {
+    const entry: EditableEntry = { ...ENTRY, metadata: [...ENTRY.metadata, project("kitchen-remodel")], postings: [posting("Assets:Bank:Checking", "-1500.00", "USD", { bankLine: true }), posting("Expenses:Rent", "1500.00")] };
+    expect(editForm(entry).lines.slice(0, 2).map((line) => line.project)).toEqual(["", "kitchen-remodel"]);
+    expect(sent(entry).postings[0]).toEqual({ account: "Assets:Bank:Checking", amount: { number: "-1500.00", currency: "USD" } });
+  });
+});
+
 describe("why a save was refused", () => {
   const refused = (code: string, details: Record<string, string | null> = {}) => saveRefusal(new GlNodeError("graphql", "gl-node's words", { code, details }), NO_NAMES, "http://node");
 

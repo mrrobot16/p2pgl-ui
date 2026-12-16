@@ -15,6 +15,7 @@ import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { useAllows } from "@/lib/companies/use-key-holder";
 import { sendLedgerRequests } from "@/lib/gl-node/use-ledger-query";
+import { projectChoices, type Project } from "@/lib/projects/projects";
 import { blankLine, lineFixed, openAccounts, startingLines, withoutZeroValueLines, type FormAccount } from "@/lib/transactions/journal-entry";
 import { accountTitle } from "@/lib/transactions/transaction-rows";
 
@@ -22,8 +23,9 @@ const LABEL = "mb-1 block text-sm text-[var(--color-text-primary)]";
 const PLAIN_BUTTON = "rounded-md border border-[var(--color-field-border)] px-3 py-1.5 text-sm text-[var(--color-text-global)] hover:bg-[var(--color-action-passive-subtle-hover)]";
 const RED_BUTTON = "rounded-md border border-[var(--color-negative)] px-3 py-1.5 text-sm text-[var(--color-negative)] hover:bg-[var(--color-action-passive-subtle-hover)]";
 
-// *New account*, opened from a line's *+ Add new*: its code waits for the click.
+// *New account* and *New project*, opened from a line's *+ Add new*: their code waits for the click.
 const AccountPanel = dynamic(() => import("@/components/accounts/account-panel").then((loaded) => loaded.AccountPanel), { ssr: false });
+const ProjectPanel = dynamic(() => import("@/components/projects/project-panel").then((loaded) => loaded.ProjectPanel), { ssr: false });
 
 /** A note under the date (a reversal dated before its entry, an entry from the bank): in the row's space below, so the fields beside it don't move. */
 export function DateNote({ note, floating = false, tone = "warning" }: { note: string | null; floating?: boolean; tone?: "warning" | "plain" }) {
@@ -39,6 +41,8 @@ type JournalEntryBodyProperties = {
   accountsReady: boolean;
   accountsError: unknown;
   onAccountsChanged: () => void;
+  /** The company's projects (docs/parity/projects.md), asked with the accounts; null until they're in. */
+  projects: readonly Project[] | null;
   /** Why an address's entry can't be, above the fields. */
   notice?: string | null;
   /** Under the date: a reversal's (warning) or an entry from the bank's (plain). */
@@ -59,9 +63,10 @@ type JournalEntryBodyProperties = {
  * The Journal Entry form's fields (docs/parity/transactions.md, 6b;
  * docs/parity/editing.md, part 2): *Journal date*, *Journal no.*, *Payee*
  * and *Currency*, the lines, their buttons, the *Memo*, and what saving
- * said. A line's *+ Add new* opens the New account panel.
+ * said. A line's *+ Add new* opens the New account panel; its project's,
+ * the New project panel.
  */
-export function JournalEntryBody({ state, accounts, accountsReady, accountsError, onAccountsChanged, notice = null, dateNote, dateLocked = false, severalCurrencies = false, linesNote = null, lineActions = null, errorAction = null }: JournalEntryBodyProperties) {
+export function JournalEntryBody({ state, accounts, accountsReady, accountsError, onAccountsChanged, projects, notice = null, dateNote, dateLocked = false, severalCurrencies = false, linesNote = null, lineActions = null, errorAction = null }: JournalEntryBodyProperties) {
   const { toast } = useToast();
   const { active } = useCompanies();
   const allows = useAllows();
@@ -69,6 +74,9 @@ export function JournalEntryBody({ state, accounts, accountsReady, accountsError
   const [adding, setAdding] = useState<{ lineKey: string; name: string } | null>(null);
   // Accounts opened from a line, until the list of accounts has them.
   const [added, setAdded] = useState<readonly string[]>([]);
+  // The same for a line's project, and the projects added from here.
+  const [addingProject, setAddingProject] = useState<{ lineKey: string; name: string } | null>(null);
+  const [addedProjects, setAddedProjects] = useState<readonly Project[]>([]);
   const { form, set, currencies, error } = state;
   // Saving is in the footer and the message under the memo: bring it into view.
   const errorReference = useRef<HTMLParagraphElement>(null);
@@ -79,6 +87,10 @@ export function JournalEntryBody({ state, accounts, accountsReady, accountsError
   const listedNames = openAccounts(accounts).map((account) => account.name);
   const accountOptions = [...listedNames, ...added.filter((name) => !listedNames.includes(name))].map((name) => ({ value: name, label: accountTitle(name, names), keywords: searchWords(name) }));
   // Several currencies: each line picks from the accounts' and the entry's own.
+  // The *Project* column, once the company has a project a line can be given or already has.
+  const knownProjects = projects === null ? null : [...projects, ...addedProjects.filter((addedProject) => !projects.some((project) => project.identifier === addedProject.identifier))];
+  const choices = knownProjects === null ? [] : projectChoices(knownProjects, form.lines.map((line) => line.project));
+  const projectOptions = choices.length > 0 ? choices : null;
   const lineCurrencies = severalCurrencies ? [...new Set([...currencies, ...form.lines.map((line) => line.currency).filter((code) => code !== "")])] : null;
 
   return (
@@ -119,7 +131,29 @@ export function JournalEntryBody({ state, accounts, accountsReady, accountsError
         currency={form.currency}
         lineCurrencies={lineCurrencies}
         onAddAccount={allows("openAccount") && accountsReady ? (lineKey, name) => setAdding({ lineKey, name }) : undefined}
+        projectOptions={projectOptions}
+        onAddProject={allows("writeRecord") ? (lineKey, name) => setAddingProject({ lineKey, name }) : undefined}
       />
+      {addingProject && knownProjects ? (
+        <ProjectPanel
+          project={null}
+          name={addingProject.name}
+          projects={knownProjects}
+          send={async (operation, variables) => {
+            if (!active) throw new Error("No company is open.");
+            await sendLedgerRequests(active, [{ operation, variables }], new AbortController().signal);
+          }}
+          describe={(problem) => connectionErrorMessage(problem, active?.nodeUrl ?? "")}
+          onClose={() => setAddingProject(null)}
+          onSaved={(message, saved) => {
+            set.lines((current) => current.map((line) => (line.key === addingProject.lineKey ? { ...line, project: saved.identifier } : line)));
+            setAddedProjects((current) => [...current, saved]);
+            setAddingProject(null);
+            toast({ variant: "success", title: message });
+            onAccountsChanged();
+          }}
+        />
+      ) : null}
       {adding && accountsReady ? (
         <AccountPanel
           mode={{ kind: "new", name: adding.name }}

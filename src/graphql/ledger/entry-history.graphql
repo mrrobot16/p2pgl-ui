@@ -69,6 +69,14 @@ query EntryHistory($txid: TxId!) {
       applied
     }
   }
+  # The projects its lines name (docs/parity/projects.md): 10,000 is gl-node's most in one page.
+  records(type: "ui-dimension-value", limit: 10000) {
+    description
+    metadata {
+      key
+      value
+    }
+  }
 }
 
 # A version the history names that isn't among the latest 100 it gives.

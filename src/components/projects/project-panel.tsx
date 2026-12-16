@@ -13,16 +13,19 @@ import { todayIsoDate } from "@/lib/reports/dates";
 type ProjectPanelProperties = {
   /** The project to edit, or null for a new one. */
   project: Project | null;
+  /** A new one's name to start with: what was typed in a picker's *+ Add new*. */
+  name?: string;
   projects: readonly Project[];
   send: (operation: string, variables: WriteProjectMutationVariables) => Promise<void>;
   describe: (error: unknown) => string;
   onClose: () => void;
-  onSaved: (message: string) => void;
+  /** With the project as it now is. */
+  onSaved: (message: string, saved: Project) => void;
 };
 
 /** *New project* and *Edit project* (docs/parity/projects.md): its name and status, saved as a record in the books. */
-export function ProjectPanel({ project, projects, send, describe, onClose, onSaved }: ProjectPanelProperties) {
-  const [name, setName] = useState(project?.name ?? "");
+export function ProjectPanel({ project, name: startingName = "", projects, send, describe, onClose, onSaved }: ProjectPanelProperties) {
+  const [name, setName] = useState(project?.name ?? startingName);
   const [status, setStatus] = useState<ProjectStatus>(project?.status ?? NEW_PROJECT_STATUS);
   const [nameProblem, setNameProblem] = useState<string | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -44,7 +47,7 @@ export function ProjectPanel({ project, projects, send, describe, onClose, onSav
     setSaving(true);
     try {
       await send(WriteProjectDocument.toString(), { identifier, date: todayIsoDate(), metadata, first: projects.length === 0, definition: PROJECT_DEFINITION });
-      onSaved(project === null ? `${name.trim()} created` : "Changes saved");
+      onSaved(project === null ? `${name.trim()} created` : "Changes saved", { identifier, name: name.trim(), status });
     } catch (error) {
       setRefusal(describe(error));
       setSaving(false);

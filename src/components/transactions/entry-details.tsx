@@ -10,6 +10,7 @@ import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import type { AccountNames } from "@/lib/accounts/account-display";
 import { useAllows } from "@/lib/companies/use-key-holder";
 import { formatAmount } from "@/lib/money/format-amount";
+import { lineProject, projectName, type Project } from "@/lib/projects/projects";
 import { formatShortDate } from "@/lib/reports/dates";
 import { entryReference, lineMemo } from "@/lib/transactions/entry-metadata";
 import { reversibility } from "@/lib/transactions/reverse-entry";
@@ -53,10 +54,18 @@ export function ReverseButton({ entry }: { entry: TransactionEntry }) {
   );
 }
 
-/** One version of an entry, read-only: what gl-node holds of it, and under it what the window offers (`footer`). */
-export function EntryDetails({ entry, names, footer = null }: { entry: TransactionEntry; names: AccountNames; footer?: ReactNode }) {
+/**
+ * One version of an entry, read-only: what gl-node holds of it, and under
+ * it what the window offers (`footer`). With `projects` (the window's,
+ * once its request is in), a *Project* column when a line has one
+ * (docs/parity/projects.md).
+ */
+export function EntryDetails({ entry, names, projects = null, footer = null }: { entry: TransactionEntry; names: AccountNames; projects?: readonly Project[] | null; footer?: ReactNode }) {
+  const lineProjects = entry.postings.map((posting) => lineProject(posting.metadata, entry.metadata));
+  const withProjects = projects !== null && lineProjects.some((project) => project !== "");
   // Each heading's right edge resizes its column; Account takes what's left.
-  const columns = useColumnResize("transaction-details", 3, 0);
+  const columns = useColumnResize(withProjects ? "transaction-details-projects" : "transaction-details", withProjects ? 4 : 3, 0);
+  const amounts = withProjects ? 2 : 1;
   return (
     <>
       {needsReview(entry) ? (
@@ -79,8 +88,9 @@ export function EntryDetails({ entry, names, footer = null }: { entry: Transacti
       <table style={columns.tableStyle} className={`${COLUMN_LINES} w-full border-collapse text-sm`}>
         <colgroup>
           <col style={columns.columnStyle(0)} />
-          <col style={columns.columnStyle(1)} />
-          <col style={columns.columnStyle(2)} />
+          {withProjects ? <col style={columns.columnStyle(1)} /> : null}
+          <col style={columns.columnStyle(amounts)} />
+          <col style={columns.columnStyle(amounts + 1)} />
         </colgroup>
         <thead>
           <tr className="border-y border-[var(--color-divider-tertiary)] bg-[var(--color-container-background-accent)]">
@@ -88,13 +98,19 @@ export function EntryDetails({ entry, names, footer = null }: { entry: Transacti
               Account
               {columns.handle(0, "Account")}
             </th>
+            {withProjects ? (
+              <th className={`${HEADING} text-left`}>
+                Project
+                {columns.handle(1, "Project")}
+              </th>
+            ) : null}
             <th className={`${HEADING} text-right`}>
               Debit
-              {columns.handle(1, "Debit")}
+              {columns.handle(amounts, "Debit")}
             </th>
             <th className={`${HEADING} text-right`}>
               Credit
-              {columns.handle(2, "Credit")}
+              {columns.handle(amounts + 1, "Credit")}
             </th>
           </tr>
         </thead>
@@ -109,6 +125,7 @@ export function EntryDetails({ entry, names, footer = null }: { entry: Transacti
                   {/* A split line's own description (docs/parity/bank-transactions.md, *Split*). */}
                   {lineMemo(posting.metadata) !== "" ? <span className="block break-words text-xs text-[var(--color-icon-secondary)]">{lineMemo(posting.metadata)}</span> : null}
                 </td>
+                {withProjects ? <td className={`${CELL} break-words`}>{lineProjects[index] === "" ? "" : projectName(projects, lineProjects[index])}</td> : null}
                 <td className={`${CELL} whitespace-nowrap text-right tabular-nums`}>{debit ? shown : ""}</td>
                 <td className={`${CELL} whitespace-nowrap text-right tabular-nums`}>{debit ? "" : shown}</td>
               </tr>

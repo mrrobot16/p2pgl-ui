@@ -63,7 +63,7 @@ export type EditEntryQueryVariables = Exact<{
 }>;
 
 
-export type EditEntryQuery = { accounts: Array<{ name: string, openedOn: string, closedOn: string | null, currencies: Array<string>, metadata: Array<{ key: string, value: string }> }>, transaction: { txid: string, date: string, flag: string, payee: string | null, narration: string | null, tags: Array<string>, links: Array<string>, bankChange: { kind: BankChangeKind } | null, metadata: Array<{ key: string, value: string }>, postings: Array<{ account: string, totalPrice: boolean, bankLine: boolean, amount: { number: string, currency: string }, cost: { number: string, currency: string } | null, price: { number: string, currency: string } | null, metadata: Array<{ key: string, value: string }> }> } | null, entryHistory: { currentTxid: string | null } | null };
+export type EditEntryQuery = { accounts: Array<{ name: string, openedOn: string, closedOn: string | null, currencies: Array<string>, metadata: Array<{ key: string, value: string }> }>, transaction: { txid: string, date: string, flag: string, payee: string | null, narration: string | null, tags: Array<string>, links: Array<string>, bankChange: { kind: BankChangeKind } | null, metadata: Array<{ key: string, value: string }>, postings: Array<{ account: string, totalPrice: boolean, bankLine: boolean, amount: { number: string, currency: string }, cost: { number: string, currency: string } | null, price: { number: string, currency: string } | null, metadata: Array<{ key: string, value: string }> }> } | null, entryHistory: { currentTxid: string | null } | null, records: Array<{ description: string, metadata: Array<{ key: string, value: string }> }> };
 
 export type EditTransactionMutationVariables = Exact<{
   txid: string;
@@ -147,6 +147,13 @@ export const EditEntryDocument = new TypedDocumentString(`
   }
   entryHistory(txid: $txid) {
     currentTxid
+  }
+  records(type: "ui-dimension-value", limit: 10000) {
+    description
+    metadata {
+      key
+      value
+    }
   }
 }
     fragment EditableEntry on Transaction {

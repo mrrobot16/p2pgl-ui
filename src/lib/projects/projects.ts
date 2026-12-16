@@ -23,6 +23,8 @@ export const PROJECT_STATUSES: readonly { value: ProjectStatus; label: string }[
 export const NEW_PROJECT_STATUS: ProjectStatus = "in-progress";
 
 const DIMENSION = "project";
+/** The key a line carries its project under, gl-node's convention for a dimension. */
+export const PROJECT_KEY = "ui-dim-project";
 const RECORD_KEYS = { dimension: "ui-dimension", name: "ui-label", status: "ui-status", level: "ui-level" } as const;
 const NAME_MAXIMUM_LENGTH = 100;
 const IDENTIFIER_MAXIMUM_LENGTH = 60;
@@ -87,6 +89,40 @@ export function projectMetadata(before: Project | null, after: { name: string; s
   if (name !== before?.name) changes.push({ key: RECORD_KEYS.name, value: name });
   if (after.status !== before?.status) changes.push({ key: RECORD_KEYS.status, value: after.status });
   return changes.length === 0 ? null : [{ key: RECORD_KEYS.dimension, value: DIMENSION }, ...changes];
+}
+
+/**
+ * The project a line counts under, as gl-node's report reads it: its own,
+ * or without one its entry's (one typed into the `.bean`; the app writes
+ * each line's own). "" for none.
+ */
+export function lineProject(lineMetadata: readonly Metadata[] | null | undefined, entryMetadata: readonly Metadata[] | null | undefined = null): string {
+  return valueOf(lineMetadata ?? [], PROJECT_KEY) ?? valueOf(entryMetadata ?? [], PROJECT_KEY) ?? "";
+}
+
+/** A project's name by its id; the id itself for one the list doesn't have. */
+export function projectName(projects: readonly Project[], identifier: string): string {
+  return projects.find((project) => project.identifier === identifier)?.name ?? identifier;
+}
+
+/**
+ * The projects a line can be given: those not completed, and whichever
+ * the form's lines already carry (`onLines`), completed or unknown, so
+ * what's saved still shows.
+ */
+export function projectChoices(projects: readonly Project[], onLines: readonly string[]): { value: string; label: string }[] {
+  const carried = new Set(onLines.filter((identifier) => identifier !== ""));
+  const listed = projects.filter((project) => project.status !== "completed" || carried.has(project.identifier));
+  const unknown = [...carried].filter((identifier) => !projects.some((project) => project.identifier === identifier)).sort();
+  return [...listed.map((project) => ({ value: project.identifier, label: project.name })), ...unknown.map((identifier) => ({ value: identifier, label: identifier }))];
+}
+
+/** The project a pasted cell names: one that can be chosen, by its name or its id, whatever the capitals; "" for none. */
+export function projectNamedBy(projects: readonly Project[], text: string): string {
+  const wanted = text.trim();
+  if (wanted === "") return "";
+  const open = projects.filter((project) => project.status !== "completed");
+  return (open.find((project) => sameName(project.name, wanted)) ?? open.find((project) => sameName(project.identifier, wanted)))?.identifier ?? "";
 }
 
 /** The projects a name filter and a status choice leave (`""`: every status). */

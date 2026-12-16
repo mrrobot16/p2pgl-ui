@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { filterProjects, projectIdentifier, projectMetadata, projectNameProblem, projectsFrom, type Project, type ProjectRecord } from "@/lib/projects/projects";
+import { filterProjects, lineProject, projectChoices, projectIdentifier, projectMetadata, projectName, projectNameProblem, projectNamedBy, projectsFrom, type Project, type ProjectRecord } from "@/lib/projects/projects";
 
 function record(identifier: string, values: Record<string, string>): ProjectRecord {
   return { description: identifier, metadata: Object.entries({ "ui-dimension": "project", ...values }).map(([key, value]) => ({ key, value })) };
@@ -73,4 +73,39 @@ test("filterProjects: by part of the name, by status, or both", () => {
   expect(filterProjects([GARAGE, KITCHEN], "", "")).toEqual([GARAGE, KITCHEN]);
   expect(filterProjects([GARAGE, KITCHEN], " kit", "")).toEqual([KITCHEN]);
   expect(filterProjects([GARAGE, KITCHEN], "kit", "completed")).toEqual([]);
+});
+
+describe("a line's project", () => {
+  const onLine = [{ key: "ui-dim-project", value: "garage" }];
+  const onEntry = [{ key: "ui-dim-project", value: "kitchen-remodel" }];
+
+  test("its own; without one its entry's; else none", () => {
+    expect(lineProject(onLine, onEntry)).toBe("garage");
+    expect(lineProject([{ key: "ui-memo", value: "Tile" }], onEntry)).toBe("kitchen-remodel");
+    expect(lineProject([], [])).toBe("");
+    expect(lineProject(null)).toBe("");
+  });
+
+  test("its name, or its id when the list doesn't have it", () => {
+    expect(projectName([KITCHEN, GARAGE], "garage")).toBe("Garage");
+    expect(projectName([KITCHEN], "P-104")).toBe("P-104");
+  });
+
+  test("the choices: not the completed ones, but for what the lines already carry, known or not", () => {
+    expect(projectChoices([GARAGE, KITCHEN], [])).toEqual([{ value: "kitchen-remodel", label: "Kitchen remodel" }]);
+    expect(projectChoices([GARAGE, KITCHEN], ["", "garage", "P-104", "garage"])).toEqual([
+      { value: "garage", label: "Garage" },
+      { value: "kitchen-remodel", label: "Kitchen remodel" },
+      { value: "P-104", label: "P-104" }
+    ]);
+    expect(projectChoices([GARAGE], [])).toEqual([]);
+  });
+
+  test("a pasted cell names one by its name or its id, whatever the capitals; not a completed or unknown one", () => {
+    expect(projectNamedBy([GARAGE, KITCHEN], " KITCHEN REMODEL ")).toBe("kitchen-remodel");
+    expect(projectNamedBy([GARAGE, KITCHEN], "kitchen-remodel")).toBe("kitchen-remodel");
+    expect(projectNamedBy([GARAGE, KITCHEN], "Garage")).toBe("");
+    expect(projectNamedBy([GARAGE, KITCHEN], "Pool")).toBe("");
+    expect(projectNamedBy([GARAGE, KITCHEN], "")).toBe("");
+  });
 });

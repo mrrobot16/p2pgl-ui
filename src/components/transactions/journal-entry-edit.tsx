@@ -21,6 +21,8 @@ import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { useAllows } from "@/lib/companies/use-key-holder";
 import { sendLedgerRequests, useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
+import type { ProjectRecord } from "@/lib/projects/projects";
+import { useProjectList } from "@/lib/projects/use-project-list";
 import { currentEntry, DISCARD_QUESTION, editForm, editInput, formSnapshot, FROM_BANK_NOTE, type EditableEntry } from "@/lib/transactions/edit-entry";
 import { linesAsCsv, type FormAccount } from "@/lib/transactions/journal-entry";
 import { DELETED_MEANWHILE, saveRefusal } from "@/lib/transactions/save-refusal";
@@ -35,6 +37,8 @@ type EditFormProperties = {
   accountsReady: boolean;
   accountsError: unknown;
   onAccountsChanged: () => void;
+  /** The project records asked with the entry; null until they're in. */
+  projectRecords: readonly ProjectRecord[] | null;
   /** Reads the entry again and opens it as it is now, what was typed set aside. */
   onShowLatest: () => void;
 };
@@ -45,7 +49,7 @@ type EditFormProperties = {
  * the form doesn't show as it was. *Cancel*; *Print* and *More*; *Save and
  * close*. Closing with changes typed asks first.
  */
-function EditForm({ entry, accounts, accountsReady, accountsError, onAccountsChanged, onShowLatest }: EditFormProperties) {
+function EditForm({ entry, accounts, accountsReady, accountsError, onAccountsChanged, projectRecords, onShowLatest }: EditFormProperties) {
   const { toast } = useToast();
   const { active } = useCompanies();
   const allows = useAllows();
@@ -59,6 +63,7 @@ function EditForm({ entry, accounts, accountsReady, accountsError, onAccountsCha
   const [showLatest, setShowLatest] = useState(false);
   const [history, setHistory] = useState(false);
   const names = accountNames(accounts);
+  const projects = useProjectList(projectRecords);
   const remove = useDeleteQuestion({
     txid: entry.txid,
     // A withdrawn one can't go back to Pending: the usual question, with no choice.
@@ -107,7 +112,7 @@ function EditForm({ entry, accounts, accountsReady, accountsError, onAccountsCha
   ];
 
   const toolbar = (
-    <button type="button" onClick={() => downloadCsv(linesAsCsv(form.lines, names))} className={TOOLBAR_LINK}>
+    <button type="button" onClick={() => downloadCsv(linesAsCsv(form.lines, names, projects))} className={TOOLBAR_LINK}>
       Export CSV
     </button>
   );
@@ -147,6 +152,7 @@ function EditForm({ entry, accounts, accountsReady, accountsError, onAccountsCha
         accountsReady={accountsReady}
         accountsError={accountsError}
         onAccountsChanged={onAccountsChanged}
+        projects={projects}
         dateNote={{ text: opening.fromBank ? FROM_BANK_NOTE : null, tone: "plain" }}
         dateLocked={opening.fromBank}
         severalCurrencies={opening.severalCurrencies}
@@ -203,6 +209,7 @@ export function JournalEntryEdit({ txid }: { txid: string }) {
         accountsReady={answer.data !== null}
         accountsError={answer.error}
         onAccountsChanged={answer.retry}
+        projectRecords={answer.data?.records ?? null}
         onShowLatest={() => {
           setEntry(null);
           answer.retry();

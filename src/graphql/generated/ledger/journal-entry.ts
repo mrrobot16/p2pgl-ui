@@ -52,7 +52,7 @@ export type TransactionInput = {
 export type JournalEntryAccountsQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type JournalEntryAccountsQuery = { accounts: Array<{ name: string, openedOn: string, closedOn: string | null, currencies: Array<string>, metadata: Array<{ key: string, value: string }> }> };
+export type JournalEntryAccountsQuery = { accounts: Array<{ name: string, openedOn: string, closedOn: string | null, currencies: Array<string>, metadata: Array<{ key: string, value: string }> }>, records: Array<{ description: string, metadata: Array<{ key: string, value: string }> }> };
 
 export type AppendJournalEntryMutationVariables = Exact<{
   input: TransactionInput;
@@ -87,6 +87,13 @@ export const JournalEntryAccountsDocument = new TypedDocumentString(`
     openedOn
     closedOn
     currencies
+    metadata {
+      key
+      value
+    }
+  }
+  records(type: "ui-dimension-value", limit: 10000) {
+    description
     metadata {
       key
       value
