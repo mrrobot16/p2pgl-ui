@@ -201,8 +201,12 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API.
 
 ## Part 6: several at once
 
-- [ ] *Set project* for the transactions ticked in *Transactions*, each
-      saved as an edit
+- [ ] *Set project* for the transactions ticked in *Transactions*:
+      **waiting:** gl-node 0.11.0 (the maintainer, 2026-12-16), so the
+      ticked entries change as one batch, all or none, with one undo
+      (`changeTransactions`, `undoBatch`; `transactions(txids)` reads
+      them first), not as up to 100 edits each on its own. Built on main,
+      not tagged yet (`docs/api-gaps.md`, *Batch edits*)
 
 ## Proof
 
