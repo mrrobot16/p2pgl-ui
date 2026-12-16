@@ -43,6 +43,11 @@ export const LATEST_DATE: IsoDate = "9999-12-31";
 /** A period's days, both ends included; `null` ends mean *All dates*. */
 export type DateRange = { from: IsoDate | null; to: IsoDate | null };
 
+/** A range that ends before it starts: gl-node refuses one (`INVALID_PERIOD`), so it's never asked. */
+export function endsBeforeItStarts({ from, to }: DateRange): boolean {
+  return from !== null && to !== null && from > to;
+}
+
 function isOffered(value: string | null, choices: PeriodChoices): value is ReportPeriod {
   return choices.options.some((period) => period.value === value);
 }

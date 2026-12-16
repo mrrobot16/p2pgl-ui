@@ -14,9 +14,8 @@ import { useCompanies } from "@/lib/companies/use-companies";
 import { GlNodeError } from "@/lib/gl-node/client";
 import { useLedgerQueries } from "@/lib/gl-node/use-ledger-query";
 import { SECTION_KEYS, byPayeeReport, findPayeeFigure, openableKeys, type PayeeFigure } from "@/lib/reports/by-payee";
-import { endsBeforeItStarts } from "@/lib/reports/cash-flows";
 import { formatDateRange } from "@/lib/reports/dates";
-import { EARLIEST_DATE, LATEST_DATE, periodQuery, readPeriodFilter } from "@/lib/reports/report-period";
+import { EARLIEST_DATE, LATEST_DATE, endsBeforeItStarts, periodQuery, readPeriodFilter } from "@/lib/reports/report-period";
 
 // Loaded when a figure is clicked: the report stays within its first-load budget.
 const ReportDrillDown = dynamic(() => import("@/components/reports/report-drill-down").then((loaded) => loaded.ReportDrillDown), { ssr: false });

@@ -122,6 +122,8 @@ type ReportDrillDownProperties = {
   showTotals: boolean;
   /** Only this payee's entries (null: those without one), for a report by payee; left out, every entry. */
   payee?: string | null;
+  /** Only this project's lines (null: those without one), for the report by project; left out, every line. */
+  project?: string | null;
   nodeUrl: string;
   onBack: () => void;
 };
@@ -133,15 +135,16 @@ type ReportDrillDownProperties = {
  * Every total is the report's own figure: the entries listed are never
  * added up (they come in pages, from other requests).
  */
-export function ReportDrillDown({ reportTitle, section, columnIndex, columnLabel, range, showTotals, payee, nodeUrl, onBack }: ReportDrillDownProperties) {
+export function ReportDrillDown({ reportTitle, section, columnIndex, columnLabel, range, showTotals, payee, project, nodeUrl, onBack }: ReportDrillDownProperties) {
   const accounts = drillAccounts(section.nodes, columnIndex);
   const loaded = useDrillEntries(
     accounts.map((account) => account.name),
-    range
+    range,
+    project !== undefined
   );
   const entriesOf = (account: string) => {
     const entries = loaded.entries?.get(account) ?? [];
-    return drillEntries(account, payee === undefined ? entries : entriesOfPayee(entries, payee));
+    return drillEntries(account, payee === undefined ? entries : entriesOfPayee(entries, payee), project);
   };
   const backButton = useRef<HTMLButtonElement>(null);
   // The figure clicked is gone: keyboard focus goes to the way back.

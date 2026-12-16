@@ -8,14 +8,13 @@ import { ReportBody } from "@/components/reports/report-body";
 import { replaceReportQuery } from "@/components/reports/report-filters";
 import { StatementFilterFields } from "@/components/reports/statement-filter-fields";
 import { ReportFrame } from "@/components/reports/report-frame";
-import { ReportTable, blocksWithChange, blockKeys, findSectionBlock, type ReportBlock } from "@/components/reports/report-table";
+import { profitAndLossBlocks } from "@/components/reports/profit-and-loss-blocks";
+import { ReportTable, blocksWithChange, blockKeys, findSectionBlock } from "@/components/reports/report-table";
 import { ProfitAndLossDocument } from "@/graphql/generated/ledger/profit-and-loss";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
 import { accountTypes } from "@/lib/accounts/account-type-lookup";
-import type { Amounts } from "@/lib/money/amounts";
-import type { ProfitAndLossSectionKey } from "@/lib/reports/profit-and-loss-sections";
-import { profitAndLossReport, type ProfitAndLossReport } from "@/lib/reports/profit-and-loss";
+import { profitAndLossReport } from "@/lib/reports/profit-and-loss";
 import { profitAndLossColumns, readStatementFilters, statementQuery } from "@/lib/reports/statement-columns";
 import { CHANGE_COLUMN_LABELS } from "@/lib/reports/change-columns";
 import { useCollapsedNames } from "@/lib/reports/use-collapsed-names";
@@ -25,33 +24,6 @@ import { accountNames } from "@/lib/accounts/account-display";
 const ReportDrillDown = dynamic(() => import("@/components/reports/report-drill-down").then((loaded) => loaded.ReportDrillDown), { ssr: false });
 
 const PATH = "/app/reports/profit-loss";
-
-/**
- * QuickBooks' layout (docs/parity/report-sections.md): Income, Cost of
- * Goods Sold, *Gross Profit*, Expenses, *Net Operating Income*, Other
- * Income, Other Expenses, *Net Other Income*, *Net Income*. Net Income is
- * gl-node's `net`, and so is Net Operating Income with no other income or
- * expenses; the other rows are added up here.
- */
-function profitAndLossBlocks(report: ProfitAndLossReport): ReportBlock[] {
-  const section = (key: ProfitAndLossSectionKey): ReportBlock[] => {
-    const found = report.sections.get(key);
-    return found ? [{ kind: "section", key, label: found.label, nodes: found.nodes, total: found.total, sign: found.sign }] : [];
-  };
-  const line = (key: string, label: string, figures: readonly Amounts[], fromNode: boolean): ReportBlock => ({ kind: "line", key, label, figures, sign: 1, fromNode });
-  const { netOtherIncome } = report;
-  return [
-    ...section("income"),
-    ...section("cost-of-goods-sold"),
-    line("gross-profit", "Gross Profit", report.grossProfit, false),
-    ...section("expenses"),
-    netOtherIncome ? line("net-operating-income", "Net Operating Income", report.netOperatingIncome, false) : line("net-operating-income", "Net Operating Income", report.net, true),
-    ...section("other-income"),
-    ...section("other-expense"),
-    ...(netOtherIncome ? [line("net-other-income", "Net Other Income", netOtherIncome, false)] : []),
-    line("net-income", "Net Income", report.net, true)
-  ];
-}
 
 export function ProfitAndLossScreen() {
   // useSearchParams needs a boundary in a static export.

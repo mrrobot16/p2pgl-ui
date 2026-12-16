@@ -42,8 +42,9 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API,
       every `/app/reports` page
 - [x] QuickBooks' Standard reports page (collapsible groups, favourite
       stars, a search box, the Custom and Management reports sub-menu):
-      **left out** while there are six reports (By Payee the sixth,
-      2026-12-15); the old plain list stays
+      **left out** while there are seven reports (By Payee the sixth,
+      2026-12-15; By Project the seventh, 2026-12-16); the old plain list
+      stays
 - [x] **new** (the maintainer, 2026-12-07): Each report's filters, opened
       from this list, come back as they were left, from the address and
       the tab's memory: see `docs/parity/app-shell.md`, *coming back to a

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
-import { filterProjects, lineProject, projectChoices, projectIdentifier, projectMetadata, projectName, projectNameProblem, projectNamedBy, projectsFrom, takesProject, type Project, type ProjectRecord } from "@/lib/projects/projects";
+import { projectIdentifier, projectMetadata, projectNameProblem } from "@/lib/projects/project-edits";
+import { filterProjects, lineProject, projectChoices, projectName, projectNamedBy, projectsFrom, takesProject, type Project, type ProjectRecord } from "@/lib/projects/projects";
 
 function record(identifier: string, values: Record<string, string>): ProjectRecord {
   return { description: identifier, metadata: Object.entries({ "ui-dimension": "project", ...values }).map(([key, value]) => ({ key, value })) };
@@ -82,6 +83,9 @@ describe("a line's project", () => {
   test("its own; without one its entry's; else none", () => {
     expect(lineProject(onLine, onEntry)).toBe("garage");
     expect(lineProject([{ key: "ui-memo", value: "Tile" }], onEntry)).toBe("kitchen-remodel");
+    // An empty value of its own leaves the line out of its entry's, as gl-node's report counts it.
+    expect(lineProject([{ key: "ui-dim-project", value: "" }], onEntry)).toBe("");
+    expect(lineProject([], [{ key: "ui-dim-project", value: "" }])).toBe("");
     expect(lineProject([], [])).toBe("");
     expect(lineProject(null)).toBe("");
   });

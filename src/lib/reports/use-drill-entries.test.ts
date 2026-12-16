@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import type { LedgerRequest } from "@/lib/gl-node/use-ledger-query";
-import { JOURNAL_PAGE_SIZE } from "@/lib/reports/drill-down";
+import { JOURNAL_PAGE_SIZE, LINE_KEYS_PAGE_SIZE } from "@/lib/reports/drill-down";
 import { loadJournalPages } from "@/lib/reports/use-drill-entries";
 
 function entry(txid: string) {
@@ -18,7 +18,8 @@ function fakeNode(counts: Record<string, number>) {
       for (let index = 0; `account${index}` in request.variables; index += 1) {
         const account = request.variables[`account${index}`] as string;
         const offset = request.variables[`offset${index}`] as number;
-        const length = Math.max(0, Math.min(JOURNAL_PAGE_SIZE, counts[account] - offset));
+        const limit = request.variables[`limit${index}`] as number;
+        const length = Math.max(0, Math.min(limit, counts[account] - offset));
         answer[`field${index}`] = Array.from({ length }, (unused, position) => entry(`${account}-${offset + position}`));
       }
       return answer;
@@ -40,6 +41,18 @@ describe("loadJournalPages", () => {
     // Nine accounts: two requests for the first pages, then one for the bank's second.
     expect(node.sent).toHaveLength(3);
     expect(node.sent[2].variables).toEqual({ account0: "Assets:Bank", from0: null, to0: "2026-12-31", limit0: JOURNAL_PAGE_SIZE, offset0: JOURNAL_PAGE_SIZE });
+  });
+
+  test("with the lines' own keys: the other fragment, in its smaller pages", async () => {
+    const node = fakeNode({ "Expenses:Labor": LINE_KEYS_PAGE_SIZE + 1 });
+    const pages = await loadJournalPages(node.send, ["Expenses:Labor"], { from: "2026-01-01", to: "2026-12-31" }, true);
+    expect(pages.get("Expenses:Labor")).toHaveLength(LINE_KEYS_PAGE_SIZE + 1);
+    expect(node.sent).toHaveLength(2);
+    expect(node.sent[0].operation).toContain("query ProjectDrillDownEntries(");
+    expect(node.sent[0].operation).toContain("...JournalEntryWithLineKeys");
+    expect(node.sent[1].variables).toEqual({ account0: "Expenses:Labor", from0: "2026-01-01", to0: "2026-12-31", limit0: LINE_KEYS_PAGE_SIZE, offset0: LINE_KEYS_PAGE_SIZE });
+    // A page of the journal at a report's price (gl-node's journal_complexity): rows / 100 × (1 + the fragment's 15 fields).
+    expect((LINE_KEYS_PAGE_SIZE / 100) * (1 + 15)).toBeLessThanOrEqual(512);
   });
 
   test("no accounts, no requests", async () => {

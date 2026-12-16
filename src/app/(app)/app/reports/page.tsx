@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 // The old app's plain list of report names, each with a small trailing
 // icon. QuickBooks' groups, favourites and search wait while there are
-// six reports (docs/parity/reports.md).
+// seven reports (docs/parity/reports.md).
 export default function ReportsIndexPage() {
   return (
     <main className="h-full overflow-auto bg-[var(--color-container-background-primary)] p-5">

@@ -20,3 +20,31 @@ mutation WriteProject($identifier: String!, $date: Date!, $metadata: [MetadataIn
     id
   }
 }
+
+# The Projects page's figures, asked apart from the names (the
+# maintainer's exception to one request per screen): each project's income
+# and expense rows for the period, and gl-node's own net.
+query ProjectFigures($from: Date!, $to: Date!) {
+  groupedIncomeStatement(from: $from, to: $to, groupBy: { key: "ui-dim-project" }) {
+    groups {
+      value
+      exact
+      income {
+        balances {
+          number
+          currency
+        }
+      }
+      expenses {
+        balances {
+          number
+          currency
+        }
+      }
+      net {
+        number
+        currency
+      }
+    }
+  }
+}

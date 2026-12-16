@@ -41,6 +41,24 @@ describe("drillEntries", () => {
   test("no entries, no lines", () => {
     expect(drillEntries("Expenses:Rent", entries)).toEqual([]);
   });
+
+  test("one project's lines, as gl-node's report counts them: a line's own project, else its entry's; null for those with none", () => {
+    const project = (value: string) => [{ key: "ui-dim-project", value }];
+    const line = (number: string, metadata: { key: string; value: string }[] = []) => ({ account: "Expenses:Labor", amount: usd(number), metadata });
+    const bank = { account: "Assets:Bank", amount: usd("-1.00"), metadata: project("kitchen") };
+    const journal = [
+      { txid: "own", date: "2026-01-01", payee: null, narration: "Own", metadata: [], postings: [line("1.00", project("kitchen")), line("2.00", project("garage")), line("3.00"), bank] },
+      { txid: "entry", date: "2026-01-02", payee: null, narration: "Entry's", metadata: project("kitchen"), postings: [line("4.00"), line("5.00", project("garage")), line("6.00", project("")), bank] }
+    ];
+    const amounts = (ofProject?: string | null) => drillEntries("Expenses:Labor", journal, ofProject).map((entry) => entry.amount.number);
+    expect(amounts("kitchen")).toEqual(["4.00", "1.00"]);
+    expect(amounts("garage")).toEqual(["5.00", "2.00"]);
+    // None of its own and none on its entry, or an empty one of its own.
+    expect(amounts(null)).toEqual(["6.00", "3.00"]);
+    expect(amounts()).toEqual(["4.00", "5.00", "6.00", "1.00", "2.00", "3.00"]);
+    // Entries asked for without their lines' keys count under their entry's alone.
+    expect(drillEntries("Income:Sales", entries, null)).toHaveLength(3);
+  });
 });
 
 describe("entriesOfPayee", () => {

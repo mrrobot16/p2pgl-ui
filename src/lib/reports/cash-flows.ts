@@ -4,7 +4,7 @@ import type { CashFlowsQuery } from "@/graphql/generated/ledger/cash-flows";
 import { addAmounts, negateAmounts, type Amount, type Amounts } from "@/lib/money/amounts";
 import { linesFromColumns, statementSection, type AccountFigures, type ReportSection } from "@/lib/reports/account-tree";
 import type { IsoDate } from "@/lib/reports/dates";
-import { EARLIEST_DATE, LATEST_DATE, periodQuery, type DateRange } from "@/lib/reports/report-period";
+import { EARLIEST_DATE, LATEST_DATE, periodQuery } from "@/lib/reports/report-period";
 import type { StatementFilters } from "@/lib/reports/statement-columns";
 import type { AccountNames } from "@/lib/accounts/account-display";
 
@@ -59,11 +59,6 @@ export function cashFlowReport(columns: CashFlowsQuery["cashFlowStatements"], na
     showAddedTotals: columns.every((column) => column.exact),
     addsUp: columns.every(columnAddsUp)
   };
-}
-
-/** A range that ends before it starts: gl-node refuses one here (`INVALID_PERIOD`), so it's never asked. */
-export function endsBeforeItStarts({ from, to }: DateRange): boolean {
-  return from !== null && to !== null && from > to;
 }
 
 /**

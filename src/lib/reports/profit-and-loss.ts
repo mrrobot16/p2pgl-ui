@@ -1,7 +1,6 @@
-import type { ProfitAndLossQuery } from "@/graphql/generated/ledger/profit-and-loss";
-import type { Amount } from "@/lib/money/amounts";
+import type { Amount, Amounts } from "@/lib/money/amounts";
 import type { AccountTypes } from "@/lib/accounts/account-type-lookup";
-import { linesFromColumns, statementSection, type ReportSection } from "@/lib/reports/account-tree";
+import { linesFromColumns, statementSection, type AccountFigures, type ReportSection } from "@/lib/reports/account-tree";
 import { PROFIT_AND_LOSS_SECTIONS, profitAndLossTotals, sectionOfAccount, type ProfitAndLossSectionKey, type ProfitAndLossSectionLayout } from "@/lib/reports/profit-and-loss-sections";
 import type { AccountNames } from "@/lib/accounts/account-display";
 
@@ -22,13 +21,16 @@ export type ProfitAndLossReport = {
   showAddedTotals: boolean;
 };
 
+/** One column's income statement, as gl-node answers it: a period's, or one project's part of a period. */
+export type IncomeStatementColumn = { income: readonly AccountFigures[]; expenses: readonly AccountFigures[]; net: Amounts; exact: boolean };
+
 /**
  * gl-node's income statements, one per column, as QuickBooks' sections
  * (docs/parity/report-sections.md). Each column's totals add up rows of
  * that column's answer; Net Income is never added up here, it is each
  * answer's `net`.
  */
-export function profitAndLossReport(columns: ProfitAndLossQuery["incomeStatements"], types: AccountTypes, names: AccountNames): ProfitAndLossReport {
+export function profitAndLossReport(columns: readonly IncomeStatementColumn[], types: AccountTypes, names: AccountNames): ProfitAndLossReport {
   const lines = { Income: linesFromColumns(columns.map((column) => column.income)), Expenses: linesFromColumns(columns.map((column) => column.expenses)) };
   const sections = new Map(
     PROFIT_AND_LOSS_SECTIONS.flatMap((layout) => {

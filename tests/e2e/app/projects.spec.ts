@@ -130,7 +130,7 @@ test("the filters, kept in the address; a key that reads sees the list and chang
   await expect(page.getByRole("columnheader", { name: "Action" })).toHaveCount(0);
 
   await page.getByLabel("Filter by name").fill("gar");
-  await page.getByLabel("Filter by status").selectOption("In progress");
+  await page.getByLabel("Status", { exact: true }).selectOption("In progress");
   await expect.poll(() => rows(page)).toEqual([["Garden", "In progress"]]);
   await page.reload();
   await expect(page.getByLabel("Filter by name")).toHaveValue("gar");

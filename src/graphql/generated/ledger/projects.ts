@@ -28,6 +28,14 @@ export type WriteProjectMutationVariables = Exact<{
 
 export type WriteProjectMutation = { definition?: { id: string }, project: { id: string } };
 
+export type ProjectFiguresQueryVariables = Exact<{
+  from: string;
+  to: string;
+}>;
+
+
+export type ProjectFiguresQuery = { groupedIncomeStatement: { groups: Array<{ value: string | null, exact: boolean, income: Array<{ balances: Array<{ number: string, currency: string }> }>, expenses: Array<{ balances: Array<{ number: string, currency: string }> }>, net: Array<{ number: string, currency: string }> }> } };
+
 export class TypedDocumentString<TResult, TVariables>
   extends String
   implements DocumentTypeDecoration<TResult, TVariables>
@@ -78,3 +86,29 @@ export const WriteProjectDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<WriteProjectMutation, WriteProjectMutationVariables>;
+export const ProjectFiguresDocument = new TypedDocumentString(`
+    query ProjectFigures($from: Date!, $to: Date!) {
+  groupedIncomeStatement(from: $from, to: $to, groupBy: {key: "ui-dim-project"}) {
+    groups {
+      value
+      exact
+      income {
+        balances {
+          number
+          currency
+        }
+      }
+      expenses {
+        balances {
+          number
+          currency
+        }
+      }
+      net {
+        number
+        currency
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<ProjectFiguresQuery, ProjectFiguresQueryVariables>;

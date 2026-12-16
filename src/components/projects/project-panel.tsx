@@ -7,7 +7,8 @@ import { InputField } from "@/components/ui/input-field";
 import { Select } from "@/components/ui/select";
 import { SidePanel } from "@/components/ui/side-panel";
 import { WriteProjectDocument, type WriteProjectMutationVariables } from "@/graphql/generated/ledger/projects";
-import { NEW_PROJECT_STATUS, PROJECT_DEFINITION, PROJECT_STATUSES, projectIdentifier, projectMetadata, projectNameProblem, type Project, type ProjectStatus } from "@/lib/projects/projects";
+import { PROJECT_DEFINITION, projectIdentifier, projectMetadata, projectNameProblem } from "@/lib/projects/project-edits";
+import { NEW_PROJECT_STATUS, PROJECT_STATUSES, type Project, type ProjectStatus } from "@/lib/projects/projects";
 import { todayIsoDate } from "@/lib/reports/dates";
 
 type ProjectPanelProperties = {

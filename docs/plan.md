@@ -485,7 +485,7 @@ On gl-node 0.9.0 (`docs/api-gaps.md`, *Shipped in 0.9.0*), out on
     Project*, with each project's figures on the page; in Bank
     transactions; in the register; on several transactions at once. On
     gl-node 0.10.0's `writeRecord`, `records` and
-    `groupedIncomeStatement`. Parts 1 and 2 built 2026-12-15.
+    `groupedIncomeStatement`. Parts 1 and 2 built 2026-12-15, part 3 2026-12-16.
 
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in
@@ -522,7 +522,13 @@ The frontend rules are the `performance` skill. Two of them are built in
   maintainer, 2026-12-06): the next feature on such a page plans how to
   make room (code loaded on demand) before it's built. Built 2026-12-06
   (`budgetStatus`, `scripts/check-bundle-budget.ts`); the register and
-  P&L Detail were the first marked *close*.
+  P&L Detail were the first marked *close*. Room made 2026-12-16: the
+  company menu's two *New company* forms sat in every page's first load
+  and now load when *New company* is clicked, which took 9 to 12 KB off
+  every page (the register, the largest, 251.3 KB to 242.2 KB). The
+  bundler regroups the shared files whenever a page is added, and a
+  regrouping alone can cost every page a kilobyte or more, so a page
+  that's *close* can go over without being touched.
 
 ## Testing
 

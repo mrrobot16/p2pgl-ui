@@ -21,7 +21,7 @@ import { accountsTaking, homeBankAccounts, type HomeAnswer } from "@/lib/home/ho
 import { cashPeriods, comparedDates, comparisonWords, greeting, homeCurrencies, numberIn } from "@/lib/home/home-figures";
 import { readSettings, settingsStorageKey, type HomeActionKey, type HomeCardKey, type HomeItem, type HomePart, type HomePartKey, type HomeSettings } from "@/lib/home/home-settings";
 import { amountsAreZero } from "@/lib/money/amounts";
-import { endsBeforeItStarts } from "@/lib/reports/cash-flows";
+import { endsBeforeItStarts } from "@/lib/reports/report-period";
 import { formatDateRange, todayIsoDate } from "@/lib/reports/dates";
 import { EARLIEST_DATE, LATEST_DATE, periodQuery } from "@/lib/reports/report-period";
 

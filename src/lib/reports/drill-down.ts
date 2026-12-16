@@ -1,5 +1,6 @@
 import type { JournalEntryFragment } from "@/graphql/generated/ledger/drill-down";
 import { amountsAreZero, type Amount, type Amounts } from "@/lib/money/amounts";
+import { lineProject } from "@/lib/projects/projects";
 import type { AccountTreeNode } from "@/lib/reports/account-tree";
 import { entryReference } from "@/lib/transactions/entry-metadata";
 
@@ -12,6 +13,17 @@ import { entryReference } from "@/lib/transactions/entry-metadata";
  * ended.
  */
 export const JOURNAL_PAGE_SIZE = 3900;
+
+/**
+ * The same with each line's own keys, three more fields
+ * (`JournalEntryWithLineKeys`): 3,200 rows / 100 × (1 + 15) = 512.
+ */
+export const LINE_KEYS_PAGE_SIZE = 3200;
+
+/** An entry as a drill-down reads it; its lines carry their own keys only when a project's entries are asked for. */
+export type DrillJournalEntry = Omit<JournalEntryFragment, "postings"> & {
+  postings: readonly (JournalEntryFragment["postings"][number] & { metadata?: readonly { key: string; value: string }[] })[];
+};
 
 /** An account in a drill-down: its full name, how it's titled, and the report's own figure for it. */
 export type DrillAccount = { name: string; title: string; total: Amounts };
@@ -41,11 +53,13 @@ export function drillAccounts(nodes: readonly AccountTreeNode[], columnIndex: nu
  * app's order; gl-node lists oldest first). One line per posting, as
  * gl-node records them: two postings to the account in one entry are two
  * lines, in the entry's order. The description is the narration, else the payee.
+ * With `project`, only the lines gl-node's report counts under it (its id,
+ * or null for those with none): a line's own project, else its entry's.
  */
-export function drillEntries(account: string, entries: readonly JournalEntryFragment[]): DrillEntry[] {
+export function drillEntries(account: string, entries: readonly DrillJournalEntry[], project?: string | null): DrillEntry[] {
   return [...entries].reverse().flatMap((entry) =>
     entry.postings.flatMap((posting, index) =>
-      posting.account === account
+      posting.account === account && (project === undefined || (lineProject(posting.metadata, entry.metadata) || null) === project)
         ? [{ key: `${entry.txid}:${index}`, date: entry.date, description: entry.narration || entry.payee || "", reference: entryReference(entry.metadata), amount: { number: posting.amount.number, currency: posting.amount.currency } }]
         : []
     )
@@ -56,6 +70,6 @@ export function drillEntries(account: string, entries: readonly JournalEntryFrag
  * The entries of one payee as gl-node's by-payee report groups them: the
  * payee as written, or null for the entries with none or an empty one.
  */
-export function entriesOfPayee(entries: readonly JournalEntryFragment[], payee: string | null): JournalEntryFragment[] {
+export function entriesOfPayee(entries: readonly DrillJournalEntry[], payee: string | null): DrillJournalEntry[] {
   return entries.filter((entry) => (entry.payee || null) === payee);
 }

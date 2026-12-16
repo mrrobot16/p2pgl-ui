@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
-import { cashFlowReport, endsBeforeItStarts, netIncomeAddress } from "@/lib/reports/cash-flows";
+import { cashFlowReport, netIncomeAddress } from "@/lib/reports/cash-flows";
+import { endsBeforeItStarts } from "@/lib/reports/report-period";
 import { profitAndLossColumns, readStatementFilters } from "@/lib/reports/statement-columns";
 import { NO_NAMES } from "@/lib/accounts/account-display";
 

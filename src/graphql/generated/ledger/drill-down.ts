@@ -3,6 +3,8 @@ import type { DocumentTypeDecoration } from '@graphql-typed-document-node/core';
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
 export type JournalEntryFragment = { txid: string, date: string, payee: string | null, narration: string | null, metadata: Array<{ key: string, value: string }>, postings: Array<{ account: string, amount: { number: string, currency: string } }> };
 
+export type JournalEntryWithLineKeysFragment = { txid: string, date: string, payee: string | null, narration: string | null, metadata: Array<{ key: string, value: string }>, postings: Array<{ account: string, amount: { number: string, currency: string }, metadata: Array<{ key: string, value: string }> }> };
+
 export class TypedDocumentString<TResult, TVariables>
   extends String
   implements DocumentTypeDecoration<TResult, TVariables>
@@ -40,3 +42,26 @@ export const JournalEntryFragmentDoc = new TypedDocumentString(`
   }
 }
     `, {"fragmentName":"JournalEntry"}) as unknown as TypedDocumentString<JournalEntryFragment, unknown>;
+export const JournalEntryWithLineKeysFragmentDoc = new TypedDocumentString(`
+    fragment JournalEntryWithLineKeys on Transaction {
+  txid
+  date
+  payee
+  narration
+  metadata {
+    key
+    value
+  }
+  postings {
+    account
+    amount {
+      number
+      currency
+    }
+    metadata {
+      key
+      value
+    }
+  }
+}
+    `, {"fragmentName":"JournalEntryWithLineKeys"}) as unknown as TypedDocumentString<JournalEntryWithLineKeysFragment, unknown>;

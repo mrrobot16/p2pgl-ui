@@ -1,7 +1,7 @@
 # Projects
 
 Status: decided with the maintainer, 2026-12-15. Parts 1 and 2 built the
-same day.
+same day, part 3 on 2026-12-16.
 
 Old app: none (its Customer Hub showed *No project tracking in this app*),
 and no QuickBooks screenshot has one, so the design is ours, in the look of
@@ -82,13 +82,57 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API.
 
 ## Part 3: the report (`/app/reports/by-project`)
 
-- [ ] *Profit and Loss by Project*: the Profit and Loss with a column per
-      project, then *No project* and *Total*
-- [ ] A *Project* box: *All projects* or one
-- [ ] On the Projects page: *Income*, *Expenses* and *Profit*, filled in
-      after the names show (a second request, the maintainer's exception to
-      one per screen), for all dates unless *Report period* is changed; a
-      project's name opens the report on it, for the same period
+- [x] *By Project* (`FolderKanban`) after *By Payee*, in the Standard
+      Reports list and the report tabs. Title *By Project*; the card's
+      heading *Profit and Loss by Project*. One request: the grouped
+      statement, the accounts, and the project records for the names
+- [x] The Profit and Loss in QuickBooks' sections
+      (`docs/parity/report-sections.md`), with a column for each project
+      that has income or an expense in the period, by name, then *No
+      project* and *Total*. *No project* always shows, so the columns are
+      seen to add up to *Total*; *Total* is gl-node's statement for the
+      period, never the columns added up. An id on a line with no project
+      behind it is a column headed by the id
+- [x] Each column is one part of the answer: its totals add up its own
+      rows, and its *Net Income* is gl-node's. Where gl-node rounded a
+      figure in any column shown, the added totals are left out and the
+      card says so, as on the Profit and Loss
+- [x] Filters: *Report period*, *From*, *To*, and *Project*: *All
+      projects*, then every project by name (completed ones too), then
+      ids with no project behind them. The choice is in the address
+      (`project=<id>`); choosing asks gl-node nothing again. The tabs
+      carry the period to the other reports, not the project
+- [x] One project chosen: its column alone, headed by its name. With
+      nothing in the period: *No income or expenses for <name> in this
+      period.*
+- [x] More than 118 projects in a period (120 columns with *No project*
+      and *Total*, as many as a statement by periods): the first 118 by
+      name, and a note to choose one in *Project*. More than 1,000
+      (gl-node's `TOO_MANY_GROUPS`): *This period has too many projects to
+      show. Choose a shorter period.*
+- [x] A figure opens the lines behind it, as on the Profit and Loss: a
+      project's column lists only the lines gl-node counts under it (a
+      line's own project, else its entry's; an empty one of its own means
+      none), *No project* those with none, *Total* every line. The lines
+      are read from the journal with each line's keys, in pages of 3,200,
+      and chosen in the browser, as By Payee does: gl-node's journal has
+      no filter by a line's key
+- [x] *Expand all*, *Collapse all*, *Print*, the wide table's scrolling
+      and the loading and failure states are the Profit and Loss's
+- [x] On the Projects page: *Income*, *Expenses* and *Profit*, from a
+      request of their own sent with the names' (the maintainer's
+      exception to one per screen), a placeholder in each cell until it
+      answers; a project with nothing in the period shows `0.00`. Income
+      and expenses add up the project's rows of that one answer, each
+      currency on its own; profit is gl-node's net. Where gl-node rounded,
+      the two sums are left out and a note says so
+- [x] *Report period*, *From* and *To* on the Projects page, starting on
+      *All dates* and kept in the address; the names aren't asked for
+      again. From after To: the figures are left out and the page says
+      why. If the figures fail, the names stay, with *Try again*
+- [x] A project's name opens the report on it alone, for the page's period
+- [x] The page's filters now sit as the Transactions list's do: *Report
+      period*, *From*, *To*, *Status* (labelled), then *Filter by name*
 
 ## Part 4: in Bank transactions
 
@@ -124,3 +168,17 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API.
       Income and expense lines only (2026-12-16): the box greyed elsewhere,
       a bank account clearing the line's project, a saved one kept.
       The form still asks once; 239.2 KB first-load JavaScript
+- [x] Part 3. bun test: the report's columns (by name, an unknown id, *No
+      project* with nothing, one chosen, none, over 118), each column's
+      own totals and gl-node's net, a rounded column, the box's choices;
+      the page's figures (sums per currency, rounded, the address a name
+      leads to); a drill-down's lines by project (own, the entry's, an
+      empty own, none) and its smaller pages; `lineProject` with an empty
+      own value. Playwright (`by-project.spec.ts`), on books worked by
+      hand: the year's table cell by cell from one request; one project,
+      kept through a reload, another period, a project with nothing; the
+      drill-downs (seven accounts in one request gl-node accepts, the
+      entry's project, *No project*, *Total*); the Projects page's
+      figures from exactly two requests, another period, From after To,
+      and the link into the report. Budgets: the report one request,
+      238.7 KB; the Projects page two requests

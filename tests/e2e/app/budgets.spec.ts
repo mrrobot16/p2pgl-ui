@@ -103,6 +103,15 @@ const SCREENS: Screen[] = [
     maximumGlNodeRequests: 1
   },
   {
+    // The 10,000-entry company has no projects: *No project* and *Total*.
+    name: "by project",
+    path: "/app/reports/by-project",
+    signedIn: true,
+    largeBooks: true,
+    ready: (page) => page.getByRole("cell", { name: "Net Income" }),
+    maximumGlNodeRequests: 1
+  },
+  {
     name: "the chart of accounts",
     path: "/app/chart-of-accounts",
     signedIn: true,
@@ -165,13 +174,13 @@ const SCREENS: Screen[] = [
     maximumGlNodeRequests: 1
   },
   {
-    // Its names and statuses; the large company has none.
+    // Its names and statuses, and the figures' own request sent with theirs (the maintainer's exception, docs/parity/projects.md); the large company has none.
     name: "projects",
     path: "/app/projects",
     signedIn: true,
     largeBooks: true,
     ready: (page) => page.getByText("No projects yet."),
-    maximumGlNodeRequests: 1
+    maximumGlNodeRequests: 2
   },
   {
     name: "manage users",

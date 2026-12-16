@@ -1,13 +1,16 @@
 "use client";
 
 import { Building2, ChevronDown, Plus, Trash2 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
 
-import { AddCompanyForm } from "@/components/companies/add-company-form";
-import { CreateCompanyForm } from "@/components/companies/create-company-form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDismiss } from "@/hooks/use-dismiss";
 import { forgetCompany, switchCompany, useCompanies } from "@/lib/companies/use-companies";
+
+// *New company*'s two forms show after a click in the open menu, so their code waits for it: every page has this menu (the performance skill).
+const AddCompanyForm = dynamic(() => import("@/components/companies/add-company-form").then((loaded) => loaded.AddCompanyForm), { ssr: false });
+const CreateCompanyForm = dynamic(() => import("@/components/companies/create-company-form").then((loaded) => loaded.CreateCompanyForm), { ssr: false });
 
 type NewCompanyMode = "add" | "create";
 

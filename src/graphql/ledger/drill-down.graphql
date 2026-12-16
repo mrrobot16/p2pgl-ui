@@ -19,3 +19,28 @@ fragment JournalEntry on Transaction {
     }
   }
 }
+
+# The same entry with each line's own keys, for a drill-down into one
+# project's figures (docs/parity/projects.md, part 3): the screen keeps the
+# lines of that project, as gl-node's report counts them.
+fragment JournalEntryWithLineKeys on Transaction {
+  txid
+  date
+  payee
+  narration
+  metadata {
+    key
+    value
+  }
+  postings {
+    account
+    amount {
+      number
+      currency
+    }
+    metadata {
+      key
+      value
+    }
+  }
+}

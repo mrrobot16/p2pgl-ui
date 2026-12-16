@@ -1,0 +1,68 @@
+# Profit and Loss by Project (docs/parity/projects.md, part 3): each
+# project's income and expenses by account with gl-node's own net, the
+# lines without a project last, and the period's own income statement, all
+# from one read of the books. gl-node refuses a period with more than 1,000
+# values (`TOO_MANY_GROUPS`).
+query ByProject($from: Date!, $to: Date!) {
+  groupedIncomeStatement(from: $from, to: $to, groupBy: { key: "ui-dim-project" }) {
+    groups {
+      value
+      exact
+      income {
+        account
+        balances {
+          number
+          currency
+        }
+      }
+      expenses {
+        account
+        balances {
+          number
+          currency
+        }
+      }
+      net {
+        number
+        currency
+      }
+    }
+    total {
+      exact
+      income {
+        account
+        balances {
+          number
+          currency
+        }
+      }
+      expenses {
+        account
+        balances {
+          number
+          currency
+        }
+      }
+      net {
+        number
+        currency
+      }
+    }
+  }
+  # Each account's type (`ui-type`) and the name it shows (`ui-name`).
+  accounts {
+    name
+    metadata {
+      key
+      value
+    }
+  }
+  # The projects' names, as the Projects page folds them.
+  records(type: "ui-dimension-value", limit: 10000) {
+    description
+    metadata {
+      key
+      value
+    }
+  }
+}

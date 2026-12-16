@@ -35,7 +35,7 @@ describe("profitAndLossReport", () => {
   });
 
   test("a range with nothing in it still has both sections, with nothing in them", () => {
-    const report = profitAndLossReport([{ from: "2025-01-01", to: "2025-12-31", exact: true, income: [], expenses: [], net: [] }], NO_TYPES, NO_NAMES);
+    const report = profitAndLossReport([{ exact: true, income: [], expenses: [], net: [] }], NO_TYPES, NO_NAMES);
     expect([...report.sections.keys()]).toEqual(["income", "expenses"]);
     expect(report.sections.get("income")?.nodes).toEqual([]);
     expect(report.net).toEqual([[]]);
