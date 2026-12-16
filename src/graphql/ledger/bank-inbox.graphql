@@ -4,7 +4,8 @@
 # with the inbox, on demand.
 
 # What the feed booked to a ledger account (its `plaid-` links), newest
-# first, a page at a time with how many there are (gl-node 0.7.0).
+# first, a page at a time with how many there are (gl-node 0.7.0). Each
+# line's keys say its project (docs/parity/projects.md, part 5).
 query BankFeedEntries($account: String!, $limit: Int!, $offset: Int!) {
   journalPage(account: $account, linkPrefix: "plaid-", newestFirst: true, limit: $limit, offset: $offset) {
     total
@@ -26,6 +27,10 @@ query BankFeedEntries($account: String!, $limit: Int!, $offset: Int!) {
         amount {
           number
           currency
+        }
+        metadata {
+          key
+          value
         }
       }
     }

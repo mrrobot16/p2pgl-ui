@@ -100,6 +100,27 @@ describe("postedRows", () => {
       ["first", "Expenses:Office", [usd("-89.4")], "REMOVED"]
     ]);
   });
+
+  test("a row's projects: those its lines on the other side carry, each once, never the bank line's", () => {
+    const project = (value: string) => [{ key: "ui-memo", value: "Paint" }, { key: "ui-dim-project", value }];
+    const booked = (txid: string, others: { account: string; metadata?: { key: string; value: string }[] }[]) => ({
+      txid,
+      date: "2026-09-09",
+      payee: "FUN",
+      narration: null,
+      bankChange: null,
+      postings: [{ account: "Assets:Bank:Checking", amount: usd("-90"), metadata: project("never") }, ...others.map((other) => ({ ...other, amount: usd("30") }))]
+    });
+    const rows = postedRows(
+      [
+        booked("one", [{ account: "Expenses:Office", metadata: project("deck") }]),
+        booked("split", [{ account: "Expenses:Office", metadata: project("deck") }, { account: "Expenses:Meals", metadata: project("attic") }, { account: "Expenses:Fees", metadata: project("deck") }, { account: "Expenses:Travel" }]),
+        booked("none", [{ account: "Expenses:Office", metadata: project("") }])
+      ],
+      "Assets:Bank:Checking"
+    );
+    expect(rows.map((row) => row.projects)).toEqual([["deck"], ["deck", "attic"], []]);
+  });
 });
 
 describe("Undo on Excluded", () => {

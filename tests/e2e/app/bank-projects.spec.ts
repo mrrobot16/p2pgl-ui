@@ -137,6 +137,12 @@ test("a row's details give its category a project: greyed until it's income or a
   // gl-node's report by project counts both of the kitchen's.
   const grouped = (await askBank(company.writer, `{ groupedIncomeStatement(from: "0001-01-01", to: "9999-12-31", groupBy: { key: "${PROJECT_KEY}" }) { groups { value expenses { account } } } }`)).groupedIncomeStatement as { groups: { value: string | null; expenses: { account: string }[] }[] };
   expect(grouped.groups.find((group) => group.value === "kitchen-remodel")?.expenses.map((row) => row.account)).toEqual(["Expenses:Meals", "Expenses:Office"]);
+
+  // The Posted tab names a row's project under its category (part 5).
+  await inbox.getByRole("tab", { name: "Posted" }).click();
+  const posted = inbox.locator("tbody tr");
+  await expect(posted).toHaveCount(3);
+  await expect(posted.filter({ hasText: "Project: Kitchen remodel" })).toHaveCount(2);
 });
 
 test("the split window has a Project column: the row's project starts the first line, a bank line takes none, + Add new makes one, and each line is booked in its own", async ({ page }) => {
@@ -195,4 +201,9 @@ test("the split window has a Project column: the row's project starts the first 
     ["Expenses:Meals", sign * 200, "attic"],
     ["Assets:Bank:Savings", sign * (total - 300), ""]
   ]);
+
+  // On the Posted tab the split names each of its lines' projects once.
+  await inbox.getByRole("tab", { name: "Posted" }).click();
+  await expect(inbox.locator("tbody tr")).toHaveCount(1);
+  await expect(inbox.locator("tbody tr")).toContainText("Projects: Kitchen remodel, Attic");
 });

@@ -17,12 +17,13 @@ const ProjectPanel = dynamic(() => import("@/components/projects/project-panel")
 export type AddProject = (name: string, choose: (identifier: string) => void) => void;
 
 /**
- * The projects a waiting transaction can be given (docs/parity/projects.md,
- * part 4): the company's (`listed`, null until the screen's request is
- * in), with those added from here until the screen has them; *+ Add new*
- * for a key that can write records, and the panel it opens, to render.
+ * The projects a screen's pickers offer (docs/parity/projects.md, parts 4
+ * and 5: a waiting bank transaction, the register's row): the company's
+ * (`listed`, null until the screen's request is in), with those added from
+ * here until the screen has them; *+ Add new* for a key that can write
+ * records, and the panel it opens, to render.
  */
-export function useInboxProjects(listed: readonly Project[] | null, onChanged: () => void): { projects: readonly Project[] | null; addProject: AddProject | undefined; panel: ReactNode } {
+export function useProjectPicker(listed: readonly Project[] | null, onChanged: () => void): { projects: readonly Project[] | null; addProject: AddProject | undefined; panel: ReactNode } {
   const { active } = useCompanies();
   const allows = useAllows();
   const { toast } = useToast();

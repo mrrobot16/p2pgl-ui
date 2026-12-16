@@ -58,7 +58,7 @@ export type BankFeedEntriesQueryVariables = Exact<{
 }>;
 
 
-export type BankFeedEntriesQuery = { journalPage: { total: number, entries: Array<{ txid: string, date: string, payee: string | null, narration: string | null, bankChange: { kind: BankChangeKind, date: string | null, amount: { number: string, currency: string } | null } | null, postings: Array<{ account: string, amount: { number: string, currency: string } }> }> } };
+export type BankFeedEntriesQuery = { journalPage: { total: number, entries: Array<{ txid: string, date: string, payee: string | null, narration: string | null, bankChange: { kind: BankChangeKind, date: string | null, amount: { number: string, currency: string } | null } | null, postings: Array<{ account: string, amount: { number: string, currency: string }, metadata: Array<{ key: string, value: string }> }> }> } };
 
 export type ClassifyBankTransactionsMutationVariables = Exact<{
   items: Array<ClassifyInput> | ClassifyInput;
@@ -128,6 +128,10 @@ export const BankFeedEntriesDocument = new TypedDocumentString(`
         amount {
           number
           currency
+        }
+        metadata {
+          key
+          value
         }
       }
     }

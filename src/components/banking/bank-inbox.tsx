@@ -9,9 +9,9 @@ import { ExcludedTab } from "@/components/banking/excluded-tab";
 import { PendingTable } from "@/components/banking/pending-table";
 import { PostedTab } from "@/components/banking/posted-tab";
 import { useInboxActions, useInboxDrafts } from "@/components/banking/use-inbox-actions";
-import { useInboxProjects } from "@/components/banking/use-inbox-projects";
 import { useOpenEarlier } from "@/components/banking/use-open-earlier";
 import { RememberedLink } from "@/components/layout/remembered-link";
+import { useProjectPicker } from "@/components/projects/use-project-picker";
 import { Button } from "@/components/ui/button";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -107,7 +107,7 @@ export function BankInbox({ inbox, card, categories, names, bankSide, projects, 
   const { active } = useCompanies();
   const allows = useAllows();
   const drafts = useInboxDrafts(active?.identifier ?? "");
-  const inboxProjects = useInboxProjects(projects, onChanged);
+  const inboxProjects = useProjectPicker(projects, onChanged);
   const address = useAddressQuery();
   // gl-node keeps what isn't booked yet for a key that can book it: a read key has *Posted* alone.
   const allowedTabs = TABS.filter((each) => each === "posted" || allows(each === "pending" ? "bankInbox" : "ignoredBankTransactions"));
@@ -216,7 +216,7 @@ export function BankInbox({ inbox, card, categories, names, bankSide, projects, 
 
   let content: ReactNode;
   if (tab === "posted") {
-    content = <PostedTab card={card} names={names} search={search} dateFilter={dateFilter} onlyChanged={posted === "changed"} onShowAll={() => show({ posted: "all" })} page={page} onPage={onPage} />;
+    content = <PostedTab card={card} names={names} projects={inboxProjects.projects} search={search} dateFilter={dateFilter} onlyChanged={posted === "changed"} onShowAll={() => show({ posted: "all" })} page={page} onPage={onPage} />;
   } else if (tab === "excluded") {
     content = <ExcludedTab card={card} search={search} page={page} onPage={onPage} canUndo={allows("restoreBankTransactions")} onChanged={reload} />;
   } else if (inbox === null) {

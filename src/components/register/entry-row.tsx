@@ -13,6 +13,7 @@ import { useEscape } from "@/hooks/use-escape";
 import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
+import { useProjectList } from "@/lib/projects/use-project-list";
 import { checkEntryRow } from "@/lib/register/entry-row";
 import { entryTypeLabel, type RegisterEntryType } from "@/lib/register/entry-types";
 
@@ -40,6 +41,7 @@ export function EntryRow({ type, account: ownAccount, columns, rows, handle, onS
   const { active } = useCompanies();
   const accountsAnswer = useLedgerQuery(JournalEntryAccountsDocument, {});
   const accounts = accountsAnswer.data?.accounts ?? [];
+  const projects = useProjectList(accountsAnswer.data?.records ?? null);
   // Refused where the node doesn't hold the company's banks: no note then.
   const imports = useLedgerQuery(RegisterBankImportsDocument, {});
   const importsFromBank = imports.data?.connectedBanks.some((bank) => bank.accounts.some((each) => each.ledgerAccount === ownAccount)) ?? false;
@@ -88,6 +90,7 @@ export function EntryRow({ type, account: ownAccount, columns, rows, handle, onS
     <EntryRowFields
       fields={fields}
       accounts={accounts}
+      projects={projects}
       accountsReady={accountsAnswer.data !== null}
       onAccountsChanged={accountsAnswer.retry}
       columns={columns}

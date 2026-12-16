@@ -134,7 +134,9 @@ entry row (`add-transaction-form.tsx`, `action-toolbar.tsx`,
 
 - [x] It opens at the top of the table, dated today: *Date*, *Ref No.*
       with the type under it, *Payee* with *Account* under it, *Memo*, the
-      two amounts; *Cancel* and *Save* (*Saving...*)
+      two amounts; *Cancel* and *Save* (*Saving...*). Once the company has
+      projects, *Project* under *Memo*, and a *Project* column in the split
+      lines (2026-12-16, `docs/parity/projects.md`, part 5)
 - [x] *Ref No.*: a check starts at one more than the highest check number
       among the rows on screen; other types start blank. Can be changed;
       saved as `ui-ref`

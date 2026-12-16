@@ -3,7 +3,7 @@
 import { Plus, X } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 
-import type { AddProject } from "@/components/banking/use-inbox-projects";
+import type { AddProject } from "@/components/projects/use-project-picker";
 import { useSplitPost, type SplitPostOptions } from "@/components/banking/use-split-post";
 import { SplitLinesTable } from "@/components/transactions/split-lines-table";
 import { Button } from "@/components/ui/button";

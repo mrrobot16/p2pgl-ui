@@ -7,8 +7,8 @@ import { addLabel, registerEntryTypes, shownEntryType } from "@/lib/register/ent
 const CHECKING = "Assets:Bank:Checking";
 const typed = (type: string) => [{ key: "ui-type", value: type }];
 const row = (payee: string | null, otherAccounts: string[], type?: string, reference?: string) => ({ payee, otherAccounts, entryMetadata: [...(type ? typed(type) : []), ...(reference ? [{ key: "ui-ref", value: reference }] : [])] });
-const form = (changed: Partial<EntryRowForm> = {}): EntryRowForm => ({ type: "check", date: "2026-12-07", reference: "", payee: "", account: "Expenses:Office", memo: "", amount: "80", column: 0, currency: "USD", lines: null, ...changed });
-const line = (account: string, amount: string, description = ""): SplitLine => ({ key: account + amount, account, amount, description, project: "" });
+const form = (changed: Partial<EntryRowForm> = {}): EntryRowForm => ({ type: "check", date: "2026-12-07", reference: "", payee: "", account: "Expenses:Office", project: "", memo: "", amount: "80", column: 0, currency: "USD", lines: null, ...changed });
+const line = (account: string, amount: string, description = "", project = ""): SplitLine => ({ key: account + amount, account, amount, description, project });
 const account = (name: string, openedOn: string, currencies = ["USD"]) => ({ name, openedOn, closedOn: null, currencies, metadata: [] });
 
 describe("the types", () => {
@@ -74,6 +74,23 @@ describe("saving", () => {
     const split = checkEntryRow(form({ type: "deposit", column: 1, amount: "97", lines: [line("Income:Sales", "100", "Order 7"), line("Expenses:Fees", "-3")] }), CHECKING);
     expect(split.ok && split.input.postings.map((posting) => [posting.account, posting.amount?.number])).toEqual([[CHECKING, "97.00"], ["Income:Sales", "-100.00"], ["Expenses:Fees", "3.00"]]);
     expect(split.ok && split.input.postings[1].metadata).toEqual([{ key: "ui-memo", value: "Order 7" }]);
+  });
+
+  test("a project on the one account's line, never the register's; each split line its own, after its description", () => {
+    const one = checkEntryRow(form({ project: "kitchen-remodel" }), CHECKING);
+    expect(one.ok && one.input.postings.map((posting) => posting.metadata)).toEqual([undefined, [{ key: "ui-dim-project", value: "kitchen-remodel" }]]);
+    const split = checkEntryRow(form({ amount: "80", lines: [line("Expenses:Office", "50", "Paint", "kitchen-remodel"), line("Expenses:Meals", "30", "", "deck")] }), CHECKING);
+    expect(split.ok && split.input.postings.map((posting) => posting.metadata)).toEqual([
+      undefined,
+      [
+        { key: "ui-memo", value: "Paint" },
+        { key: "ui-dim-project", value: "kitchen-remodel" }
+      ],
+      [{ key: "ui-dim-project", value: "deck" }]
+    ]);
+    // One saved on a line that isn't income or an expense goes back as the row holds it.
+    const kept = checkEntryRow(form({ amount: "80", lines: [line("Assets:Prepaid", "50", "", "deck"), line("Expenses:Meals", "30")] }), CHECKING);
+    expect(kept.ok && kept.input.postings.map((posting) => posting.metadata)).toEqual([undefined, [{ key: "ui-dim-project", value: "deck" }], []]);
   });
 
   test("what stops it", () => {

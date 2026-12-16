@@ -3,7 +3,7 @@ import Big from "big.js";
 import type { ClassifyInput } from "@/graphql/generated/ledger/bank-inbox";
 import type { InboxEntryFiguresFragment } from "@/graphql/generated/ledger/banking";
 import { addAmounts, type Amount, type Amounts } from "@/lib/money/amounts";
-import { PROJECT_KEY, takesProject } from "@/lib/projects/projects";
+import { PROJECT_KEY, lineProject, takesProject } from "@/lib/projects/projects";
 import { formatShortDate, isoDateOf, type IsoDate } from "@/lib/reports/dates";
 import type { BankChange } from "@/lib/transactions/bank-change";
 
@@ -124,26 +124,46 @@ export function restoreMessage(restored: number, refusals: readonly string[]): {
 }
 
 /** A Posted row: an entry booked from the bank feed (its `plaid-` link), as seen from the selected ledger account. */
-export type PostedRow = { txid: string; date: string; texts: (string | null)[]; payee: string | null; description: string | null; amount: Amounts; other: string | null; bankChange: BankChange | null };
+export type PostedRow = {
+  txid: string;
+  date: string;
+  texts: (string | null)[];
+  payee: string | null;
+  description: string | null;
+  amount: Amounts;
+  other: string | null;
+  /** The projects of the lines on the other side, each once, by id (docs/parity/projects.md, part 5). */
+  projects: string[];
+  bankChange: BankChange | null;
+};
 
 /** A Posted row as its checkbox, its *Undo* and a refusal name it: `01/02/2026 Shop`. */
 export function postedRowName(row: Pick<PostedRow, "date" | "payee" | "description">): string {
   return `${formatShortDate(row.date)} ${row.payee ?? row.description ?? ""}`.trim();
 }
 
-type FeedEntry = { txid: string; date: string; payee: string | null; narration: string | null; bankChange: BankChange | null; postings: { account: string; amount: Amount }[] };
+type FeedEntry = {
+  txid: string;
+  date: string;
+  payee: string | null;
+  narration: string | null;
+  bankChange: BankChange | null;
+  postings: { account: string; amount: Amount; metadata?: readonly { key: string; value: string }[] | null }[];
+};
 
 /**
  * The selected account's entries booked from the feed, in gl-node's order
  * (newest first, `journalPage(linkPrefix: "plaid-", newestFirst: true)`):
  * its own postings (the bank side), the account on the other side (null
- * when there are several, *Split*), and what the bank did to it since
+ * when there are several, *Split*), the projects its lines there carry
+ * (each line's own key), and what the bank did to it since
  * (gl-node 0.10.0, docs/parity/editing.md part 1b).
  */
 export function postedRows(entries: readonly FeedEntry[], ledgerAccount: string): PostedRow[] {
   return entries.map((entry) => {
     const own = entry.postings.filter((posting) => posting.account === ledgerAccount);
-    const others = [...new Set(entry.postings.filter((posting) => posting.account !== ledgerAccount).map((posting) => posting.account))];
+    const otherLines = entry.postings.filter((posting) => posting.account !== ledgerAccount);
+    const others = [...new Set(otherLines.map((posting) => posting.account))];
     return {
       txid: entry.txid,
       date: entry.date,
@@ -152,6 +172,7 @@ export function postedRows(entries: readonly FeedEntry[], ledgerAccount: string)
       description: entry.narration,
       amount: addAmounts(own.map((posting) => posting.amount)),
       other: others.length === 1 ? others[0] : null,
+      projects: [...new Set(otherLines.map((posting) => lineProject(posting.metadata)).filter((project) => project !== ""))],
       bankChange: entry.bankChange
     };
   });

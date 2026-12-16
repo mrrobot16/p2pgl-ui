@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useState, type ReactNode, type Ref } from "react";
 
+import { useProjectPicker } from "@/components/projects/use-project-picker";
 import { useRegisterColumns } from "@/components/register/register-columns";
 import { AmountField, SplitLinesTable } from "@/components/transactions/split-lines-table";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ import { useCompanies } from "@/lib/companies/use-companies";
 import { useAllows } from "@/lib/companies/use-key-holder";
 import { sendLedgerRequests } from "@/lib/gl-node/use-ledger-query";
 import { formatAmount } from "@/lib/money/format-amount";
+import { PROJECT_HINT, projectChoices, takesProject, type Project } from "@/lib/projects/projects";
 import { accountForPayee, knownPayees, mayPostTo, nextCheckNumber, ownAmount, rowCurrencies, typeColumn, type EntryAccount, type EntryRowForm, type RowType } from "@/lib/register/entry-row";
 import { isIsoDate, todayIsoDate } from "@/lib/reports/dates";
 import { REFERENCE_MAXIMUM_LENGTH, nextReference } from "@/lib/transactions/entry-metadata";
@@ -63,6 +65,8 @@ export function useEntryRowFields({ type, ownAccount, rows, accounts, start }: F
   const [payee, setPayee] = useState(start?.payee ?? "");
   // null until chosen: the account last used for the payee.
   const [chosenAccount, setChosenAccount] = useState<string | null>(start && start.lines === null ? start.account : null);
+  // The one account's line's project (docs/parity/projects.md, part 5); a split's lines have their own.
+  const [chosenProject, setChosenProject] = useState(start?.project ?? "");
   const [memo, setMemo] = useState(start?.memo ?? "");
   const [amount, setAmount] = useState(start?.amount ?? "");
   const [typedColumn, setTypedColumn] = useState<0 | 1>(start?.column ?? 0);
@@ -75,11 +79,14 @@ export function useEntryRowFields({ type, ownAccount, rows, accounts, start }: F
   const suggested = accountForPayee(payee, rows, options.filter((option) => !option.disabled).map((option) => option.value));
   // One chosen before the type changed may not be one a transfer can use.
   const account = chosenAccount === null ? suggested : mayPostTo(type, chosenAccount, ownAccount) ? chosenAccount : "";
+  // A project stays only on an income or expense account, but one saved elsewhere, until the row changes it.
+  const savedThere = start !== undefined && start.lines === null && start.project !== "" && account === start.account && chosenProject === start.project;
+  const project = takesProject(account) || savedThere ? chosenProject : "";
   const column = typeColumn(type) ?? typedColumn;
   const currencies = rowCurrencies(accounts, ownAccount);
   const currency = chosenCurrency || currencies[0] || "";
   const splitLines = type === "transfer" ? null : lines;
-  const form: EntryRowForm = { type, date, reference, payee, account, memo, amount, column, currency, lines: splitLines };
+  const form: EntryRowForm = { type, date, reference, payee, account, project, memo, amount, column, currency, lines: splitLines };
   const total = ownAmount({ amount, column, currency });
 
   return {
@@ -90,14 +97,19 @@ export function useEntryRowFields({ type, ownAccount, rows, accounts, start }: F
     total,
     difference: splitLines === null ? "0" : splitTotals(splitLines, total).difference,
     /** Anything typed in a new row, which closing it would lose. */
-    typed: typedReference !== null || payee !== "" || Boolean(chosenAccount) || memo !== "" || amount !== "" || (lines !== null && splitTyped(lines, "")),
+    typed: typedReference !== null || payee !== "" || Boolean(chosenAccount) || chosenProject !== "" || memo !== "" || amount !== "" || (lines !== null && splitTyped(lines, "")),
     setDate,
     setTypedReference,
     setPayee: (next: string) => {
       setPayee(next);
       if (chosenAccount === "") setChosenAccount(null);
     },
-    setChosenAccount,
+    /** Another account: the project goes with it only to an income or expense account, as a journal entry's line. */
+    setChosenAccount: (next: string) => {
+      setChosenAccount(next);
+      if (next !== "" && !takesProject(next)) setChosenProject("");
+    },
+    setChosenProject,
     setMemo,
     setAmount: (next: string, index: 0 | 1) => {
       setAmount(next);
@@ -111,6 +123,7 @@ export function useEntryRowFields({ type, ownAccount, rows, accounts, start }: F
       setTypedReference(null);
       setPayee("");
       setChosenAccount(null);
+      setChosenProject("");
       setMemo("");
       setAmount("");
       setLines(null);
@@ -128,6 +141,8 @@ const UNLOCKED: RowLocks = { date: false, amount: false, account: false };
 type EntryRowFieldsProperties = {
   fields: EntryRowFieldsState;
   accounts: readonly EntryAccount[];
+  /** The company's projects, from the row's own request (docs/parity/projects.md, part 5); null until it's in. */
+  projects: readonly Project[] | null;
   /** Ready to save: the accounts have come. */
   accountsReady: boolean;
   onAccountsChanged: () => void;
@@ -144,7 +159,7 @@ type EntryRowFieldsProperties = {
 };
 
 /** The row itself: its fields in the register's columns, then the split, the notes and the buttons. */
-export function EntryRowFields({ fields, accounts, accountsReady, onAccountsChanged, columns, typeLabel, locks = UNLOCKED, dateReference, notes, buttons }: EntryRowFieldsProperties) {
+export function EntryRowFields({ fields, accounts, projects: listedProjects, accountsReady, onAccountsChanged, columns, typeLabel, locks = UNLOCKED, dateReference, notes, buttons }: EntryRowFieldsProperties) {
   const { toast } = useToast();
   const { active } = useCompanies();
   const allows = useAllows();
@@ -152,6 +167,10 @@ export function EntryRowFields({ fields, accounts, accountsReady, onAccountsChan
   const [adding, setAdding] = useState<{ name: string; choose: (account: string) => void } | null>(null);
   const { form, options, currencies, total, difference } = fields;
   const splitLines = form.lines;
+  const picker = useProjectPicker(listedProjects, onAccountsChanged);
+  // Offered once the company has a project to give, or the entry carries one.
+  const projectOptions = picker.projects === null ? [] : projectChoices(picker.projects, splitLines === null ? [form.project] : splitLines.map((line) => line.project));
+  const projectOpen = takesProject(form.account);
   const addAccount = allows("openAccount") && accountsReady ? (name: string, choose: (fullName: string) => void) => setAdding({ name, choose }) : undefined;
 
   const amountCell = (index: 0 | 1) => (
@@ -200,13 +219,29 @@ export function EntryRowFields({ fields, accounts, accountsReady, onAccountsChan
             />
           ) : null}
           {form.type === "transfer" || locks.account ? null : (
-            <button type="button" className={`mt-1 ${LINK}`} onClick={() => fields.setLines(splitLines === null ? startingSplitLines(form.account) : null)}>
+            <button type="button" className={`mt-1 ${LINK}`} onClick={() => fields.setLines(splitLines === null ? startingSplitLines(form.account, form.project) : null)}>
               {splitLines === null ? "Split into multiple accounts" : "Use a single account instead"}
             </button>
           )}
         </td>
         <td className={FIELD_CELL}>
           <InputField aria-label="Memo" placeholder="Memo" value={form.memo} onChange={(event) => fields.setMemo(event.target.value)} />
+          {/* Under Memo as Account is under Payee: the one account's line's project. */}
+          {splitLines === null && projectOptions.length > 0 ? (
+            <div className="mt-1" title={projectOpen ? "Project" : PROJECT_HINT}>
+              <Select
+                value={form.project}
+                onChange={fields.setChosenProject}
+                options={projectOptions}
+                placeholder="Project"
+                allowCustomValue={false}
+                clearable
+                disabled={!projectOpen}
+                onAddNew={picker.addProject && projectOpen ? (name) => picker.addProject?.(name, fields.setChosenProject) : undefined}
+                inputAttributes={{ "aria-label": "Project" }}
+              />
+            </div>
+          ) : null}
         </td>
         {amountCell(0)}
         {amountCell(1)}
@@ -216,7 +251,7 @@ export function EntryRowFields({ fields, accounts, accountsReady, onAccountsChan
         <td colSpan={columnCount} className="px-3.5 pb-3.5 pt-1">
           {splitLines !== null ? (
             <div className="mb-3 rounded border border-[var(--color-divider-tertiary)] bg-[var(--color-container-background-primary)] p-3">
-              <SplitLinesTable lines={splitLines} onLines={(change) => fields.setLines((current) => (current === null ? null : change(current)))} total={total} options={options} onAddAccount={addAccount} />
+              <SplitLinesTable lines={splitLines} onLines={(change) => fields.setLines((current) => (current === null ? null : change(current)))} total={total} options={options} onAddAccount={addAccount} projectOptions={projectOptions.length > 0 ? projectOptions : null} onAddProject={picker.addProject} />
               <div className="mt-3 flex items-center justify-between gap-4">
                 <Button variant="secondary" iconLeft={Plus} disabled={splitLines.length >= MOST_SPLIT_LINES} onClick={() => fields.setLines(withAddedLine(splitLines, total))} className="!rounded-md">
                   Add lines
@@ -251,6 +286,7 @@ export function EntryRowFields({ fields, accounts, accountsReady, onAccountsChan
               }}
             />
           ) : null}
+          {picker.panel}
         </td>
       </tr>
     </>

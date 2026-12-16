@@ -328,8 +328,9 @@ transaction* window, whose layout is QuickBooks'.
       longer every entry of the account, picked by link in the browser.
       Search and the date filter work over them all, the pager shows 50
 - [x] Columns: *Date*, *Bank description*, *Spent*, *Received*, *From/To*,
-      *Match/Category* (the other account, *Split* when several),
-      *Transaction Posted*, and for a key that may delete, the checkbox
+      *Match/Category* (the other account, *Split* when several; under
+      it the projects its lines carry, 2026-12-16,
+      `docs/parity/projects.md`, part 5), *Transaction Posted*, and for a key that may delete, the checkbox
       first and *Action* last (with *Undo*, 2026-12-15);
       comments: **left out**; *Purpose*: **waiting**
 - [x] *Transaction Posted* link to the register: **waiting:** `register`

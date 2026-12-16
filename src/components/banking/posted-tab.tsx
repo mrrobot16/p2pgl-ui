@@ -17,6 +17,7 @@ import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { useAllows } from "@/lib/companies/use-key-holder";
 import { useLedgerLoad, type LedgerLoad } from "@/lib/gl-node/use-ledger-load";
+import type { Project } from "@/lib/projects/projects";
 import { NO_POSTED_BANK_CHANGES } from "@/lib/transactions/bank-change";
 
 const loadPosted: LedgerLoad<FeedEntry[]> = (send, asked) => loadFeedEntries(send, asked);
@@ -27,6 +28,8 @@ const NO_AMOUNT = { number: "0", currency: "" };
 type PostedTabProperties = {
   card: BankCard;
   names: AccountNames;
+  /** The company's projects, to name a row's; null until they're in. */
+  projects: readonly Project[] | null;
   search: string;
   dateFilter: DateFilter;
   /** Only the entries the bank changed or withdrew since, as gl-node marks them (`bankChange`). */
@@ -42,7 +45,7 @@ type PostedTabProperties = {
  * ticked, deletes the entry and puts its transaction back in Pending
  * (docs/parity/editing.md, part 4), with no question, for a key that may.
  */
-export function PostedTab({ card, names, search, dateFilter, onlyChanged, onShowAll, page, onPage }: PostedTabProperties) {
+export function PostedTab({ card, names, projects, search, dateFilter, onlyChanged, onShowAll, page, onPage }: PostedTabProperties) {
   const { active } = useCompanies();
   const allows = useAllows();
   const loaded = useLedgerLoad(loadPosted, card.ledgerAccount);
@@ -93,6 +96,7 @@ export function PostedTab({ card, names, search, dateFilter, onlyChanged, onShow
             <PostedTable
               rows={shown.rows}
               names={names}
+              projects={projects}
               selected={selected}
               busy={several.sending}
               onUndo={allows("deleteTransactions") ? (row) => undo([row]) : undefined}

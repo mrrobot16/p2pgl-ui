@@ -46,7 +46,7 @@ function saved(source: EditableEntry, change: (form: EntryRowForm) => EntryRowFo
 describe("an entry in the register's row", () => {
   test("a check fills the row as entered: its type, number, payee, account, memo and amount in Payment", () => {
     const row = editRow(RENT, CHECKING);
-    expect(row?.form).toEqual({ type: "check", date: "2026-03-31", reference: "1001", payee: "Landlord", account: "Expenses:Rent", memo: "March rent", amount: "1500.00", column: 0, currency: "USD", lines: null });
+    expect(row?.form).toEqual({ type: "check", date: "2026-03-31", reference: "1001", payee: "Landlord", account: "Expenses:Rent", project: "", memo: "March rent", amount: "1500.00", column: 0, currency: "USD", lines: null });
     expect([row?.typeLabel, row?.fromBank, row?.amountLocked, row?.accountLocked]).toEqual(["Check", false, false, false]);
   });
 
@@ -123,6 +123,42 @@ describe("an entry in the register's row", () => {
       ["Expenses:Fees", "3.00", []],
       ["Income:Tips", "-10.00", []]
     ]);
+  });
+
+  test("a line's project shows in the row; changed or cleared, it's sent as chosen, the line's other keys kept", () => {
+    const project = (value: string) => ({ key: "ui-dim-project", value });
+    const kitchen = entry([posting(CHECKING, "-1500.00"), posting("Expenses:Rent", "1500.00", { metadata: [{ key: "ui-memo", value: "Office" }, project("kitchen-remodel")] })]);
+    expect(editRow(kitchen, CHECKING)?.form.project).toBe("kitchen-remodel");
+    expect(saved(kitchen).postings[1].metadata).toEqual([{ key: "ui-memo", value: "Office" }, project("kitchen-remodel")]);
+    expect(saved(kitchen, (form) => ({ ...form, project: "deck" })).postings[1].metadata).toEqual([{ key: "ui-memo", value: "Office" }, project("deck")]);
+    expect(saved(kitchen, (form) => ({ ...form, project: "" })).postings[1].metadata).toEqual([{ key: "ui-memo", value: "Office" }]);
+    const form = editRow(kitchen, CHECKING)?.form;
+    if (!form) throw new Error("doesn't fit");
+    expect(rowSnapshot({ ...form, project: "deck" })).not.toBe(rowSnapshot(form));
+
+    // A split's lines each show their own, and a change to one counts as a change.
+    const split = entry([posting(CHECKING, "-80.00"), posting("Expenses:Office", "50.00", { metadata: [project("deck")] }), posting("Expenses:Meals", "30.00")], "expense");
+    const lines = editRow(split, CHECKING)?.form.lines ?? [];
+    expect(lines.map((line) => line.project)).toEqual(["deck", ""]);
+    expect(saved(split, (shown) => ({ ...shown, lines: lines.map((line) => ({ ...line, project: "kitchen-remodel" })) })).postings.map((each) => each.metadata)).toEqual([[], [project("kitchen-remodel")], [project("kitchen-remodel")]]);
+    const splitForm = editRow(split, CHECKING)?.form;
+    if (!splitForm) throw new Error("doesn't fit");
+    expect(rowSnapshot({ ...splitForm, lines: lines.map((line) => ({ ...line, project: "" })) })).not.toBe(rowSnapshot(splitForm));
+  });
+
+  test("a project on the entry itself (typed into the .bean) shows on its lines and is saved on each; the bank's line shows only its own", () => {
+    const project = { key: "ui-dim-project", value: "deck" };
+    const typedIn = entry([posting(CHECKING, "-20.00"), posting("Expenses:Office", "20.00")], "expense", { metadata: [{ key: "ui-id", value: "first" }, project] });
+    expect(editRow(typedIn, CHECKING)?.form.project).toBe("deck");
+    const input = saved(typedIn, (form) => ({ ...form, memo: "Changed" }));
+    expect(input.metadata).toEqual([{ key: "ui-id", value: "first" }]);
+    expect(input.postings.map((each) => each.metadata)).toEqual([[project], [project]]);
+    // A line that says none of its own stays out of the entry's.
+    const leftOut = entry([posting(CHECKING, "-20.00"), posting("Expenses:Office", "20.00", { metadata: [{ key: "ui-dim-project", value: "" }] })], "expense", { metadata: [project] });
+    expect(editRow(leftOut, CHECKING)?.form.project).toBe("");
+    const fromBank = entry([posting(CHECKING, "-20.00", { bankLine: true }), posting("Expenses:Office", "20.00")], null, { metadata: [project] });
+    expect(editRow(fromBank, CHECKING)?.ownLineKeys).toEqual([]);
+    expect(editRow(fromBank, CHECKING)?.form.project).toBe("deck");
   });
 
   test("a type the row can't hold it as leaves both columns open and keeps the entry's own type", () => {

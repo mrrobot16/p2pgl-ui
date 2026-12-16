@@ -102,7 +102,12 @@ export async function startGlNode(options: { allowedOrigins: string[]; plaid?: P
     // 64 connections per address, idle keep-alive connections (held up to
     // 30 s) filled the cap in a full run, and a new request waited about 6 s
     // before gl-node took it (2026-12-02). One address here is many people.
-    http: { maxConnectionsPerIp: 1024 }
+    // The same of the requests a key may make in a minute: every test makes
+    // and removes its company with the one operator key, two requests each
+    // on the node endpoint, and by 290 tests a full run went past gl-node's
+    // 120 a minute in some minutes and failed whichever tests fell in them
+    // (2026-12-16). 6,000 is the most gl-node takes.
+    http: { maxConnectionsPerIp: 1024, rateLimit: { perKey: 6000 } }
   };
   const configurationPath = join(dataDirectory, "gl-node.config.json");
   await writeFile(configurationPath, JSON.stringify(configuration, null, 2));

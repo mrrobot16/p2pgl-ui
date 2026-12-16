@@ -1,7 +1,7 @@
 # Projects
 
 Status: decided with the maintainer, 2026-12-15. Parts 1 and 2 built the
-same day, parts 3 and 4 on 2026-12-16.
+same day, parts 3, 4 and 5 on 2026-12-16.
 
 Old app: none (its Customer Hub showed *No project tracking in this app*),
 and no QuickBooks screenshot has one, so the design is ours, in the look of
@@ -160,13 +160,44 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API.
 - [x] *+ Add new* in either picker, for a key that can write records:
       *New project* with the name typed, over the window; saved, the row
       or line has it
-- [ ] The Posted tab doesn't name a row's project: **later**, with the
-      register's column (part 5); the transaction's window shows it
+- [x] The Posted tab names a row's project under its category, as a
+      Pending row does: *Project: Kitchen remodel*; a split names each of
+      its lines' projects once (*Projects: Kitchen remodel, Attic*). Built
+      with part 5. From each line's own key, asked for with the tab's
+      entries (three more fields: a page of 10,000 weighs 2,100 of a
+      request's 4,096); a project only on the entry itself (typed into the
+      `.bean`) isn't named here
 
 ## Part 5: in the register
 
-- [ ] A *Project* box on the row for adding or editing, and a column in its
-      split lines
+- [x] A *Project* box on the row for adding or editing, under *Memo* as
+      *Account* is under *Payee*, once the company has a project or the
+      entry carries one. Open on an income or expense account only;
+      greyed, with the journal entry's hint, with no account or any other
+      (a transfer's always). Another account that takes none clears it.
+      A completed project is offered only while the line has it. Saved as
+      `ui-dim-project` on that account's line, never the register's own.
+      A new row starts without one
+- [x] A *Project* column in the row's split lines, after *Description*,
+      as in the bank's *Split* window: *Split into multiple accounts*
+      takes the row's account and project to the first line
+- [x] *+ Add new* in the box and in a line's, for a key that can write
+      records: *New project* with the name typed; saved, the row or line
+      has it and what was typed stays
+- [x] Editing a row: its line's project shows (a split's lines each
+      their own); changed or cleared, the line is sent as chosen and keeps
+      its other keys; a change of project alone counts as a change. A
+      project on the entry itself shows on its lines and is saved on each,
+      the register's line too, the entry's key dropped, as the form does.
+      **Fixed with this:** since part 2 an edit in the row dropped such an
+      entry's project without showing it. One saved on a line that takes
+      none stays, greyed, until its account changes
+- [x] The row's requests are unchanged: the accounts' and the entry's
+      already ask for the project records (part 2)
+- [ ] A register's rows don't name their project: **waiting:** gl-node's
+      `RegisterRow` has its own line's keys (`lineMetadata`), not the
+      other lines', and the project is on those. To ask the maintainer
+      whether the register should show it
 
 ## Part 6: several at once
 
@@ -216,3 +247,16 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API.
       gl-node's `groupedIncomeStatement`; the split window's column, a
       bank line greyed, *+ Add new* over the window, each line booked in
       its own. Bank transactions still asks once; 240.1 KB
+- [x] Part 5. bun test: what a row sends with a project (one account, a
+      split's lines, one saved on a line that takes none); an edited row's
+      project shown, changed, cleared, in a split, from the entry itself,
+      a bank line's own only, and counted as a change; a Posted row's
+      projects. Playwright (`register-projects.spec.ts`): no box without a
+      project; greyed until the account is income or an expense, a
+      completed one not offered, cleared by a bank account, saved on the
+      account's line, the next row blank; a split from the row, *+ Add
+      new* on a line, each line booked in its own and counted by gl-node's
+      `groupedIncomeStatement`; an edit that changes, clears, changes a
+      split line, and moves the entry's own to the lines.
+      `bank-projects.spec.ts`: the Posted tab's *Project:* and
+      *Projects:*. The register 242.2 KB, Bank transactions 240.2 KB

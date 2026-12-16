@@ -5,9 +5,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { COLUMN_LINES, useColumnResize } from "@/components/ui/column-resize";
 import { formatAmount } from "@/lib/money/format-amount";
 import { formatShortDate } from "@/lib/reports/dates";
-import { postedRowName, spentAndReceived, type PostedRow } from "@/lib/banking/inbox";
-import { accountTitle } from "@/lib/transactions/transaction-rows";
 import type { AccountNames } from "@/lib/accounts/account-display";
+import { postedRowName, spentAndReceived, type PostedRow } from "@/lib/banking/inbox";
+import { projectName, type Project } from "@/lib/projects/projects";
+import { accountTitle } from "@/lib/transactions/transaction-rows";
 
 // Headings stay on one line; the table scrolls sideways before a column gets too narrow for its heading.
 const HEADER_CELL = "relative h-11 overflow-hidden text-ellipsis whitespace-nowrap px-3 text-left text-sm font-semibold text-[var(--color-text-global)]";
@@ -16,6 +17,8 @@ const CELL = "px-3 py-2.5 align-middle text-sm text-[var(--color-text-primary)]"
 type PostedTableProperties = {
   rows: readonly PostedRow[];
   names: AccountNames;
+  /** The company's projects, for the name of one a row's lines carry; null until they're in (its id shows till then). */
+  projects: readonly Project[] | null;
   selected: ReadonlySet<string>;
   busy: boolean;
   /** None for a key `me` doesn't let delete: no *Undo* and no checkboxes. */
@@ -28,9 +31,11 @@ type PostedTableProperties = {
  * order: the selected account's entries booked from the bank feed, newest
  * first, each marked when the bank changed or withdrew it since
  * (docs/parity/editing.md, part 1b), with a checkbox and *Undo* (part 4).
+ * Under its category a row names the projects its lines carry
+ * (docs/parity/projects.md, part 5).
  * *Transaction Posted* shows the date until the register can be linked to.
  */
-export function PostedTable({ rows, names, selected, busy, onUndo, onSelect }: PostedTableProperties) {
+export function PostedTable({ rows, names, projects, selected, busy, onUndo, onSelect }: PostedTableProperties) {
   const txids = rows.map((row) => row.txid);
   const allSelected = txids.length > 0 && txids.every((txid) => selected.has(txid));
   const someSelected = txids.some((txid) => selected.has(txid));
@@ -122,7 +127,14 @@ export function PostedTable({ rows, names, selected, busy, onUndo, onSelect }: P
                 {amounts.map(({ received }, index) => (received ? <span key={index} className="block">{formatAmount(received)}</span> : null))}
               </td>
               <td className={`${CELL} truncate`}>{row.payee}</td>
-              <td className={`${CELL} truncate`}>{row.other ? accountTitle(row.other, names) : "Split"}</td>
+              <td className={CELL}>
+                <span className="block truncate">{row.other ? accountTitle(row.other, names) : "Split"}</span>
+                {row.projects.length > 0 ? (
+                  <span className="mt-1 block truncate text-xs text-[var(--color-icon-secondary)]">
+                    {`${row.projects.length === 1 ? "Project" : "Projects"}: ${row.projects.map((project) => projectName(projects ?? [], project)).join(", ")}`}
+                  </span>
+                ) : null}
+              </td>
               <td className={`${CELL} whitespace-nowrap`}>{formatShortDate(row.date)}</td>
               {onUndo ? (
                 <td className={`${CELL} text-right`}>

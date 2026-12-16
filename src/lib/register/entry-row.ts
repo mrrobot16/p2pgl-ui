@@ -7,6 +7,7 @@ import type { LateAccount } from "@/lib/banking/open-earlier";
 import { splitAmount, splitLinesInput, splitTotals, type SplitLine } from "@/lib/banking/split";
 import type { Amount } from "@/lib/money/amounts";
 import { formatAmount } from "@/lib/money/format-amount";
+import { PROJECT_KEY } from "@/lib/projects/projects";
 import { shownEntryType, type RegisterEntryType } from "@/lib/register/entry-types";
 import { isIsoDate, type IsoDate } from "@/lib/reports/dates";
 import { ENTRY_METADATA_KEYS, entryMetadata, entryReference, nextReference } from "@/lib/transactions/entry-metadata";
@@ -61,8 +62,8 @@ export function rowCurrencies(accounts: readonly EntryAccount[], own: string): s
   return takes.length > 0 ? [...takes] : currencyChoices(accounts);
 }
 
-/** The row as filled in; `lines` null for one account. */
-export type EntryRowForm = { type: RowType; date: string; reference: string; payee: string; account: string; memo: string; amount: string; column: 0 | 1; currency: string; lines: readonly SplitLine[] | null };
+/** The row as filled in; `lines` null for one account, whose line then has `project` (its id, "" for none; docs/parity/projects.md, part 5). */
+export type EntryRowForm = { type: RowType; date: string; reference: string; payee: string; account: string; project: string; memo: string; amount: string; column: 0 | 1; currency: string; lines: readonly SplitLine[] | null };
 
 /** The register account's own line, in its stored sign; zero until an amount above zero is typed. */
 export function ownAmount(form: Pick<EntryRowForm, "amount" | "column" | "currency">): Amount {
@@ -91,6 +92,15 @@ function rowMetadata(form: EntryRowForm): TransactionInput["metadata"] {
   return form.type === null ? keys.filter((each) => each.key !== ENTRY_METADATA_KEYS.type) : keys;
 }
 
+/**
+ * A line's project as sent: the one the row holds. The row keeps one off an
+ * account that isn't income or an expense, but for one saved there, which
+ * goes back as it was.
+ */
+function projectKeys(project: string): { key: string; value: string }[] {
+  return project === "" ? [] : [{ key: PROJECT_KEY, value: project }];
+}
+
 /** The entry gl-node is sent (its `ui-id` is added then), or why it can't be: the register's line, then the other side, one line or the split's. */
 export function checkEntryRow(form: EntryRowForm, own: string): EntryRowCheck {
   if (!isIsoDate(form.date)) return { ok: false, error: "Date is required." };
@@ -103,7 +113,10 @@ export function checkEntryRow(form: EntryRowForm, own: string): EntryRowCheck {
   if (lines !== null && !new Big(splitTotals(lines, amount).difference).eq(0)) {
     return { ok: false, error: `The lines must add up to ${formatAmount({ number: new Big(amount.number).abs().toFixed(), currency: form.currency })}.` };
   }
-  const others = lines === null ? [{ account: form.account, amount: opposite(amount.number), metadata: [] }] : splitLinesInput(lines, amount).map((line) => ({ account: line.account, amount: opposite(line.amount), metadata: line.metadata }));
+  const others =
+    lines === null
+      ? [{ account: form.account, amount: opposite(amount.number), metadata: projectKeys(form.project) }]
+      : splitLinesInput(lines, amount).map((line, index) => ({ account: line.account, amount: opposite(line.amount), metadata: [...(line.metadata ?? []).filter((each) => each.key !== PROJECT_KEY), ...projectKeys(lines[index].project)] }));
   return {
     ok: true,
     input: { date: form.date, payee: form.payee.trim() || null, narration: form.memo.trim() || null, metadata: rowMetadata(form), postings: [{ account: own, amount }, ...others] }

@@ -18,6 +18,8 @@ import { connectionErrorMessage } from "@/lib/companies/connection-messages";
 import { useCompanies } from "@/lib/companies/use-companies";
 import { useAllows } from "@/lib/companies/use-key-holder";
 import { useLedgerQuery } from "@/lib/gl-node/use-ledger-query";
+import type { Project } from "@/lib/projects/projects";
+import { useProjectList } from "@/lib/projects/use-project-list";
 import { editRow, editRowInput, rowSnapshot, type EditRow as EditRowShown } from "@/lib/register/edit-row";
 import { checkEntryRow, type EntryAccount } from "@/lib/register/entry-row";
 import { currentEntry, DISCARD_QUESTION, FROM_BANK_NOTE, type EditableEntry } from "@/lib/transactions/edit-entry";
@@ -46,6 +48,7 @@ type EditRowFormProperties = RowPlace & {
   entry: EditableEntry;
   shown: EditRowShown;
   accounts: readonly EntryAccount[];
+  projects: readonly Project[] | null;
   accountsReady: boolean;
   accountsError: unknown;
   onAccountsChanged: () => void;
@@ -58,7 +61,7 @@ type EditRowFormProperties = RowPlace & {
  * the row of *Add check*, filled in, with *Delete*, *Edit* (the form),
  * *Cancel* and *Save*. A bank entry's date and bank line are greyed.
  */
-function EditRowForm({ entry, shown, accounts, accountsReady, accountsError, onAccountsChanged, onShowLatest, account: ownAccount, columns, rows, handle, onSaved, onClose, onOpenForm }: EditRowFormProperties) {
+function EditRowForm({ entry, shown, accounts, projects, accountsReady, accountsError, onAccountsChanged, onShowLatest, account: ownAccount, columns, rows, handle, onSaved, onClose, onOpenForm }: EditRowFormProperties) {
   const { toast } = useToast();
   const { active } = useCompanies();
   const allows = useAllows();
@@ -134,6 +137,7 @@ function EditRowForm({ entry, shown, accounts, accountsReady, accountsError, onA
       <EntryRowFields
         fields={fields}
         accounts={accounts}
+        projects={projects}
         accountsReady={accountsReady}
         onAccountsChanged={onAccountsChanged}
         columns={columns}
@@ -207,6 +211,7 @@ export function EditRow({ txid: openedTxid, ...place }: RowPlace & { txid: strin
   const { active } = useCompanies();
   const [txid, setTxid] = useState(openedTxid);
   const answer = useLedgerQuery(EditEntryDocument, { txid });
+  const projects = useProjectList(answer.data?.records ?? null);
   const [entry, setEntry] = useState<EditableEntry | null>(null);
   const loaded = answer.loading ? null : currentEntry(answer.data);
   // The first answer that has it opens the row; later ones (an account added) don't replace what was typed.
@@ -227,6 +232,7 @@ export function EditRow({ txid: openedTxid, ...place }: RowPlace & { txid: strin
         entry={entry}
         shown={shown}
         accounts={answer.data?.accounts ?? []}
+        projects={projects}
         accountsReady={answer.data !== null}
         accountsError={answer.error}
         onAccountsChanged={answer.retry}

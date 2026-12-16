@@ -1,5 +1,6 @@
 import type { TransactionInput } from "@/graphql/generated/ledger/journal-entry";
 import { splitAmount, type SplitLine } from "@/lib/banking/split";
+import { PROJECT_KEY, lineProject } from "@/lib/projects/projects";
 import { mayPostTo, typeColumn, type EntryRowForm, type RowType } from "@/lib/register/entry-row";
 import { shownEntryType, type RegisterEntryType } from "@/lib/register/entry-types";
 import { editInput, keptEntry, type EditableEntry, type KeptEntry } from "@/lib/transactions/edit-entry";
@@ -38,7 +39,11 @@ export type EditRow = {
   /** The bank's line is the other line: its account can't change, nor be split. */
   accountLocked: boolean;
   kept: KeptEntry;
-  /** The register's line's `ui-` keys; each other line's. */
+  /**
+   * The register's line's `ui-` keys, with the project it counts under
+   * (the entry's own key isn't sent back, `editInput`); each other line's,
+   * but its project, which the row shows and sends as chosen.
+   */
   ownLineKeys: Metadata[];
   otherLineKeys: Metadata[][];
 };
@@ -68,6 +73,9 @@ export function editRow(entry: EditableEntry, own: string): EditRow | null {
   if (otherIsBank && others.length > 1) return null;
 
   const column: 0 | 1 = amount.lt(0) ? 0 : 1;
+  // The project a line counts under, as the form shows it: its own, or the entry's (one typed into the `.bean`); the bank's line, only its own.
+  const counted = (posting: EditableEntry["postings"][number]) => (posting.bankLine ? lineProject(posting.metadata) : lineProject(posting.metadata, entry.metadata));
+  const ownProject = counted(ownLine);
   const written = entry.metadata.find((each) => each.key === ENTRY_METADATA_KEYS.type)?.value ?? "";
   const asWritten = ROW_TYPES.find((type) => type === written) ?? null;
   // A type the row can't hold it as (a check paid into this account, a transfer split) leaves both columns open.
@@ -75,7 +83,7 @@ export function editRow(entry: EditableEntry, own: string): EditRow | null {
   const type: RowType = fits ? asWritten : null;
   // Typed in the register's direction (money out: what each other line takes), as the split takes them.
   const lines: SplitLine[] | null =
-    others.length === 1 ? null : others.map((posting, index) => ({ key: savedLineKey(index), account: posting.account, description: lineMemo(posting.metadata), amount: column === 0 ? posting.amount.number.replace(/^\+/, "") : negated(posting.amount.number), project: "" }));
+    others.length === 1 ? null : others.map((posting, index) => ({ key: savedLineKey(index), account: posting.account, description: lineMemo(posting.metadata), amount: column === 0 ? posting.amount.number.replace(/^\+/, "") : negated(posting.amount.number), project: counted(posting) }));
   return {
     form: {
       type,
@@ -83,6 +91,7 @@ export function editRow(entry: EditableEntry, own: string): EditRow | null {
       reference: entryReference(entry.metadata),
       payee: entry.payee ?? "",
       account: others.length === 1 ? others[0].account : "",
+      project: others.length === 1 ? counted(others[0]) : "",
       memo: entry.narration ?? "",
       amount: ownLine.amount.number.replace(/^[+-]/, ""),
       column,
@@ -94,8 +103,8 @@ export function editRow(entry: EditableEntry, own: string): EditRow | null {
     amountLocked: ownLine.bankLine || otherIsBank,
     accountLocked: otherIsBank,
     kept: keptEntry(entry),
-    ownLineKeys: ownKeys(ownLine.metadata),
-    otherLineKeys: others.map((posting) => ownKeys(posting.metadata))
+    ownLineKeys: [...ownKeys(ownLine.metadata, PROJECT_KEY), ...(ownProject === "" ? [] : [{ key: PROJECT_KEY, value: ownProject }])],
+    otherLineKeys: others.map((posting) => ownKeys(posting.metadata, PROJECT_KEY))
   };
 }
 
@@ -110,7 +119,7 @@ function withKept(kept: readonly Metadata[], typed: readonly Metadata[] | null |
  * links and keys, and each line's: the register's line keeps its own; one
  * other line keeps its own, its description too (the row doesn't show it);
  * a split line that was the entry's keeps its own but the description,
- * which is typed.
+ * which is typed. A line's project is the one the row shows.
  */
 export function editRowInput(input: TransactionInput, row: EditRow, lines: readonly SplitLine[] | null): TransactionInput {
   const postings = input.postings.map((posting, index) => {
@@ -134,10 +143,11 @@ export function rowSnapshot(form: EntryRowForm): string {
     reference: form.reference.trim(),
     payee: form.payee.trim(),
     account: form.lines === null ? form.account : "",
+    project: form.lines === null ? form.project : "",
     memo: form.memo.trim(),
     amount: meant(form.amount),
     column: form.column,
     currency: form.currency,
-    lines: form.lines?.map((line) => [line.account, line.description.trim(), meant(line.amount)]) ?? null
+    lines: form.lines?.map((line) => [line.account, line.description.trim(), meant(line.amount), line.project]) ?? null
   });
 }

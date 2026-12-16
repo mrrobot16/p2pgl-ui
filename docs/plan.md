@@ -485,7 +485,7 @@ On gl-node 0.9.0 (`docs/api-gaps.md`, *Shipped in 0.9.0*), out on
     Project*, with each project's figures on the page; in Bank
     transactions; in the register; on several transactions at once. On
     gl-node 0.10.0's `writeRecord`, `records` and
-    `groupedIncomeStatement`. Parts 1 and 2 built 2026-12-15, parts 3 and 4 2026-12-16.
+    `groupedIncomeStatement`. Parts 1 and 2 built 2026-12-15, parts 3, 4 and 5 2026-12-16.
 
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in
@@ -563,13 +563,16 @@ The frontend rules are the `performance` skill. Two of them are built in
   the harness's `restart`): `seeded-small`, with known figures, and
   `seeded-large`, 10,000 generated entries for the speed budgets (written
   fresh each run). Each has a READ key.
-- **The 60-a-minute limit is shared by the whole run, per company:**
-  gl-node counts GraphQL requests per client address and per company
-  (each `/ledgers/<name>/graphql`, and `/node/graphql`, has its own
-  count), every Playwright worker is 127.0.0.1, and the limit can't be
-  changed. Tests that share a company share its 60; tests mostly make
-  their own company, and creating one costs one request on the node
-  endpoint. If a run outgrows that, each worker gets its own gl-node. A rate-limit refusal
+- **gl-node's rate limits are shared by the whole run:** it counts a
+  key's GraphQL requests per company (each `/ledgers/<name>/graphql`,
+  and `/node/graphql` for the operator key, has its own count; 120 a
+  minute by default) and, without an accepted key, the client address's
+  (60 a minute); every Playwright worker is 127.0.0.1. Tests mostly make
+  their own company, and making and removing one costs two requests on
+  the node endpoint with the one operator key: by 290 tests a full run
+  went past 120 in some minutes (2026-12-16), so the test node sets
+  `http.rateLimit.perKey` to 6,000, the most gl-node takes (it can be
+  set since 0.5.0; this note used to say it couldn't). A rate-limit refusal
   in a test is a test-design problem, not a UI bug, and is reported as
   such.
 - **Plaid** flows run in Plaid's sandbox when the gl-node under test has

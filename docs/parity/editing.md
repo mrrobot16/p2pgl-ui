@@ -186,7 +186,9 @@ entry (`bankChange`), and following the bank means deleting it.
       asks* Discard your changes?*; Escape closes too. What the row
       doesn't show goes back as it was: the flag, tags, links, the
       entry's and lines' other `ui-` keys, and the other line's
-      description. A row the bank changed or withdrew opens the window
+      description. A line's project is shown and sent as chosen
+      (2026-12-16, `docs/parity/projects.md`, part 5). A row the bank
+      changed or withdrew opens the window
       instead: its note and* Use the bank's version *are there (the
       maintainer can say otherwise)*
 - [x] The type is greyed, as in the old app and QuickBooks. *An entry the
