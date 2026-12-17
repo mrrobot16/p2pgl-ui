@@ -573,8 +573,39 @@ answers, and Node status reads the node's health through GraphQL.
     place of `linkPrefix: "plaid-"` in `bank-inbox.graphql` (Posted) and
     `delete-several.graphql` (which ticked entries are the bank's)
   - Left for unit 5: manual bank accounts, a row's source, the uploads.
-    *Asked (2026-12-17):* that a count with null ids always has its
-    `ledgerAccount`
+    *Confirmed (2026-12-17):* a count with null ids always has its
+    `ledgerAccount`, so a manual account's card is keyed by it
+
+  *Unit 5, in three commits:* 5a statement rows in Pending, 5b booking
+  them, 5c the possible-duplicate flag. *5a, as previewed (2026-12-17, not
+  committed yet; its README, *Bank statements*):*
+  - `uploadBankStatement(ledgerAccount, name, rows, uploadId, part)`, a
+    write key, for an account open now: at most 5,000 rows a call, each
+    `{ date amount currency description payee bankId }`, money out
+    negative; a longer statement goes on with the `uploadId` the first
+    call answered. The UI always gives `part`: a call sent again under its
+    number takes nothing, and without one a retry doubles the rows
+  - Skipped: a row the account's statements have already, by `bankId`, or
+    with none the same date, amount, currency, description and payee, copy
+    for copy; two alike in one statement are two payments. The same
+    statement once as OFX and once as CSV is two sets of rows
+  - `InboxEntry.source` (`FEED`, `FILE`) and `uploadId`; a statement's row
+    has its `ledgerAccount` and no ids or bank name. `itemId` or
+    `accountId` given leaves statements' rows out
+  - `statementUploads(ledgerAccount)`, a write key, latest first, each with
+    who sent it and how many of its rows wait. A ledger account with an
+    upload is a manual bank account. `removeStatementUpload(id)` answers
+    how many rows left: only those no other upload has, so it can be 0
+  - Kept on the server it was sent to, as the bank inbox is
+  - Refusals: `NO_SUCH_UPLOAD`, `ACCOUNT_NOT_OPEN`, `BANK_INBOX_FULL`,
+    `INVALID_INPUT` naming the row. Until 5b booking a statement's row
+    answers `NOT_IN_INBOX`; ignore and restore work. 5b's link is
+    `bankfile-<row id>`, which `fromBank` and an import's rule both take
+  - *Asked (2026-12-17):* `source` on `bankInbox` and
+    `ignoredBankTransactions`. A ledger account mapped to a bank can have
+    statements too (history from before the bank was connected), and
+    `bankInbox(ledgerAccount:)` then pages both kinds together, so a
+    manual account's card can't page its own rows
 
 Later units, already in gl-node's plan:
 
