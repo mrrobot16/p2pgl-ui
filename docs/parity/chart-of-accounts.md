@@ -66,7 +66,12 @@ read-only stage.
 - [ ] *Reconcile Dashboard*: **waiting:** reconciliation (after 014)
 - [x] *Clean up* ▾: **left out** (toast *Clean up isn't available yet*)
 - [x] *Run report*: **left out** (toast)
-- [x] *New account*: step 14 (below); *Import accounts*: **left out**
+- [x] *New account*: step 14 (below)
+- [ ] *Import accounts*: **waiting:** gl-node 0.11.0's `openAccounts`
+      (`docs/api-gaps.md`, item 29); left out until then. A QuickBooks
+      Online chart of accounts from its CSV export, read in the browser,
+      with a preview before anything is opened. The checklist is decided
+      with the maintainer first
 
 ## Toolbar
 
@@ -223,7 +228,8 @@ key: `bank`, `credit-card`, …), `ui-detail-type` (the detail type's words),
       opens but the entry is refused: *<Account> was opened, but its
       opening balance wasn't booked: <why>. Enter it as a journal entry.*
 - [x] **Left out:** *Lock account* (nothing backs it), QuickBooks' *Save* ▾
-      (*Save and new*), *Video tutorials*, *Import accounts*
+      (*Save and new*), *Video tutorials*; *Import accounts* waits for
+      gl-node 0.11.0 (*Title row actions*)
 
 ### The row menu (▾ in a new *Action* column)
 

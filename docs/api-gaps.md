@@ -116,7 +116,8 @@ number, so earlier notes still point at it; one that has shipped says so.
 
 0.10.0 shipped 23, 15 and 24, and the Profit and Loss by project or payee
 (*Shipped in 0.10.0*). Adding entries from a file and importing a
-QuickBooks Online chart of accounts, once planned for it, aren't in it.
+QuickBooks Online chart of accounts, once planned for it, aren't in it
+(the chart import is item 29 now).
 0.9.0 shipped 12 and 7, 22, 4 and the `.bean` download
 (*Shipped in 0.9.0*). 0.8.0 shipped 21 and 20 (*Shipped in 0.8.0*), and changed `/health`: without a key it
 answers `{"status":"ok","version":"…"}` on every node, loopback
@@ -403,6 +404,32 @@ answers, and Node status reads the node's health through GraphQL.
   empty own value none). It asks for it on pages of 100 rows only. From
   0.11.0 `transactions(txids)` could give the same, 100 entries at once,
   but as a second request after every page of the register.
+
+- **29. Importing a QuickBooks Online chart of accounts.** *Built on
+  gl-node's main, not tagged yet* (gl-node session, 2026-12-16; 011 unit
+  27; its README, *Open Many Accounts in One Call*):
+  `openAccounts(accounts)`, a write key, each as `openAccount` takes one,
+  with `entries` written only if this call opens it. The answer has
+  `opened`, `entries`, `skipped { place name closed }` and `refused
+  { place name entry code message }`. The maintainer decided, as that
+  session reports it: the web app reads the CSV (the node has no parser),
+  and opening balances are optional and off by default, since a company
+  that later imports its transactions would count the money twice. What
+  the UI has to allow for once it's in a release:
+  - There is no undo, so a preview of what will be opened, skipped and
+    refused comes before anything is sent
+  - At most 500 accounts and 500 entries in a call, all or none. A longer
+    chart takes several calls, so a later one can be refused with the
+    earlier ones opened; the same file again skips those
+  - An account the books have, closed or not, is skipped with its
+    entries: the result says how many, and names the closed ones, which
+    stay closed
+  - Two names can come to one after the UI's clean-up (*R&D* and *R D*
+    are both `R-D`): gl-node refuses a name twice in a call
+    (`INVALID_INPUT`), so the preview finds them first
+  - gl-node keeps names that differ only in case as two accounts; the UI
+    doesn't allow that for a new account (`accountNameProblem`), so the
+    preview checks it against the file and the books
 
 Later units, already in gl-node's plan:
 
