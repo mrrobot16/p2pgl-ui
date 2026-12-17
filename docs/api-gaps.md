@@ -410,7 +410,12 @@ answers, and Node status reads the node's health through GraphQL.
   a voided entry's other lines are at zero. Worked out only when asked
   for. With `account`, `amount` and `metadata` it adds 8 fields, so a
   page of 100 rows still weighs the least a page can, 512. The shape
-  suits the UI. *Confirmed for 0.11.0 (2026-12-17):* gl-node's next unit.
+  suits the UI. *Built as proposed (2026-12-17), not tagged:* on
+  `register` and `registerPage`, with `cost`, `price`, `totalPrice` and
+  `bankLine` too. A page whose rows' other lines come to more than 100,000
+  is refused (`TOO_MANY_LINES`). An entry has at most 1,000 lines, so the
+  register's pages of 100 rows always fit; Profit and Loss Detail asks for
+  longer pages and doesn't need the field.
 
 - **29. Importing a QuickBooks Online chart of accounts.** *Built on
   gl-node's main, not tagged yet* (gl-node session, 2026-12-16; 011 unit
