@@ -438,6 +438,44 @@ answers, and Node status reads the node's health through GraphQL.
     doesn't allow that for a new account (`accountNameProblem`), so the
     preview checks it against the file and the books
 
+- **30. Importing transactions from files.** *Being built for 0.11.0*
+  (gl-node session, 2026-12-16; openledger-v2 entry 017, its `plan.md` has
+  the API). The maintainer decided there: a `.bean`, read by the node;
+  QuickBooks' *Journal* and *Transaction List* exports and bank statements
+  (CSV, OFX), read by the web app; the first two wait in a review list
+  until approved, a statement's rows go to Pending, with or without Plaid.
+  Built so far (`a63181a`): `changeTransactions` takes `add`, and
+  `BatchOutcome` has `passedOver`. The UI's comments on the draft were all
+  taken (2026-12-16; the plan's *What the UI session said*):
+  - *In parts,* since a request is at most 2 MiB: `beginImport(name,
+    source)`, `addToImport(id, part, text | entries)`, `finishImport(id)`;
+    50,000 entries or 32 MiB in all, dropped after a day unfinished
+  - *`finishImport`* answers `{ import, refused, refusedTotal,
+    alreadyExisted }`: no import with any refusal, at most 100 listed, a
+    `.bean`'s with their line; the same file again while its import waits
+    answers that import
+  - *The list:* `entries(state: WAITING | APPROVED | SKIPPED, limit,
+    offset)` with the state's total; a skipped one has the txid the books
+    have. `approveImport` with no places takes the first 2,000 by date and
+    says how many still wait; the import lists its batches, the latest
+    first, and an entry waits again once what it wrote is deleted
+  - *Pending without Plaid:* `itemId` and `accountId` become nullable, a
+    **breaking change** for Bank transactions, which counts, asks and keys
+    its cards by them; the inbox calls take a ledger account; the manual
+    bank accounts are listed; nothing is refused `PLAID_NOT_ENABLED` on a
+    server that only takes files, and a field says whether Plaid is on,
+    which the screen now tells from that refusal
+  - *Posted:* `journalPage(fromBank: true)` in place of the `plaid-` link
+    prefix; a file's entry follows the bank entry's rules
+  - *Statements:* rows alike are counted copy for copy; an upload has an
+    id, and `removeStatementUpload(id)` takes its waiting rows out; at most
+    5,000 rows a call, money out negative; `possibleDuplicate` on the
+    feed's rows too, with the txid or transaction it looks like
+  - *Asked back (2026-12-16):* that parts are joined exactly as sent, with
+    lines and places counted over the whole file; that a part sent again
+    replaces itself; and whether `accounts` is gone from an import of
+    entries, which the UI doesn't need
+
 Later units, already in gl-node's plan:
 
 | Need | Screens waiting | Unit |
