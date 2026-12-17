@@ -66,11 +66,11 @@ window follows its *Import leads* (`leads-import-upload.png`,
 - [ ] A parent's own balance is the file's less its subaccounts' at every
       level, or the money would count twice; the review shows that amount
 - [ ] The books in QuickBooks may not be reconciled, so a balance is only a
-      start. **Proposed** (2026-12-16, to confirm with the maintainer):
-      each *Balance* can be typed over, from a bank statement say, and one
-      whose `Bank balance` in the file differs is marked with the bank's
-      figure. The bank's isn't used by itself: it's as of the bank's last
-      update, not the *As of* date, and a card's has the other sign
+      start (the maintainer, 2026-12-16): each *Balance* can be typed
+      over, from a bank statement say, and one whose `Bank balance` in the
+      file differs is marked with the bank's figure. The bank's isn't used
+      by itself: it's as of the bank's last update, not the *As of* date,
+      and a card's has the other sign
 - [ ] QuickBooks' sign: positive is the account's usual side, so a card's
       or a loan's positive balance is money owed (a credit), a negative one
       the other way. A blank balance (*Retained Earnings*, every income
