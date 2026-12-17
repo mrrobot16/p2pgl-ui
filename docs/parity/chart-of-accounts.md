@@ -69,9 +69,8 @@ read-only stage.
 - [x] *New account*: step 14 (below)
 - [ ] *Import accounts*: **waiting:** gl-node 0.11.0's `openAccounts`
       (`docs/api-gaps.md`, item 29); left out until then. A QuickBooks
-      Online chart of accounts from its CSV export, read in the browser,
-      with a preview before anything is opened. The checklist is decided
-      with the maintainer first
+      Online chart of accounts from its CSV export, reviewed before
+      anything is opened: `docs/parity/import-accounts.md`
 
 ## Toolbar
 

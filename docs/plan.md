@@ -487,6 +487,10 @@ On gl-node 0.9.0 (`docs/api-gaps.md`, *Shipped in 0.9.0*), out on
     gl-node 0.10.0's `writeRecord`, `records` and
     `groupedIncomeStatement`. Parts 1 and 2 built 2026-12-15, parts 3, 4 and 5 2026-12-16;
     part 6 waits for gl-node 0.11.0's batches (the maintainer, 2026-12-16).
+41. **Import accounts** (`docs/parity/import-accounts.md`): a QuickBooks
+    Online chart of accounts from its CSV export, read and reviewed in the
+    browser, then opened with gl-node 0.11.0's `openAccounts`. Decided
+    2026-12-16; waits for the release.
 
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in
