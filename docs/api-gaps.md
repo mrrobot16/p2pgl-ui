@@ -544,6 +544,38 @@ answers, and Node status reads the node's health through GraphQL.
   - The same rows sent as both exports are two imports; the second's
     entries are skipped once the first's are approved
 
+  *Unit 4 as built* (2026-12-17, not tagged; its README, *Bank feed*).
+  **Breaking**, and to be followed in the move to 0.11.0:
+  - *Whether Plaid is on:* `me { bankFeed }`. `connectedBanks`,
+    `bankInbox` and `ignoredBankTransactions` answer empty without it, and
+    `allowedFields` lists them, and `classifyBankTransactions`,
+    `ignoreBankTransactions` and `restoreBankTransactions`, on every
+    server, by role. The UI tells such a server by `connectedBanks` missing
+    from `allowedFields` (`allowed-pages.ts`) and by the refusal
+    (`isPlaidOff` in `banking-screen.tsx`). Left so, *Bank transactions*
+    would show in the menu on every server and ask to connect a bank where
+    none can be. Both have to read `bankFeed`: the page stays hidden
+    without it until statements can be uploaded (unit 5), then says that
+    this server doesn't hold the company's bank connections
+  - `bankFeed` is a new field of `me`, which sign-in asks: a 0.10.0 node
+    refuses a query that names it. Settle how the UI treats an older node
+    before the move
+  - *Nullable:* `InboxEntry.itemId` and `accountId`,
+    `InboxAccountCount.itemId` and `accountId`, `IgnoredEntry.itemId`. A
+    feed's row still has them; only rows of unit 5 won't
+  - *By ledger account:* `bankInbox(ledgerAccount:)`,
+    `ignoredBankTransactions(ledgerAccount:)` and `waitingByAccount
+    { ledgerAccount }` (null: not mapped). The counts are narrowed by
+    `itemId` only. Two bank accounts can be mapped to one ledger account,
+    so the cards stay one per bank account, and add up by ledger account
+    only for rows with no ids
+  - *From the bank:* `journalPage(fromBank: true)`, on `journal` too, in
+    place of `linkPrefix: "plaid-"` in `bank-inbox.graphql` (Posted) and
+    `delete-several.graphql` (which ticked entries are the bank's)
+  - Left for unit 5: manual bank accounts, a row's source, the uploads.
+    *Asked (2026-12-17):* that a count with null ids always has its
+    `ledgerAccount`
+
 Later units, already in gl-node's plan:
 
 | Need | Screens waiting | Unit |
