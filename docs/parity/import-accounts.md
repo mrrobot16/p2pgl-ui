@@ -63,13 +63,21 @@ window follows its *Import leads* (`leads-import-upload.png`,
       it, the other side to `Equity:Opening-Balances`
 - [ ] An account already there gets no balance (gl-node skips its entries
       with it), and the review says so
+- [ ] A parent's own balance is the file's less its subaccounts' at every
+      level, or the money would count twice; the review shows that amount
+- [ ] The books in QuickBooks may not be reconciled, so a balance is only a
+      start. **Proposed** (2026-12-16, to confirm with the maintainer):
+      each *Balance* can be typed over, from a bank statement say, and one
+      whose `Bank balance` in the file differs is marked with the bank's
+      figure. The bank's isn't used by itself: it's as of the bank's last
+      update, not the *As of* date, and a card's has the other sign
 - [ ] QuickBooks' sign: positive is the account's usual side, so a card's
       or a loan's positive balance is money owed (a credit), a negative one
       the other way. A blank balance (*Retained Earnings*, every income
       and expense account) is none, and zero writes no entry
 - [ ] *Retained Earnings* has no balance in the file, so past profit ends
-      up in `Equity:Opening-Balances`: the Balance Sheet's totals are
-      right, and a line under the switch says where it is
+      up in `Equity:Opening-Balances`: equity's total is the same as in
+      QuickBooks, and a line under the switch says where it is
 
 ## Opening them
 
@@ -94,7 +102,7 @@ in it goes in the repo, and the tests use a made-up one of the same shape.
 - Plain CSV, no byte order mark; the first row is the headings, with no
   title above and no total below: `Account number`, `Account name`,
   `Account type`, `Detail type`, `Description`, `Currency`, `QuickBooks
-  balance`, `Bank balance`, `Lock`. The last two aren't used
+  balance`, `Bank balance`, `Lock`. *Lock* isn't used
 - A subaccount's name has its parents' before it (`Travel:Airfare`), and
   each parent has a row of its own, of the same type, above it
 - A cell with a comma is in double quotes (a detail type has one).
@@ -102,7 +110,9 @@ in it goes in the repo, and the tests use a made-up one of the same shape.
 - All 109 accounts' types and detail types are ones the UI has, written
   exactly alike, and no two names come to one
 - Nothing says an account is inactive
-
-**To settle:** whether a parent's `QuickBooks balance` includes its
-subaccounts'. If it does, the import takes theirs off it, or the money
-counts twice. The file can't say; asked the maintainer, 2026-12-16.
+- A parent's `QuickBooks balance` includes its subaccounts', by the
+  answers of QuickBooks' support team on its community pages (2026-12-16;
+  not its documentation, and one file can't prove it)
+- A balance is only as good as the books behind it: in books that aren't
+  reconciled an account's `QuickBooks balance` can be far from its `Bank
+  balance`
