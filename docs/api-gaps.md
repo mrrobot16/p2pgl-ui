@@ -410,7 +410,7 @@ answers, and Node status reads the node's health through GraphQL.
   a voided entry's other lines are at zero. Worked out only when asked
   for. With `account`, `amount` and `metadata` it adds 8 fields, so a
   page of 100 rows still weighs the least a page can, 512. The shape
-  suits the UI.
+  suits the UI. *Confirmed for 0.11.0 (2026-12-17):* gl-node's next unit.
 
 - **29. Importing a QuickBooks Online chart of accounts.** *Built on
   gl-node's main, not tagged yet* (gl-node session, 2026-12-16; 011 unit
@@ -446,8 +446,8 @@ answers, and Node status reads the node's health through GraphQL.
   until approved, a statement's rows go to Pending, with or without Plaid.
   Built so far, not tagged: `changeTransactions` takes `add`, and
   `BatchOutcome` has `passedOver` (unit 1, `a63181a`); the review list
-  with `.bean` files (unit 2, below). The UI's comments on the draft were
-  all taken (2026-12-16; the plan's *What the UI session said*):
+  with `.bean` files (unit 2, `27b0939`, below). The UI's comments on the
+  draft were all taken (2026-12-16; the plan's *What the UI session said*):
   - *In parts,* since a request is at most 2 MiB: `beginImport(name,
     source)`, `addToImport(id, part, text | entries)`, `finishImport(id)`;
     50,000 entries or 32 MiB in all, dropped after a day unfinished
@@ -500,20 +500,24 @@ answers, and Node status reads the node's health through GraphQL.
     1970, so this meets accounts opened by hand
   - An indented line after a blank line is a `PARSE_ERROR` with its line
 
-  *Asked back (2026-12-16):*
-  - `ImportOutcome.notOpen`: each account in the way once, over the whole
-    file, with its `openedOn` (null: never opened) and the file's first
-    date on it. `RefusedLine` has only a message, and the first 100 lines
-    may not name every account or its earliest date, so the UI can't offer
-    *Open earlier and try again* in one go
-  - An entry with a `plaid-` link from a file, as a clean download of books
-    with a bank feed has: on a server whose banks don't map its account, it
-    can't be deleted plainly, and one such entry stops the undo of its whole
-    batch (`BANK_NOT_CONNECTED`; `undoBatch` has no `excludeFromInbox`).
-    gl-node left it to unit 4; wanted before the tag: such an entry deletes
-    and undoes as a plain one, since this server's inbox never had it
-  - Whether item 28 (`otherLines`) is still meant for 0.11.0: nothing in
-    openledger-v2 mentions it yet
+  *Asked back (2026-12-16) and built (2026-12-17, not tagged):*
+  - `ImportOutcome` has `notOpen { account openedOn firstDate }` and
+    `notOpenTotal`: each account in the way once, by name, over the whole
+    file, the first 500. The UI offers to open them in time and sends the
+    file again: `openAccountEarlier(name, firstDate)` with an `openedOn`,
+    `openAccount(name, firstDate)` without one. A null `openedOn` can also
+    be a misspelt name in the file, so the person sees those apart and
+    chooses. An account opened this way doesn't take the currencies of the
+    file's own later `open`. Empty for a file that couldn't be read
+  - A `plaid-` link in a file is left off, and `leftOut` counts them as
+    `plaid-link`: the entry is a plain one on every server, so it deletes
+    and undoes plainly. It isn't in the Posted tab, which lists by that
+    link. The review words the count for a person (*bank feed links*)
+  - After a start-over that kept the banks, Pending has the bank's history
+    again, and an import of the old books doesn't take it off: booking a row
+    there would count it twice. `possibleDuplicate` on the feed's rows
+    (above) is to mark them, since it compares with the books' entries;
+    until gl-node's unit 5 has it, nothing does
 
 Later units, already in gl-node's plan:
 
