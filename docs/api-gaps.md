@@ -444,9 +444,10 @@ answers, and Node status reads the node's health through GraphQL.
   QuickBooks' *Journal* and *Transaction List* exports and bank statements
   (CSV, OFX), read by the web app; the first two wait in a review list
   until approved, a statement's rows go to Pending, with or without Plaid.
-  Built so far (`a63181a`): `changeTransactions` takes `add`, and
-  `BatchOutcome` has `passedOver`. The UI's comments on the draft were all
-  taken (2026-12-16; the plan's *What the UI session said*):
+  Built so far, not tagged: `changeTransactions` takes `add`, and
+  `BatchOutcome` has `passedOver` (unit 1, `a63181a`); the review list
+  with `.bean` files (unit 2, below). The UI's comments on the draft were
+  all taken (2026-12-16; the plan's *What the UI session said*):
   - *In parts,* since a request is at most 2 MiB: `beginImport(name,
     source)`, `addToImport(id, part, text | entries)`, `finishImport(id)`;
     50,000 entries or 32 MiB in all, dropped after a day unfinished
@@ -471,10 +472,48 @@ answers, and Node status reads the node's health through GraphQL.
     id, and `removeStatementUpload(id)` takes its waiting rows out; at most
     5,000 rows a call, money out negative; `possibleDuplicate` on the
     feed's rows too, with the txid or transaction it looks like
-  - *Asked back (2026-12-16):* that parts are joined exactly as sent, with
-    lines and places counted over the whole file; that a part sent again
-    replaces itself; and whether `accounts` is gone from an import of
-    entries, which the UI doesn't need
+  - *Answered in the plan:* parts are joined exactly as sent, with lines
+    and places counted over the whole file; a part sent again replaces
+    itself; no accounts beside an import's entries
+
+  *Unit 2 as built* (2026-12-16; its README, *Importing a Beancount
+  file*), and what the UI has to allow for:
+  - `approveImport` answers `{ batchId entered refused import }`, not the
+    batch: `transactionBatch(batchId)` has the rest. `batchId` is null when
+    nothing was written. An approval is at most 2,000 entries, so a long
+    file is several batches, each undone on its own
+  - After any refusal the import is gone: the UI keeps the file and sends it
+    again from `beginImport`. `finishImport` again, after a lost answer, is
+    safe (`alreadyExisted`)
+  - 10 imports being sent and 50 in the list (`INVALID_INPUT`). One wholly
+    approved still counts among the 50, so the list needs a *Remove*
+    (`discardImport` with no entries; what was approved stays in the books).
+    *Cancel* while sending calls it too
+  - A node's own `.bean` is refused with its line; the message says to send
+    the clean download
+  - Balance assertions, prices, notes, closes, `event` records and the rest
+    are left out and counted (`leftOut`): the review says so. A project's
+    name is an `event`, so lines keep their `ui-dim-project` while the new
+    books have no such project, and the UI shows its id
+  - An entry dated before its account opened in the books refuses the file
+    (`ACCOUNT_NOT_OPEN`). The chart import opens everything on January 1,
+    1970, so this meets accounts opened by hand
+  - An indented line after a blank line is a `PARSE_ERROR` with its line
+
+  *Asked back (2026-12-16):*
+  - `ImportOutcome.notOpen`: each account in the way once, over the whole
+    file, with its `openedOn` (null: never opened) and the file's first
+    date on it. `RefusedLine` has only a message, and the first 100 lines
+    may not name every account or its earliest date, so the UI can't offer
+    *Open earlier and try again* in one go
+  - An entry with a `plaid-` link from a file, as a clean download of books
+    with a bank feed has: on a server whose banks don't map its account, it
+    can't be deleted plainly, and one such entry stops the undo of its whole
+    batch (`BANK_NOT_CONNECTED`; `undoBatch` has no `excludeFromInbox`).
+    gl-node left it to unit 4; wanted before the tag: such an entry deletes
+    and undoes as a plain one, since this server's inbox never had it
+  - Whether item 28 (`otherLines`) is still meant for 0.11.0: nothing in
+    openledger-v2 mentions it yet
 
 Later units, already in gl-node's plan:
 
