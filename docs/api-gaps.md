@@ -404,6 +404,13 @@ answers, and Node status reads the node's health through GraphQL.
   empty own value none). It asks for it on pages of 100 rows only. From
   0.11.0 `transactions(txids)` could give the same, 100 entries at once,
   but as a second request after every page of the register.
+  *Proposed as asked (gl-node session, 2026-12-16), for 0.11.0, not
+  built yet:* the `Posting` type of `Transaction.postings`; a second line
+  on the row's own account is left out, as `otherAccounts` leaves it out;
+  a voided entry's other lines are at zero. Worked out only when asked
+  for. With `account`, `amount` and `metadata` it adds 8 fields, so a
+  page of 100 rows still weighs the least a page can, 512. The shape
+  suits the UI.
 
 - **29. Importing a QuickBooks Online chart of accounts.** *Built on
   gl-node's main, not tagged yet* (gl-node session, 2026-12-16; 011 unit
