@@ -44,8 +44,9 @@ window follows its *Import leads* (`leads-import-upload.png`,
       is renamed or unticked before the button works
 - [ ] Accounts the books already have are shown as already there, with no
       checkbox, the closed ones as closed
-- [ ] Account numbers (*1000 Checking*) are dropped, and a line says the
-      file's numbers aren't kept
+- [ ] Account numbers, a column of their own in the file, are dropped, and
+      when it has any a line says they aren't kept. Digits in a name stay:
+      they're part of it (*Savings 1234*)
 - [ ] QuickBooks' *Opening Balance Equity* is newGL's
       `Equity:Opening-Balances`, never a second account
 - [ ] Every account opens on January 1, 1970, balance sheet accounts too,
@@ -62,6 +63,13 @@ window follows its *Import leads* (`leads-import-upload.png`,
       it, the other side to `Equity:Opening-Balances`
 - [ ] An account already there gets no balance (gl-node skips its entries
       with it), and the review says so
+- [ ] QuickBooks' sign: positive is the account's usual side, so a card's
+      or a loan's positive balance is money owed (a credit), a negative one
+      the other way. A blank balance (*Retained Earnings*, every income
+      and expense account) is none, and zero writes no entry
+- [ ] *Retained Earnings* has no balance in the file, so past profit ends
+      up in `Equity:Opening-Balances`: the Balance Sheet's totals are
+      right, and a line under the switch says where it is
 
 ## Opening them
 
@@ -77,11 +85,24 @@ window follows its *Import leads* (`leads-import-upload.png`,
       in it: *42 accounts opened. 3 were already there.*, naming any that
       are closed
 
-## To settle with a real file
+## The file
 
-No export is in the project yet (asked for, 2026-12-16):
+As QuickBooks Online (US) exports it, from a real company's chart the
+maintainer gave on 2026-12-16. It's private: neither the file nor anything
+in it goes in the repo, and the tests use a made-up one of the same shape.
 
-- The exact headings, and lines above or below the table
-- How a subaccount and an account number are written
-- The sign of a credit card's or a loan's balance
-- Whether a currency column is there, and inactive accounts
+- Plain CSV, no byte order mark; the first row is the headings, with no
+  title above and no total below: `Account number`, `Account name`,
+  `Account type`, `Detail type`, `Description`, `Currency`, `QuickBooks
+  balance`, `Bank balance`, `Lock`. The last two aren't used
+- A subaccount's name has its parents' before it (`Travel:Airfare`), and
+  each parent has a row of its own, of the same type, above it
+- A cell with a comma is in double quotes (a detail type has one).
+  Balances are plain numbers (`1234.50`, `-200.00`)
+- All 109 accounts' types and detail types are ones the UI has, written
+  exactly alike, and no two names come to one
+- Nothing says an account is inactive
+
+**To settle:** whether a parent's `QuickBooks balance` includes its
+subaccounts'. If it does, the import takes theirs off it, or the money
+counts twice. The file can't say; asked the maintainer, 2026-12-16.
