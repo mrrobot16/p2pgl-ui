@@ -524,6 +524,26 @@ answers, and Node status reads the node's health through GraphQL.
     (above) is to mark them, since it compares with the books' entries;
     until gl-node's unit 5 has it, nothing does
 
+  *Unit 3 as built* (2026-12-17, not tagged; its README, *Entries the app
+  read: QuickBooks Online's exports*):
+  - `beginImport` takes `quickbooks-journal` and `quickbooks-transactions`;
+    `addToImport(id, part, text, entries)` takes their parts as `entries:
+    [TransactionInput!]`, at most 5,000 a part. The request is still at
+    most 2 MiB, so the UI cuts parts by size as well as by count
+  - A part is checked on the way in: one bad entry refuses the whole part,
+    `INVALID_INPUT` (`INVALID_FLAG` for a flag), with the entry's `place`
+    in that part in the error's extensions. The UI reads it to name the
+    row of the export, and nothing of the part is kept
+  - From `finishImport` on it is unit 2's list: an entry has a `place` and
+    no `line`, `notOpen` says which accounts to open, entries the books
+    have are skipped. No accounts come with the entries: the chart import
+    comes first
+  - What comes back differs from what was sent in two ways: tags and links
+    sorted, and a payee with no narration has an empty one. The review
+    shows what comes back
+  - The same rows sent as both exports are two imports; the second's
+    entries are skipped once the first's are approved
+
 Later units, already in gl-node's plan:
 
 | Need | Screens waiting | Unit |
