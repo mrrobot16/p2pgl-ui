@@ -390,6 +390,20 @@ answers, and Node status reads the node's health through GraphQL.
   ask for the entries that have none (`groupedIncomeStatement`'s null
   group), and its `total`.
 
+- **28. A register row's other lines** (2026-12-16, for Projects). The
+  register's rows are to name their project, as the Posted tab's do, but
+  `RegisterRow` has only its own line's keys (`lineMetadata`), and a
+  project is on the entry's other lines: the expense, not the bank
+  account. Of those the row has the accounts alone (`otherAccounts`).
+  Wanted: `RegisterRow.otherLines: [Posting!]!`, the entry's lines on
+  other accounts than the row's, in the entry's order, with their
+  `account`, `amount` and `metadata` as on `Transaction.postings`;
+  `otherAccounts` stays as it is. The UI works the project out as
+  everywhere else (a line's own `ui-dim-project`, else the entry's, an
+  empty own value none). It asks for it on pages of 100 rows only. From
+  0.11.0 `transactions(txids)` could give the same, 100 entries at once,
+  but as a second request after every page of the register.
+
 Later units, already in gl-node's plan:
 
 | Need | Screens waiting | Unit |

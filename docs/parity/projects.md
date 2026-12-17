@@ -196,8 +196,10 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API.
       already ask for the project records (part 2)
 - [ ] A register's rows don't name their project: **waiting:** gl-node's
       `RegisterRow` has its own line's keys (`lineMetadata`), not the
-      other lines', and the project is on those. To ask the maintainer
-      whether the register should show it
+      other lines', and the project is on those. Wanted (the maintainer,
+      2026-12-16): `RegisterRow.otherLines` (`docs/api-gaps.md`, item 28).
+      The row then says *Project: Kitchen remodel* under its account, as
+      on the Posted tab
 
 ## Part 6: several at once
 
