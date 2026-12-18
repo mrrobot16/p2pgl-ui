@@ -609,7 +609,7 @@ answers, and Node status reads the node's health through GraphQL.
     `bankInbox(ledgerAccount:)` then pages both kinds together, so a
     manual account's card can't page its own rows
 
-  *5b, as previewed (2026-12-17, not committed yet):*
+  *5b, built (`b7199e4`):*
   - Booking: `classifyBankTransactions` takes a statement row's
     `transactionId` as a feed's, to one account or split lines. The
     entry's first line is the row's ledger account, its link
@@ -638,7 +638,29 @@ answers, and Node status reads the node's health through GraphQL.
     lets its bank line change (gl-node's OPERATIONS)
   - *Noted back (2026-12-17):* the schema's `WAITING_FOR_BANK_SERVER`
     says the row goes back "if its upload is still there"; as built, and
-    in the README, it goes back whether or not an upload still has it
+    in the README, it goes back whether or not an upload still has it.
+    Corrected in 5c
+
+  *5c, as previewed (2026-12-17, not committed yet):*
+  - `InboxEntry.possibleDuplicate { txid transactionId }`, null when the
+    row looks like nothing: the same ledger account, date and amount.
+    `txid` is an entry in the books with a line on the row's account
+    (entered by hand, imported, booked from the other kind of row, or a
+    transfer booked from the other account's row); `transactionId` is
+    another waiting row of the other kind. Both can be set; one of each
+    at most, the first in the journal's order
+  - Not marked: a row alike the bank line of an entry booked from its own
+    kind, or another row of its own kind (as many payments). Two real
+    payments alike, one typed and one waiting, are marked: a person judges
+  - On `bankInbox`'s rows only; always null among the ignored. Nothing is
+    done to a marked row: it is booked or ignored as before
+  - Worked out when the page is read, by reading the books over the days
+    it spans, and only when the field is selected. `@skip` doesn't spare
+    that read, so the UI asks for it in the Pending page's own query and
+    nowhere else
+  - Covers the start-over case: an import of the old books leaves the bank
+    links off, so each fetched row is marked with the imported entry
+  - No count of them on `uploadBankStatement`'s answer
 
 Later units, already in gl-node's plan:
 
