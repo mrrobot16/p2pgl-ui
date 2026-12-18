@@ -683,6 +683,35 @@ Later units, already in gl-node's plan:
 | Store: vendors, customers, products, attachments | Bank transactions' From/To picker, Product/Service, attachments; the More apps flyout | 015 |
 | Bank rules and suggestions | Bank transactions' Create rule and category suggestions | 011 bank feed |
 
+## Shipped in 0.11.0
+
+Tagged `v0.11.0` on `76edb17` and published with its binaries (gl-node
+session, 2026-12-17). Everything read against gl-node's working tree is in
+it as built, each described at its item above: restoring, voiding,
+`changeTransactions` with `add`, `undoBatch` and the batches (016,
+under *Needs a decision*); `enteredAt` and `RegisterRow.otherLines`
+(28); `openAccounts` and the imports through the review list, the bank
+statements, `source` and `possibleDuplicate` (30). New on the node
+endpoint, not in the UI's plan yet: starting a company over and its
+archives (015: `startLedgerOver`, `ledgerArchives`,
+`restoreLedgerArchive`, `deleteLedgerArchive`, `ledgerArchiveFile`).
+
+- **Breaking:** `InboxEntry.itemId` and `accountId`,
+  `InboxAccountCount.itemId` and `accountId`, and `IgnoredEntry.itemId`
+  are nullable. A server without the company's bank connections answers
+  an empty `connectedBanks`, `bankInbox` and `ignoredBankTransactions`
+  where it answered `PLAID_NOT_ENABLED`; `me { bankFeed }` tells the two
+  kinds of server apart (item 30, unit 4)
+- **Limits to build to:** an import holds at most 50,000 entries, 32 MiB
+  and 1,000 parts, a part at most 5,000 entries; `approveImport` without
+  places takes the first 2,000 waiting; `uploadBankStatement` at most
+  5,000 rows a call; booking and ignoring at most 200 rows a call
+- **Every server of a company runs 0.11.0** before anyone restores,
+  voids, batches, undoes or books from a statement. The UI needs 0.11.0
+  (item 30, unit 4)
+
+Not used yet: the UI moves to it first, then builds on it.
+
 ## Shipped in 0.10.0
 
 Tagged `v0.10.0` on `72030a7` and published with its binaries (gl-node
