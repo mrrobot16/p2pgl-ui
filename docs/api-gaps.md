@@ -641,7 +641,7 @@ answers, and Node status reads the node's health through GraphQL.
     in the README, it goes back whether or not an upload still has it.
     Corrected in 5c
 
-  *5c, as previewed (2026-12-17, not committed yet):*
+  *5c, built (`189f729`):*
   - `InboxEntry.possibleDuplicate { txid transactionId }`, null when the
     row looks like nothing: the same ledger account, date and amount.
     `txid` is an entry in the books with a line on the row's account
@@ -661,6 +661,19 @@ answers, and Node status reads the node's health through GraphQL.
   - Covers the start-over case: an import of the old books leaves the bank
     links off, so each fetched row is marked with the imported entry
   - No count of them on `uploadBankStatement`'s answer
+
+  *Unit 6, as previewed (2026-12-17, not committed yet): no API change.*
+  - Wider: a statement's row is also marked with an entry booked from a
+    statement's row this server doesn't have. The same statement uploaded
+    on two servers shows the mark on the second once the first books it
+  - Measured: `finishImport` of 50,000 entries about 1 s, `approveImport`
+    about 0.1 s for each 2,000, `classifyBankTransactions` about 0.9 s
+    for 200 rows (each entry written to disk on its own). A page of
+    Pending with the mark about 0.05 s
+  - For the UI: *Post* sends 200 rows a call, and a selection can span
+    pages, so posting several hundred takes seconds with only the buttons
+    greyed. Say how far it has got (*Posting 200 of 600…*), and do the
+    same in the import's approval, which sends 2,000 a call
 
 Later units, already in gl-node's plan:
 
