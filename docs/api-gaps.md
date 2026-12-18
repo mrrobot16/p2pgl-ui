@@ -515,9 +515,10 @@ answers, and Node status reads the node's health through GraphQL.
     chooses. An account opened this way doesn't take the currencies of the
     file's own later `open`. Empty for a file that couldn't be read
   - A `plaid-` link in a file is left off, and `leftOut` counts them as
-    `plaid-link`: the entry is a plain one on every server, so it deletes
-    and undoes plainly. It isn't in the Posted tab, which lists by that
-    link. The review words the count for a person (*bank feed links*)
+    `bank-link` (a `bankfile-` link too, since unit 5b): the entry is a
+    plain one on every server, so it deletes and undoes plainly. It
+    isn't in the Posted tab, which lists by that link. The review words
+    the count for a person (*bank links*)
   - After a start-over that kept the banks, Pending has the bank's history
     again, and an import of the old books doesn't take it off: booking a row
     there would count it twice. `possibleDuplicate` on the feed's rows
@@ -577,8 +578,8 @@ answers, and Node status reads the node's health through GraphQL.
     `ledgerAccount`, so a manual account's card is keyed by it
 
   *Unit 5, in three commits:* 5a statement rows in Pending, 5b booking
-  them, 5c the possible-duplicate flag. *5a, as previewed (2026-12-17, not
-  committed yet; its README, *Bank statements*):*
+  them, 5c the possible-duplicate flag. *5a, built (`3a22c57`; its README,
+  *Bank statements*):*
   - `uploadBankStatement(ledgerAccount, name, rows, uploadId, part)`, a
     write key, for an account open now: at most 5,000 rows a call, each
     `{ date amount currency description payee bankId }`, money out
@@ -598,14 +599,44 @@ answers, and Node status reads the node's health through GraphQL.
     how many rows left: only those no other upload has, so it can be 0
   - Kept on the server it was sent to, as the bank inbox is
   - Refusals: `NO_SUCH_UPLOAD`, `ACCOUNT_NOT_OPEN`, `BANK_INBOX_FULL`,
-    `INVALID_INPUT` naming the row. Until 5b booking a statement's row
-    answers `NOT_IN_INBOX`; ignore and restore work. 5b's link is
-    `bankfile-<row id>`, which `fromBank` and an import's rule both take
-  - *Asked (2026-12-17):* `source` on `bankInbox` and
+    `INVALID_INPUT` naming the row. Ignore and restore work as on a
+    feed's row
+  - *Asked (2026-12-17), built in 5b:* `source` on `bankInbox` and
     `ignoredBankTransactions`. A ledger account mapped to a bank can have
     statements too (history from before the bank was connected), and
     `bankInbox(ledgerAccount:)` then pages both kinds together, so a
     manual account's card can't page its own rows
+
+  *5b, as previewed (2026-12-17, not committed yet):*
+  - Booking: `classifyBankTransactions` takes a statement row's
+    `transactionId` as a feed's, to one account or split lines. The
+    entry's first line is the row's ledger account, its link
+    `bankfile-<transactionId>`; booked again, `ALREADY_BOOKED`. It needs
+    no bank connected (`BANK_NOT_CONNECTED` is the feed's alone)
+  - The entry is the bank's: in `journalPage(fromBank: true)`, its first
+    line `bankLine: true`, voiding `NOT_VOIDABLE`, an edit of its date,
+    link or bank line `BANK_LINE_CHANGED`. The UI tells a bank entry by
+    `bankLine`, so its edit locks and delete question take it as they are
+  - Deleted: `IN_INBOX` (back in Pending) or `EXCLUDED` (with
+    `excludeFromInbox`) on the server the statement was sent to;
+    `WAITING_FOR_BANK_SERVER` on another, which puts nothing back, and the
+    server that has the row puts it back when its rows are next read. A
+    row back after its upload was taken out has `uploadId: null`.
+    Restored, the entry's row leaves Pending again. For a `bankfile-`
+    entry the UI's "once your bank's server syncs" should name the server
+    the statement was sent to instead
+  - `source: InboxSource` on `bankInbox` and `ignoredBankTransactions`,
+    as asked: with `ledgerAccount`, the page and `total` are that
+    account's statement rows alone. `waitingByAccount` counts both kinds
+    whatever `source` says
+  - `leftOut`'s kind is `bank-link` now (it was `plaid-link`), for
+    `plaid-` and `bankfile-` links left off
+  - Every server of a company should run 0.11.0 before anyone books from
+    a statement: 0.10.0 takes such an entry for a plain one, voids it and
+    lets its bank line change (gl-node's OPERATIONS)
+  - *Noted back (2026-12-17):* the schema's `WAITING_FOR_BANK_SERVER`
+    says the row goes back "if its upload is still there"; as built, and
+    in the README, it goes back whether or not an upload still has it
 
 Later units, already in gl-node's plan:
 
