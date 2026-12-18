@@ -559,8 +559,10 @@ answers, and Node status reads the node's health through GraphQL.
     without it until statements can be uploaded (unit 5), then says that
     this server doesn't hold the company's bank connections
   - `bankFeed` is a new field of `me`, which sign-in asks: a 0.10.0 node
-    refuses a query that names it. Settle how the UI treats an older node
-    before the move
+    refuses a query that names it. *Decided (2026-12-17):* the UI needs
+    0.11.0. gl-node has no version field, so sign-in tells an older node
+    by that refusal (the unknown `bankFeed`) and says "This node needs
+    gl-node 0.11.0 or later."
   - *Nullable:* `InboxEntry.itemId` and `accountId`,
     `InboxAccountCount.itemId` and `accountId`, `IgnoredEntry.itemId`. A
     feed's row still has them; only rows of unit 5 won't
