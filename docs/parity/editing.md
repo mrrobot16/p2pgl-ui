@@ -189,8 +189,8 @@ entry (`bankChange`), and following the bank means deleting it.
       description. A line's project is shown and sent as chosen
       (2026-12-16, `docs/parity/projects.md`, part 5). A row the bank
       changed or withdrew opens the window
-      instead: its note and* Use the bank's version *are there (the
-      maintainer can say otherwise)*
+      instead: its note and* Use the bank's version *are there (kept so, the
+      maintainer, 2026-12-18)*
 - [x] The type is greyed, as in the old app and QuickBooks. *An entry the
       row can't hold as its type (a journal entry, a check paid into the
       account, a transfer split, the bank feed's) shows its own type, or

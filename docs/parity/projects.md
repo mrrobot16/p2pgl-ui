@@ -199,7 +199,8 @@ Marks: `[ ]` to build, `[x]` built and checked, **waiting:** a gl-node API.
       other lines', and the project is on those. Wanted (the maintainer,
       2026-12-16): `RegisterRow.otherLines` (`docs/api-gaps.md`, item 28).
       The row then says *Project: Kitchen remodel* under its account, as
-      on the Posted tab
+      on the Posted tab, each name a link to its project's page (the
+      maintainer, 2026-12-18). Shipped in 0.11.0
 
 ## Part 6: several at once
 

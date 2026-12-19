@@ -32,9 +32,11 @@ decision on how it works on an append-only ledger.
   any release. The UI adds *Restore* to the deleted list once it's in a
   release. Today the deleted list can't say the bank had withdrawn an
   entry, so the UI can't ask before restoring it. *Proposed by the
-  gl-node session (2026-12-15), waiting for the maintainer:* the
-  withdrawal is kept, `deletedEntries`' transaction shows `bankChange`
-  `REMOVED`, and one restored anyway is marked again
+  gl-node session (2026-12-15), shipped in 0.11.0:* the withdrawal is
+  kept, `deletedEntries`' transaction shows `bankChange` `REMOVED`, and
+  one restored anyway is marked again. *Decided (the maintainer,
+  2026-12-18):* restoring one the bank withdrew, alone or by undoing a
+  batch, asks first, naming them, with *Restore anyway* and *Cancel*
 - Batch edits (batch actions on several rows at once): *planned for
   0.11.0* (entry 016): `changeTransactions`, at most 100 edits, voids,
   deletes and restores, all or none, and `undoBatch`. What the old

@@ -491,6 +491,28 @@ On gl-node 0.9.0 (`docs/api-gaps.md`, *Shipped in 0.9.0*), out on
     Online chart of accounts from its CSV export, read and reviewed in the
     browser, then opened with gl-node 0.11.0's `openAccounts`. Decided
     2026-12-16; waits for the release.
+42. **The move to gl-node 0.11.0** (released 2026-12-17, `docs/api-gaps.md`,
+    *Shipped in 0.11.0*): the client generated from the tag; sign-in asks
+    `me.bankFeed` and tells an older node "This node needs gl-node 0.11.0
+    or later."; *Bank transactions* reads `bankFeed` and takes rows with
+    no bank ids; *Posted* and the ticked delete ask `fromBank: true`.
+    Decided 2026-12-18 (the maintainer), first of the steps on 0.11.0.
+43. **Posting's progress:** *Post* on more than 200 bank transactions says
+    how far it has got (*Posting 200 of 600…*), one call of 200 at a time;
+    the import's approval says the same. Right after the move (the
+    maintainer, 2026-12-18).
+44. Then, in order, on 0.11.0: *Restore* and *Void*; Projects part 6, with
+    batches and *Undo*; the register's project names and *Entered* time;
+    Import accounts (41); importing transactions from files, and bank
+    statements. The maintainer attaches sample exports (a QuickBooks
+    *Journal* or *Transaction List*, a bank statement as CSV or OFX) when
+    that step comes; only their format goes in the repo. Whether an import
+    brings its projects is decided on the import screen's parity file.
+45. **Starting a company over and its archives** (gl-node 0.11.0's node
+    endpoint, operator key: `startLedgerOver`, `ledgerArchives`,
+    `restoreLedgerArchive`, `deleteLedgerArchive`, `ledgerArchiveFile`),
+    in *Settings › Node › Companies*, its parity file first. After the
+    imports (the maintainer, 2026-12-18).
 
 How a screen gets built: only once gl-node serves what it needs. No mock
 data, no stand-ins, no workarounds. What a screen can't do goes in
